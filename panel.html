@@ -8,7 +8,7 @@
 
 <!-- PWA: permite instalar el panel como app (sin barra de direcciones) -->
 <link rel="manifest" href="manifest.json" id="appManifest">
-<meta name="theme-color" content="#2A2118">
+<meta name="theme-color" content="#1E252D">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" id="appFavicon">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" id="appIconoApple">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,16 +30,17 @@
   })();
 </script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=Montserrat:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
   :root{
-    --stone:#E7E0D2; --stone-light:#F4EFE4; --card:#FBF8F1;
-    --walnut:#2A2118; --walnut-soft:#453626;
-    --oak:#8B5E34; --oak-deep:#6E4626;
-    --azulejo:#33544D; --ocre:#C0932E;
-    --line:#DDD3C0; --red:#B5453A;
+    /* Combinación «Original SueloPro» (la de las empresas nuevas). Cada empresa cambia la suya en Ajustes. */
+    --stone:#EDEFF2; --stone-light:#F6F7F9; --card:#FFFFFF;
+    --walnut:#1E252D; --walnut-soft:#353F4A;
+    --oak:#4E6A86; --oak-deep:#3D5469;
+    --azulejo:#33544D; --ocre:#6E8FAF;
+    --line:#D4D7DA; --red:#B5453A;
     --nav-h:64px;
-    --letra-titulo:'Fraunces',serif; --letra-texto:'Work Sans',sans-serif; --radio-boton:2px;
+    --letra-titulo:'Montserrat',sans-serif; --letra-texto:'Inter',sans-serif; --radio-boton:8px;
   }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ min-height:100%; }
@@ -77,6 +78,18 @@
   .tema-portada-foto{ width:110px; height:66px; border-radius:8px; background:var(--stone-light) center/cover no-repeat; border:1px solid var(--line); flex:none; }
   .tema-portada button, .tema-original{ border:1px solid var(--line); background:var(--card); border-radius:var(--radio-boton); padding:9px 12px; cursor:pointer; font-family:var(--letra-texto); font-size:0.84rem; font-weight:600; color:var(--walnut); }
   .tema-original{ margin:4px 0 8px; width:100%; }
+  .tema-combis{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:6px; }
+  .tema-combi{ position:relative; border:1px solid var(--line); background:var(--card); border-radius:10px; min-width:0; }
+  .tema-combi.activo{ border:2px solid var(--walnut); }
+  .tema-combi-usar{ display:block; width:100%; text-align:left; background:none; border:none; padding:9px 10px; cursor:pointer; color:var(--walnut); font-family:var(--letra-texto); }
+  .tema-combi-colores{ display:flex; height:22px; border-radius:6px; overflow:hidden; box-shadow:0 0 0 1px var(--line); margin-bottom:7px; }
+  .tema-combi-colores span{ flex:1; }
+  .tema-combi-nombre{ display:block; font-size:0.82rem; font-weight:600; line-height:1.25; overflow-wrap:anywhere; padding-right:18px; }
+  .tema-combi-tipo{ display:block; font-size:0.7rem; color:var(--walnut-soft); margin-top:2px; }
+  .tema-combi-x{ position:absolute; right:4px; bottom:4px; width:30px; height:30px; border:none; background:none; cursor:pointer; color:var(--walnut-soft); font-size:0.95rem; }
+  .tema-combi-nueva{ display:flex; gap:6px; margin-top:8px; }
+  .tema-combi-nueva input{ flex:1; min-width:0; }
+  .tema-combi-nueva button{ border:none; background:var(--walnut); color:#fff; border-radius:var(--radio-boton); padding:0 14px; font-family:var(--letra-texto); font-weight:600; cursor:pointer; }
   /* Sombras de las tarjetas (tema → sombras): «suaves» es el original */
   body.sombras-sin :is(.ini-tarjeta,.lead-card,.proy-card,.obra-hero,.cliente-seccion,.cobro-card,.inicio-card,.inicio-accion,.equipo-rol-card,.agenda-item){ box-shadow:none; }
   body.sombras-marcadas :is(.ini-tarjeta,.lead-card,.proy-card,.obra-hero,.cliente-seccion,.cobro-card,.inicio-card,.inicio-accion,.equipo-rol-card,.agenda-item){ box-shadow:0 6px 18px rgba(0,0,0,0.13), 0 1px 3px rgba(0,0,0,0.08); }
@@ -85,7 +98,7 @@
   .color-marca-btn.activo .muestra{ border-color:var(--walnut); }
   .color-marca-btn.activo{ font-weight:700; color:var(--walnut); }
   .equipo-invitar{ display:flex; gap:10px; align-items:center; margin:0 18px 14px; padding:12px 14px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
-  .equipo-invitar-btn{ flex:none; background:var(--ocre); color:#2A2118; border:none; border-radius:var(--radio-boton); padding:11px 14px; font-family:var(--letra-texto); font-size:0.9rem; font-weight:700; cursor:pointer; }
+  .equipo-invitar-btn{ flex:none; background:var(--ocre); color:var(--walnut); border:none; border-radius:var(--radio-boton); padding:11px 14px; font-family:var(--letra-texto); font-size:0.9rem; font-weight:700; cursor:pointer; }
   .equipo-invitar p{ margin:0; flex:1; font-size:0.84rem; color:var(--walnut-soft); line-height:1.35; }
   .brand-sub{ font-family:var(--letra-texto); font-size:0.74rem; font-weight:500; color:var(--ocre); margin:4px 0 0; }
 
@@ -587,7 +600,7 @@
   .agenda-dia{ margin-bottom:14px; }
   .agenda-dia-cab{ display:flex; align-items:center; gap:8px; font-family:'IBM Plex Mono',monospace; font-size:0.72rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--walnut-soft); margin:0 2px 6px; }
   .agenda-dia.hoy .agenda-dia-cab{ color:var(--walnut); font-weight:600; }
-  .agenda-dia-hoy{ background:var(--ocre,#C0932E); color:#2A2118; border-radius:10px; padding:1px 7px; font-size:0.64rem; }
+  .agenda-dia-hoy{ background:var(--ocre,#C0932E); color:var(--walnut); border-radius:10px; padding:1px 7px; font-size:0.64rem; }
   .agenda-semana-vacia{ text-align:center; padding:28px 12px; font-family:var(--letra-texto); font-size:0.9rem; color:#7A6E5E; }
   .agenda-semana-vacia p{ margin:0 0 14px; }
   .agenda-vacio{ font-family:var(--letra-texto); font-size:0.78rem; color:#A89B88; margin:0 2px; }
@@ -1411,7 +1424,7 @@
   .camara-obra-disparar:active{ background:#fff; }
   .camara-obra-disparar:disabled{ opacity:0.4; }
   .camara-obra-girar{ justify-self:start; background:rgba(255,255,255,0.15); color:#fff; border:none; border-radius:50%; width:46px; height:46px; font-size:1.2rem; cursor:pointer; }
-  .camara-obra-guardar{ justify-self:end; background:var(--ocre,#C0932E); color:#2A2118; border:none; border-radius:10px; padding:12px 14px; font-family:var(--letra-texto); font-size:0.88rem; font-weight:700; cursor:pointer; }
+  .camara-obra-guardar{ justify-self:end; background:var(--ocre,#C0932E); color:var(--walnut); border:none; border-radius:10px; padding:12px 14px; font-family:var(--letra-texto); font-size:0.88rem; font-weight:700; cursor:pointer; }
   .camara-obra-guardar:disabled{ opacity:0.35; }
   /* Móvil tumbado: los botones van a la derecha y la vista ocupa todo el alto */
   @media (orientation: landscape) and (max-height: 560px){
@@ -2147,7 +2160,8 @@
       </div>
       <div class="oculto" id="aTemaBloque">
         <div class="presu-divider">Diseño — tema Clásico</div>
-        <p class="presu-hint">El diseño original de SueloPro. Cambia lo que quieras: se ve al momento en todo el panel y se guarda con «Guardar ajustes». También sale en tus presupuestos en PDF y en tu simulador.</p>
+        <p class="presu-hint">Elige una combinación o cambia lo que quieras: se ve al momento en todo el panel y se guarda con «Guardar ajustes». También sale en tus presupuestos en PDF y en tu simulador.</p>
+        <div class="presu-group"><label>Combinaciones <span class="opt">(toca una para probarla)</span></label><div class="tema-combis" id="temaCombis"></div></div>
         <div class="presu-group"><label>Color principal <span class="opt">(botones y detalles)</span></label><div class="tema-opciones" id="temaAcento"></div></div>
         <div class="presu-group"><label>Barra de arriba y textos</label><div class="tema-opciones" id="temaOscuro"></div></div>
         <div class="presu-group"><label>Fondo de las pantallas</label><div class="tema-opciones" id="temaFondo"></div></div>
@@ -2160,7 +2174,11 @@
           <div class="tema-portada" id="temaPortada"></div>
           <input type="file" id="temaPortadaArchivo" accept="image/*" hidden>
         </div>
-        <button type="button" class="tema-original" id="temaVolverOriginal">↺ Volver al diseño original</button>
+        <button type="button" class="tema-original" id="temaGuardarCombi">💾 Guardar como combinación nueva</button>
+        <div class="tema-combi-nueva oculto" id="temaCombiNueva">
+          <input type="text" id="temaCombiNombre" maxlength="30" placeholder="Nombre (ej.: Verano)" aria-label="Nombre de la combinación">
+          <button type="button" id="temaCombiGuardar">Guardar</button>
+        </div>
       </div>
 
       <div class="presu-divider">Agenda — para proponer fechas</div>
@@ -2832,7 +2850,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.4 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.5 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -11545,13 +11563,14 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
 
   /* ---------- MARCA DE LA EMPRESA ---------- */
   // Color de la marca de cada empresa (Ajustes → «Color de tu marca»; vacío = ocre).
-  const COLOR_MARCA_DEFECTO = '#C0932E';
+  const COLOR_MARCA_DEFECTO = '#6E8FAF'; // «Acero»: el de la combinación Original SueloPro
   const COLORES_MARCA = [
-    ['#C0932E', 'Ocre'], ['#D07A52', 'Terracota'], ['#8AA84F', 'Verde'],
+    ['#6E8FAF', 'Acero'], ['#C0932E', 'Ocre'], ['#D07A52', 'Terracota'], ['#8AA84F', 'Verde'],
     ['#5B93C7', 'Azul'], ['#3FAEA5', 'Turquesa'], ['#A89D8E', 'Gris']
   ];
   // Tema completo: cada acento lleva su tono oscuro (barra de arriba, tarjetas oscuras, botones y textos).
   const TONOS_OSCUROS = {
+    '#6E8FAF': ['#1E252D', '#353F4A'], // acero → antracita (Original SueloPro)
     '#C0932E': ['#2A2118', '#453626'], // ocre → nogal
     '#D07A52': ['#3A1F17', '#5A3226'], // terracota → marrón rojizo
     '#8AA84F': ['#1F2A1A', '#34452B'], // verde → verde bosque
@@ -11604,7 +11623,31 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     const t = (ajustesConfig && ajustesConfig.tema && typeof ajustesConfig.tema === 'object') ? ajustesConfig.tema : empresaActual().tema;
     return (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
   }
-  const FONDO_ORIGINAL = '#E7E0D2', TARJETA_ORIGINAL = '#FBF8F1';
+  // Combinación «Original SueloPro»: lo que tiene una empresa que no ha elegido nada.
+  const FONDO_ORIGINAL = '#EDEFF2', TARJETA_ORIGINAL = '#FFFFFF';
+  const LETRA_ORIGINAL = 'moderna', ESQUINAS_ORIGINAL = 'suaves', SOMBRAS_ORIGINAL = 'suaves';
+  // Combinaciones que tiene toda empresa; además, las que guarde ella (tema.guardadas, hasta 8).
+  const COMBINACIONES_BASE = [
+    { nombre: 'Original SueloPro', acento: '#6E8FAF' },
+    { nombre: 'Café y crema', acento: '#C0932E', oscuro: '#2A2118', fondo: '#E7E0D2', tarjeta: '#FBF8F1', letra: 'clasica', esquinas: 'rectas', sombras: 'suaves' }
+  ];
+  const CLAVES_COMBINACION = ['oscuro', 'fondo', 'tarjeta', 'letra', 'esquinas', 'sombras'];
+  const MAX_COMBINACIONES = 8;
+  // Los colores y opciones que se ven de verdad (lo no elegido, como la Original).
+  function combinacionResuelta(acento, t){
+    const a = colorMarcaValido(acento) || COLOR_MARCA_DEFECTO;
+    t = t || {};
+    return {
+      acento: a,
+      oscuro: colorMarcaValido(t.oscuro) || (TONOS_OSCUROS[a] || [tonoOscuroDe(a, 0.16)])[0],
+      fondo: colorMarcaValido(t.fondo) || FONDO_ORIGINAL,
+      tarjeta: colorMarcaValido(t.tarjeta) || TARJETA_ORIGINAL,
+      letra: LETRAS_TEMA[t.letra] ? t.letra : LETRA_ORIGINAL,
+      esquinas: RADIOS_TEMA[t.esquinas] ? t.esquinas : ESQUINAS_ORIGINAL,
+      sombras: ['sin', 'suaves', 'marcadas'].includes(t.sombras) ? t.sombras : SOMBRAS_ORIGINAL
+    };
+  }
+  function firmaCombinacion(acento, t){ const r = combinacionResuelta(acento, t); return [r.acento].concat(CLAVES_COMBINACION.map(k => r[k])).join('|'); }
   // Pinta el tema Clásico con sus opciones: acento (color de la marca), tono oscuro, fondo, tarjetas,
   // letras, esquinas, sombras, portada y barra del móvil. Lo que no se elige queda como el original.
   function aplicarTema(t, colorSencillo){
@@ -11620,24 +11663,29 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     oscuro = corregirContraste(oscuro, fondo, 7, '#000000');
     oscuro = corregirContraste(oscuro, tarjeta, 7, '#000000');
     const acento = corregirContraste(acentoBase, oscuro, 3, '#FFFFFF');
-    const suave = (!t.oscuro && TONOS_OSCUROS[acentoBase]) ? TONOS_OSCUROS[acentoBase][1] : mezclar(oscuro, '#FFFFFF', 0.14);
+    const suave = (TONOS_OSCUROS[acentoBase] && oscuro === TONOS_OSCUROS[acentoBase][0]) ? TONOS_OSCUROS[acentoBase][1] : mezclar(oscuro, '#FFFFFF', 0.14);
     colorMarcaActual = acento;
     colorOscuroActual = oscuro;
     const raiz = document.documentElement.style;
     raiz.setProperty('--ocre', acento);
     raiz.setProperty('--walnut', oscuro);
     raiz.setProperty('--walnut-soft', suave);
-    if(t.fondo){
-      raiz.setProperty('--stone', fondo);
-      raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
-      raiz.setProperty('--line', mezclar(fondo, oscuro, 0.12));
-    } else ['--stone', '--stone-light', '--line'].forEach(v => raiz.removeProperty(v));
-    if(t.tarjeta) raiz.setProperty('--card', tarjeta); else raiz.removeProperty('--card');
-    const letras = LETRAS_TEMA[t.letra] || LETRAS_TEMA.clasica;
+    // Detalles (rayas de las tarjetas, bordes, títulos pequeños): el roble en Café y crema; si no, del color de la empresa.
+    if(acentoBase === '#C0932E' && oscuro === '#2A2118'){
+      raiz.setProperty('--oak', '#8B5E34'); raiz.setProperty('--oak-deep', '#6E4626');
+    } else {
+      raiz.setProperty('--oak', corregirContraste(mezclar(acento, oscuro, 0.35), tarjeta, 3, '#000000'));
+      raiz.setProperty('--oak-deep', corregirContraste(mezclar(acento, oscuro, 0.55), tarjeta, 6, '#000000'));
+    }
+    raiz.setProperty('--stone', fondo);
+    raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
+    raiz.setProperty('--line', mezclar(fondo, oscuro, 0.12));
+    raiz.setProperty('--card', tarjeta);
+    const letras = LETRAS_TEMA[t.letra] || LETRAS_TEMA[LETRA_ORIGINAL];
     raiz.setProperty('--letra-titulo', letras[0]);
     raiz.setProperty('--letra-texto', letras[1]);
-    if(letras[2]) cargarLetras(t.letra, letras[2]);
-    raiz.setProperty('--radio-boton', RADIOS_TEMA[t.esquinas] || '2px');
+    if(letras[2]) cargarLetras(LETRAS_TEMA[t.letra] ? t.letra : LETRA_ORIGINAL, letras[2]);
+    raiz.setProperty('--radio-boton', RADIOS_TEMA[t.esquinas] || RADIOS_TEMA[ESQUINAS_ORIGINAL]);
     document.body.classList.toggle('sombras-sin', t.sombras === 'sin');
     document.body.classList.toggle('sombras-marcadas', t.sombras === 'marcadas');
     const portada = urlSegura(t.portada);
@@ -11721,9 +11769,9 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
   }
   // ---------- Editor del tema (Ajustes → «Diseño — tema Clásico») ----------
   // Lo que se toca se ve al momento; se guarda con «Guardar ajustes». Al salir de Ajustes sin guardar, vuelve lo guardado.
-  const OSCUROS_TEMA = [[null, 'Automático'], ['#2A2118', 'Nogal'], ['#232323', 'Grafito'], ['#172434', 'Marino'], ['#1F2A1A', 'Bosque'], ['#132B2C', 'Petróleo'], ['#3A1F17', 'Vino']];
-  const FONDOS_TEMA = [[null, 'Original'], ['#EFE9DD', 'Arena'], ['#F3F1EC', 'Blanco roto'], ['#E5E5E2', 'Perla'], ['#E2E7DD', 'Salvia'], ['#E1E7ED', 'Niebla']];
-  const TARJETAS_TEMA = [[null, 'Original'], ['#FFFFFF', 'Blanco'], ['#FFFDF5', 'Marfil'], ['#F6F6F4', 'Gris claro']];
+  const OSCUROS_TEMA = [[null, 'Automático'], ['#1E252D', 'Antracita'], ['#2A2118', 'Nogal'], ['#232323', 'Grafito'], ['#172434', 'Marino'], ['#1F2A1A', 'Bosque'], ['#132B2C', 'Petróleo'], ['#3A1F17', 'Vino']];
+  const FONDOS_TEMA = [[null, 'Original'], ['#E7E0D2', 'Crema'], ['#EFE9DD', 'Arena'], ['#F3F1EC', 'Blanco roto'], ['#E5E5E2', 'Perla'], ['#E2E7DD', 'Salvia'], ['#E1E7ED', 'Niebla']];
+  const TARJETAS_TEMA = [[null, 'Blanco'], ['#FBF8F1', 'Crema'], ['#FFFDF5', 'Marfil'], ['#F6F6F4', 'Gris claro']];
   const NOMBRES_LETRA = { clasica: 'Clásica', elegante: 'Elegante', moderna: 'Moderna', geometrica: 'Geométrica', artesana: 'Artesana', robusta: 'Robusta', serena: 'Serena', tecnica: 'Técnica' };
   let colorMarcaElegido = null; // acento probado sin guardar
   let temaEditado = null;       // tema probado sin guardar
@@ -11787,21 +11835,22 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     });
     // Letras: cada botón escrito con su letra
     Object.keys(LETRAS_TEMA).forEach(k => { if(LETRAS_TEMA[k][2]) cargarLetras(k, LETRAS_TEMA[k][2]); });
-    const letraActual = t.letra || 'clasica';
+    const letraActual = LETRAS_TEMA[t.letra] ? t.letra : LETRA_ORIGINAL;
     const cajaLetra = document.getElementById('temaLetra');
     cajaLetra.innerHTML = Object.keys(LETRAS_TEMA).map(k =>
       '<button type="button" class="tema-letra' + (k === letraActual ? ' activo' : '') + '" data-letra="' + k + '" aria-pressed="' + (k === letraActual) + '">' +
       '<b style="font-family:' + escapeHtml(LETRAS_TEMA[k][0]) + '">' + NOMBRES_LETRA[k] + '</b>' +
       '<span style="font-family:' + escapeHtml(LETRAS_TEMA[k][1]) + '">Presupuesto 1.250 €</span></button>').join('');
-    cajaLetra.querySelectorAll('.tema-letra').forEach(b => b.addEventListener('click', () => cambiarTema('letra', b.dataset.letra === 'clasica' ? null : b.dataset.letra)));
+    cajaLetra.querySelectorAll('.tema-letra').forEach(b => b.addEventListener('click', () => cambiarTema('letra', b.dataset.letra === LETRA_ORIGINAL ? null : b.dataset.letra)));
     const segmento = (id, clave, opciones, porDefecto) => {
       const caja = document.getElementById(id);
       const actual = t[clave] || porDefecto;
       caja.innerHTML = opciones.map(([v, n]) => '<button type="button" data-v="' + v + '" class="' + (v === actual ? 'activo' : '') + '" aria-pressed="' + (v === actual) + '">' + n + '</button>').join('');
       caja.querySelectorAll('button').forEach(b => b.addEventListener('click', () => cambiarTema(clave, b.dataset.v === porDefecto ? null : b.dataset.v)));
     };
-    segmento('temaEsquinas', 'esquinas', [['rectas', 'Rectas'], ['suaves', 'Suaves'], ['redondas', 'Redondas']], 'rectas');
-    segmento('temaSombras', 'sombras', [['sin', 'Sin sombra'], ['suaves', 'Suaves'], ['marcadas', 'Marcadas']], 'suaves');
+    segmento('temaEsquinas', 'esquinas', [['rectas', 'Rectas'], ['suaves', 'Suaves'], ['redondas', 'Redondas']], ESQUINAS_ORIGINAL);
+    segmento('temaSombras', 'sombras', [['sin', 'Sin sombra'], ['suaves', 'Suaves'], ['marcadas', 'Marcadas']], SOMBRAS_ORIGINAL);
+    pintarCombinaciones(t, acento);
     const portada = urlSegura(t.portada);
     document.getElementById('temaPortada').innerHTML = portada
       ? '<span class="tema-portada-foto" style="background-image:url(&quot;' + escapeHtml(portada) + '&quot;)"></span>' +
@@ -11828,18 +11877,121 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       toast('No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.');
     }
   });
-  document.getElementById('temaVolverOriginal').addEventListener('click', () => {
-    const antes = { color: acentoEnEdicion(), tema: temaEnEdicion() };
-    colorMarcaElegido = COLOR_MARCA_DEFECTO;
-    temaEditado = antes.tema.app ? { tema: 'clasico', app: true } : { tema: 'clasico' };
+  // ---------- Combinaciones (Original SueloPro, Café y crema y las guardadas por la empresa) ----------
+  function guardadasDe(t){ return Array.isArray(t && t.guardadas) ? t.guardadas : []; }
+  function pintarCombinaciones(t, acento){
+    const caja = document.getElementById('temaCombis');
+    if(!caja) return;
+    const actual = firmaCombinacion(acento, t);
+    const lista = COMBINACIONES_BASE.map(c => ({ c, tipo: 'De SueloPro' })).concat(guardadasDe(t).map((c, i) => ({ c, tipo: 'Guardada', i })));
+    caja.innerHTML = lista.map(({ c, tipo, i }, n) => {
+      const r = combinacionResuelta(c.acento, c);
+      const activa = firmaCombinacion(c.acento, c) === actual;
+      return '<div class="tema-combi' + (activa ? ' activo' : '') + '">' +
+        '<button type="button" class="tema-combi-usar" data-n="' + n + '" aria-pressed="' + activa + '">' +
+          '<span class="tema-combi-colores">' + [r.oscuro, r.acento, r.fondo, r.tarjeta].map(x => '<span style="background:' + x + '"></span>').join('') + '</span>' +
+          '<span class="tema-combi-nombre">' + (activa ? '✓ ' : '') + escapeHtml(c.nombre || 'Sin nombre') + '</span>' +
+          '<span class="tema-combi-tipo">' + tipo + (activa ? ' · puesta' : '') + '</span></button>' +
+        (i != null ? '<button type="button" class="tema-combi-x" data-borrar="' + i + '" aria-label="Borrar ' + escapeHtml(c.nombre || '') + '">✕</button>' : '') +
+        '</div>';
+    }).join('');
+    caja.querySelectorAll('.tema-combi-usar').forEach(b => b.addEventListener('click', () => usarCombinacion(lista[+b.dataset.n].c)));
+    caja.querySelectorAll('.tema-combi-x').forEach(b => b.addEventListener('click', () => borrarCombinacion(+b.dataset.borrar)));
+  }
+  function usarCombinacion(c){
+    const t = temaEnEdicion();
+    const nuevo = { tema: 'clasico' };
+    ['portada', 'app', 'guardadas'].forEach(k => { if(t[k] != null) nuevo[k] = t[k]; });
+    CLAVES_COMBINACION.forEach(k => { if(c[k]) nuevo[k] = c[k]; });
+    colorMarcaElegido = colorMarcaValido(c.acento) || COLOR_MARCA_DEFECTO;
+    temaEditado = nuevo;
     aplicarTema(temaEditado, colorMarcaElegido);
     pintarColoresMarca();
-    ofrecerDeshacer('Diseño original puesto (falta «Guardar ajustes»)', () => {
-      colorMarcaElegido = antes.color; temaEditado = antes.tema;
-      aplicarTema(temaEditado, colorMarcaElegido);
-      pintarColoresMarca();
+    toast('«' + (c.nombre || 'Combinación') + '» puesta. Toca «Guardar ajustes» para dejarla.');
+  }
+  // Guarda ya en la base solo el color y el tema (sin tocar el resto de Ajustes).
+  async function guardarTemaYa(payload){
+    const res = await dbFetch('/rest/v1/ajustes?id=eq.1', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer': 'return=representation' },
+      body: JSON.stringify(payload)
     });
+    if(!res.ok) throw new Error();
+    const filas = await res.json();
+    ajustesConfig = Object.assign({}, ajustesConfig, filas[0] || payload);
+    if(perfilActual && perfilActual.empresa){
+      perfilActual.empresa.color = ajustesConfig.color_marca;
+      perfilActual.empresa.tema = ajustesConfig.tema;
+    }
+    guardarMarcaEnMovil();
+  }
+  document.getElementById('temaGuardarCombi').addEventListener('click', () => {
+    if(guardadasDe(temaEnEdicion()).length >= MAX_COMBINACIONES){
+      toast('Ya tienes ' + MAX_COMBINACIONES + ' combinaciones guardadas. Borra una con ✕ para guardar otra.'); return;
+    }
+    const caja = document.getElementById('temaCombiNueva');
+    caja.classList.remove('oculto');
+    document.getElementById('temaCombiNombre').focus();
   });
+  document.getElementById('temaCombiNombre').addEventListener('keydown', ev => { if(ev.key === 'Enter'){ ev.preventDefault(); guardarCombinacionNueva(); } });
+  document.getElementById('temaCombiGuardar').addEventListener('click', () => guardarCombinacionNueva());
+  async function guardarCombinacionNueva(){
+    if(!tienePermiso('editar_ajustes')) return;
+    const campo = document.getElementById('temaCombiNombre');
+    const nombre = campo.value.replace(/[\u0000-\u001F<>]/g, '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if(!nombre){ toast('Ponle un nombre a la combinación.'); campo.focus(); return; }
+    const t = temaEnEdicion();
+    const acento = acentoEnEdicion();
+    const guardadas = guardadasDe(t).slice();
+    if(guardadas.length >= MAX_COMBINACIONES){ toast('Ya tienes ' + MAX_COMBINACIONES + ' combinaciones guardadas. Borra una con ✕ para guardar otra.'); return; }
+    const firma = firmaCombinacion(acento, t);
+    const igual = COMBINACIONES_BASE.concat(guardadas).find(c => firmaCombinacion(c.acento, c) === firma);
+    if(igual){ toast('Esa combinación ya la tienes: «' + igual.nombre + '».'); return; }
+    const r = combinacionResuelta(acento, t);
+    guardadas.push(Object.assign({ nombre }, r));
+    const tema = Object.assign({}, t, { tema: 'clasico', guardadas });
+    const btn = document.getElementById('temaCombiGuardar');
+    btn.disabled = true;
+    try{
+      await guardarTemaYa({ color_marca: acento !== COLOR_MARCA_DEFECTO ? acento : null, tema });
+      colorMarcaElegido = null; temaEditado = null;
+      aplicarColorMarca(ajustesConfig.color_marca);
+      campo.value = '';
+      document.getElementById('temaCombiNueva').classList.add('oculto');
+      pintarColoresMarca();
+      toast('Combinación «' + nombre + '» guardada y puesta.');
+    } catch(err){
+      toast('No se pudo guardar la combinación. Revisa tu conexión e inténtalo de nuevo.');
+    } finally { btn.disabled = false; }
+  }
+  async function borrarCombinacion(i){
+    if(!tienePermiso('editar_ajustes')) return;
+    const guardado = Object.assign({}, temaEmpresa());
+    const lista = guardadasDe(guardado).slice();
+    const quitada = lista[i];
+    if(!quitada) return;
+    const firma = firmaCombinacion(quitada.acento, quitada);
+    const sinElla = l => guardadasDe(l).filter(c => !(c.nombre === quitada.nombre && firmaCombinacion(c.acento, c) === firma));
+    const poner = async (tema, nuevas) => {
+      tema = Object.assign({}, tema, { tema: 'clasico' });
+      if(nuevas.length) tema.guardadas = nuevas; else delete tema.guardadas;
+      await guardarTemaYa({ tema });
+      if(temaEditado){ if(nuevas.length) temaEditado.guardadas = nuevas; else delete temaEditado.guardadas; }
+      pintarColoresMarca();
+    };
+    try{
+      await poner(guardado, sinElla(guardado));
+      ofrecerDeshacer('Combinación «' + quitada.nombre + '» borrada', async () => {
+        const ahora = Object.assign({}, temaEmpresa());
+        const nuevas = guardadasDe(ahora).slice();
+        nuevas.splice(Math.min(i, nuevas.length), 0, quitada);
+        try{ await poner(ahora, nuevas.slice(0, MAX_COMBINACIONES)); }
+        catch(err){ toast('No se pudo deshacer. Revisa tu conexión.'); }
+      });
+    } catch(err){
+      toast('No se pudo borrar la combinación. Revisa tu conexión e inténtalo de nuevo.');
+    }
+  }
 
   // Enlace de invitación de la empresa (Equipo → «Invitar»)
   document.getElementById('btnInvitarEquipo').addEventListener('click', () => invitarAlEquipo());
