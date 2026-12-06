@@ -2777,7 +2777,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.2 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.3 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5440,7 +5440,7 @@
     const telefonoNegocio = document.getElementById('aTelefono').value.trim();
 
     // ---- Encabezado con la imagen de marca ----
-    doc.setFillColor(42,33,24); // walnut
+    doc.setFillColor(...colorOscuroRGB()); // tono oscuro de la marca
     doc.rect(0,0,210,38,'F');
     doc.setFillColor(...colorMarcaRGB()); // ocre
     doc.rect(0,37,210,1.5,'F');
@@ -6410,7 +6410,7 @@
     doc.setFontSize(22);
     const partesNombre = partirNombreMarca(nombreNegocio);
     if(partesNombre){
-      doc.setTextColor(42,33,24); // walnut
+      doc.setTextColor(...colorOscuroRGB()); // tono oscuro de la marca
       doc.text(partesNombre[0], 15, 22);
       const anchoPrimera = doc.getTextWidth(partesNombre[0]);
       doc.setTextColor(...colorMarcaRGB()); // ocre
@@ -11495,16 +11495,40 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     ['#C0932E', 'Ocre'], ['#D07A52', 'Terracota'], ['#8AA84F', 'Verde'],
     ['#5B93C7', 'Azul'], ['#3FAEA5', 'Turquesa'], ['#A89D8E', 'Gris']
   ];
+  // Tema completo: cada acento lleva su tono oscuro (barra de arriba, tarjetas oscuras, botones y textos).
+  const TONOS_OSCUROS = {
+    '#C0932E': ['#2A2118', '#453626'], // ocre → nogal
+    '#D07A52': ['#3A1F17', '#5A3226'], // terracota → marrón rojizo
+    '#8AA84F': ['#1F2A1A', '#34452B'], // verde → verde bosque
+    '#5B93C7': ['#172434', '#2A3D54'], // azul → azul marino
+    '#3FAEA5': ['#132B2C', '#244546'], // turquesa → petróleo
+    '#A89D8E': ['#232323', '#3B3B3B']  // gris → grafito
+  };
   let colorMarcaActual = COLOR_MARCA_DEFECTO;
+  let colorOscuroActual = TONOS_OSCUROS[COLOR_MARCA_DEFECTO][0];
   function colorMarcaValido(c){ return /^#[0-9A-Fa-f]{6}$/.test(String(c || '')) ? String(c).toUpperCase() : null; }
-  function aplicarColorMarca(c){
-    colorMarcaActual = colorMarcaValido(c) || COLOR_MARCA_DEFECTO;
-    document.documentElement.style.setProperty('--ocre', colorMarcaActual);
-  }
-  function colorMarcaRGB(){
-    const h = colorMarcaActual.slice(1);
+  function hexARGB(c){
+    const h = c.slice(1);
     return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
+  // Color propio (fuera de la lista): su tono oscuro se saca mezclándolo con casi negro.
+  function tonoOscuroDe(c, parte){
+    const [r, g, b] = hexARGB(c);
+    return '#' + [r, g, b].map(v => Math.round(16 + (v - 16) * parte).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  function aplicarColorMarca(c){
+    colorMarcaActual = colorMarcaValido(c) || COLOR_MARCA_DEFECTO;
+    const tonos = TONOS_OSCUROS[colorMarcaActual] || [tonoOscuroDe(colorMarcaActual, 0.16), tonoOscuroDe(colorMarcaActual, 0.3)];
+    colorOscuroActual = tonos[0];
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--ocre', colorMarcaActual);
+    raiz.setProperty('--walnut', tonos[0]);
+    raiz.setProperty('--walnut-soft', tonos[1]);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content', tonos[0]); // barra del móvil
+  }
+  function colorMarcaRGB(){ return hexARGB(colorMarcaActual); }
+  function colorOscuroRGB(){ return hexARGB(colorOscuroActual); }
   let colorMarcaElegido = null;
   function colorMarcaGuardado(){
     if(ajustesConfig && 'color_marca' in ajustesConfig) return ajustesConfig.color_marca;
@@ -11522,7 +11546,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     const lista = COLORES_MARCA.some(([c]) => c === actual) ? COLORES_MARCA : COLORES_MARCA.concat([[actual, 'El tuyo']]);
     caja.innerHTML = lista.map(([c, n]) =>
       '<button type="button" class="color-marca-btn' + (c === actual ? ' activo' : '') + '" data-color="' + c + '" aria-pressed="' + (c === actual) + '">' +
-      '<span class="muestra" style="background:' + c + '"></span>' + escapeHtml(n) + '</button>').join('');
+      '<span class="muestra" style="background:linear-gradient(135deg,' + (TONOS_OSCUROS[c] ? TONOS_OSCUROS[c][0] : tonoOscuroDe(c, 0.16)) + ' 50%,' + c + ' 50%)"></span>' + escapeHtml(n) + '</button>').join('');
     caja.querySelectorAll('.color-marca-btn').forEach(b => b.addEventListener('click', () => {
       colorMarcaElegido = b.dataset.color;
       aplicarColorMarca(colorMarcaElegido); // se ve al momento; se guarda con «Guardar ajustes»
