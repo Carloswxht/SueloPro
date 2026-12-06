@@ -1,0 +1,55 @@
+# CLAUDE.md — SueloPro
+@PLATAFORMA.md
+
+Las bases comunes están en PLATAFORMA.md (copia de la maestra de Carloswxht/AutonomIA-Lab; no se cambia aquí). Si este archivo contradice a PLATAFORMA.md, gana PLATAFORMA.md.
+
+- **Al empezar cada sesión:** comparar la versión de `PLATAFORMA.md` (hoy: **15, 25 oct 2026**) con la maestra. Si la de aquí es más vieja, avisar a Carlos y copiar la maestra tal cual antes de trabajar.
+- **Nunca editar `PLATAFORMA.md` aquí.** Lo que afecte a todos los productos se apunta en «Para llevar a las bases».
+- **Al terminar cada bloque de trabajo:** actualizar este archivo («Hecho», «Pendiente» y «Dónde lo dejamos»).
+
+## Qué es
+- **SueloPro** es el producto de autonomIA Lab para **empresas de suelos** (instaladores de tarima, laminado, vinílico…): un panel para el día a día (leads, presupuestos con PDF, obras, agenda, cobros y gastos, fotos de obra, pendientes, equipo y roles). Se vende con cuota mensual.
+- Nace del panel de Suelos La Giralda (el negocio de Carlos), que es su **primer cliente**. Decidido por Carlos el 6 dic 2026: solo suelos; nombre SueloPro (junto, P mayúscula); dirección `suelos.autonomialab.es`; **el producto es el panel**: la web pública de cada cliente (portada, simulador) va aparte, como servicio aparte (la de La Giralda sigue en `Carloswxht/Sueloslagiralda-web`).
+- **Nunca código propio de un cliente:** el nombre, la web, los precios y las opciones de cada empresa salen de la base (`comun.negocios` y `suelos.ajustes_suelos`).
+- Público: el dueño de la empresa y su equipo, desde el móvil (Samsung Android y iPhone). Rapidez, claridad y control.
+
+## Base de datos (la misma que el panel de La Giralda)
+- `autonomialab-db` (`dorunbacwnkwdatfscri`), carpeta `suelos`, sufijo `_suelos`. Tablas cerradas; todo por funciones `public.*_suelos` que comprueban sesión, empresa y permiso. Detalle de tablas y funciones: `CLAUDE.md` de `Carloswxht/Sueloslagiralda-web` (apartado «Su carpeta en la base y sus funciones»).
+- La empresa sale de la cuenta que entra (`yo_suelos`, por `auth.uid()`): cada cuenta es de una sola empresa.
+- **Simulador (Carlos, 6 dic):** la simulación es un servicio de SueloPro que se vende con el panel, no de la web de cada empresa: `simulador.html` y `simulacion.html` irán aquí, genéricos para cualquier empresa.
+- **Entrada por invitación:** para crear una cuenta hace falta el enlace de su empresa, `https://suelos.autonomialab.es/panel.html?unirse=<slug>` (el slug de `comun.negocios`). Sin enlace no se ofrece «Crear cuenta». La cuenta nueva queda sin rol hasta que el dueño se lo da (sale en «Lo que toca hoy»).
+- Cambios en la base: archivo en `datos/cambios/AAAA-MM-DD-nombre.sql`, explicado a Carlos como **PASO OBLIGATORIO** y aplicado solo con su «aplícalo»; primero la base y después el PR. Nada de DELETE ni DROP desde la sesión.
+
+## Diseño
+- Un solo archivo `panel.html` con su CSS y JS; sin frameworks ni build (solo jsPDF desde cdnjs). `index.html` solo lleva a `panel.html`.
+- Colores por ahora los de siempre: ocre `#C0932E`, nogal `#2A2118`; Fraunces, Work Sans, IBM Plex Mono. Iconos provisionales «SP» (`icons/`).
+- La cabecera enseña el nombre de la empresa (primera palabra en claro y el resto en ocre, igual en el PDF); sin nombre, «SueloPro».
+
+## Dónde se publica
+- GitHub Pages desde `main` de `Carloswxht/suelopro`, dominio `suelos.autonomialab.es` (archivo `CNAME`, `.nojekyll`). DNS: CNAME `suelos` → `carloswxht.github.io` en DonDominio (zona de autonomialab.es; ojo con el comodín `*.autonomialab.es` → parking si no sale el HTTPS). `https://suelos.autonomialab.es/**` está en las Redirect URLs de Supabase.
+- **Nunca subir a `main` sin el «fusiónalo» de Carlos:** rama aparte y PR.
+
+## Cómo se prueba
+Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 390 px con la base simulada (service worker bloqueado) y llamadas reales dentro de una transacción que se deshace.
+
+## Plan (aprobado el 6 dic 2026)
+- Fase 0 hecha (marca comprobada en TMview, repositorio, DNS, Redirect URL).
+- **Fase 1 (en curso):** panel para cualquier empresa de suelos. Parte 1 (sin base): copia del panel v2.76 sin nada fijo de La Giralda, entrada por enlace de invitación. Parte 2 (con base): que todo el equipo vea el nombre y el logo de su empresa (hoy el nombre solo llega a quien puede ver Ajustes), enlace de invitación desde Equipo y colores por empresa.
+- Fase 2: panel de plataforma `/plataforma/` (alta y baja de empresas, aspecto, opciones).
+- Fase 3: pruebas con dos empresas.
+- Fase 4: La Giralda pasa a `suelos.autonomialab.es` (su `panel.html` viejo redirige; reinstalar la app y volver a activar los avisos).
+- Fase 5: plan Pro, copias, contrato y precio.
+
+## Hecho
+- 6 dic: Fase 1, parte 1 (SueloPro v1.0).
+
+## Pendiente
+- Traer `simulador.html` (con `?empresa=<slug>`) y `simulacion.html` a SueloPro, con el nombre de cada empresa.
+- Edge Function de avisos (`aviso-lead-suelos`) abre `panel.html#leads` en el origen del aviso: revisar en la Fase 4.
+- `public.marca_correo_suelos` y `public.es_dueno_suelos` ya existen (de La Giralda).
+
+## Para llevar a las bases (desde `autonomialab`)
+- Ver el mismo apartado en `Sueloslagiralda-web` (registro del producto SueloPro).
+
+## Dónde lo dejamos (6 dic 2026)
+- Fase 1, parte 1 en el PR de la rama `claude/fase-1-panel-generico`, esperando el «fusiónalo» de Carlos.
