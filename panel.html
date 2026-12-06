@@ -33,7 +33,7 @@
   @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=Montserrat:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
   :root{
-    /* Combinación «Original SueloPro» (la de las empresas nuevas). Cada empresa cambia la suya en Ajustes. */
+    /* Combinación «Original» de SueloPro (la de las empresas nuevas). Cada empresa cambia la suya en Ajustes. */
     --stone:#EDEFF2; --stone-light:#F6F7F9; --card:#FFFFFF;
     --walnut:#1E252D; --walnut-soft:#353F4A;
     --oak:#4E6A86; --oak-deep:#3D5469;
@@ -2850,7 +2850,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.5 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.6 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -11563,14 +11563,14 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
 
   /* ---------- MARCA DE LA EMPRESA ---------- */
   // Color de la marca de cada empresa (Ajustes → «Color de tu marca»; vacío = ocre).
-  const COLOR_MARCA_DEFECTO = '#6E8FAF'; // «Acero»: el de la combinación Original SueloPro
+  const COLOR_MARCA_DEFECTO = '#6E8FAF'; // «Acero»: el de la combinación Original
   const COLORES_MARCA = [
     ['#6E8FAF', 'Acero'], ['#C0932E', 'Ocre'], ['#D07A52', 'Terracota'], ['#8AA84F', 'Verde'],
     ['#5B93C7', 'Azul'], ['#3FAEA5', 'Turquesa'], ['#A89D8E', 'Gris']
   ];
   // Tema completo: cada acento lleva su tono oscuro (barra de arriba, tarjetas oscuras, botones y textos).
   const TONOS_OSCUROS = {
-    '#6E8FAF': ['#1E252D', '#353F4A'], // acero → antracita (Original SueloPro)
+    '#6E8FAF': ['#1E252D', '#353F4A'], // acero → antracita (Original)
     '#C0932E': ['#2A2118', '#453626'], // ocre → nogal
     '#D07A52': ['#3A1F17', '#5A3226'], // terracota → marrón rojizo
     '#8AA84F': ['#1F2A1A', '#34452B'], // verde → verde bosque
@@ -11623,14 +11623,18 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     const t = (ajustesConfig && ajustesConfig.tema && typeof ajustesConfig.tema === 'object') ? ajustesConfig.tema : empresaActual().tema;
     return (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
   }
-  // Combinación «Original SueloPro»: lo que tiene una empresa que no ha elegido nada.
+  // Combinación «Original»: lo que tiene una empresa que no ha elegido nada.
   const FONDO_ORIGINAL = '#EDEFF2', TARJETA_ORIGINAL = '#FFFFFF';
   const LETRA_ORIGINAL = 'moderna', ESQUINAS_ORIGINAL = 'suaves', SOMBRAS_ORIGINAL = 'suaves';
   // Combinaciones que tiene toda empresa; además, las que guarde ella (tema.guardadas, hasta 8).
-  const COMBINACIONES_BASE = [
-    { nombre: 'Original SueloPro', acento: '#6E8FAF' },
-    { nombre: 'Café y crema', acento: '#C0932E', oscuro: '#2A2118', fondo: '#E7E0D2', tarjeta: '#FBF8F1', letra: 'clasica', esquinas: 'rectas', sombras: 'suaves' }
-  ];
+  // La segunda es la de la marca de la empresa (tema.marca, con su nombre): la pone la plataforma al darla de alta.
+  const COMBINACION_ORIGINAL = { nombre: 'Original', acento: '#6E8FAF' };
+  function combinacionesBase(t){
+    const lista = [COMBINACION_ORIGINAL];
+    const m = t && t.marca;
+    if(m && typeof m === 'object' && colorMarcaValido(m.acento)) lista.push(Object.assign({}, m, { nombre: nombreEmpresaBase() || 'Tu empresa', marca: true }));
+    return lista;
+  }
   const CLAVES_COMBINACION = ['oscuro', 'fondo', 'tarjeta', 'letra', 'esquinas', 'sombras'];
   const MAX_COMBINACIONES = 8;
   // Los colores y opciones que se ven de verdad (lo no elegido, como la Original).
@@ -11670,7 +11674,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     raiz.setProperty('--ocre', acento);
     raiz.setProperty('--walnut', oscuro);
     raiz.setProperty('--walnut-soft', suave);
-    // Detalles (rayas de las tarjetas, bordes, títulos pequeños): el roble en Café y crema; si no, del color de la empresa.
+    // Detalles (rayas de las tarjetas, bordes, títulos pequeños): el roble con ocre y nogal (La Giralda); si no, del color de la empresa.
     if(acentoBase === '#C0932E' && oscuro === '#2A2118'){
       raiz.setProperty('--oak', '#8B5E34'); raiz.setProperty('--oak-deep', '#6E4626');
     } else {
@@ -11877,13 +11881,13 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       toast('No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.');
     }
   });
-  // ---------- Combinaciones (Original SueloPro, Café y crema y las guardadas por la empresa) ----------
+  // ---------- Combinaciones (Original, la de la empresa y las que guarde ella) ----------
   function guardadasDe(t){ return Array.isArray(t && t.guardadas) ? t.guardadas : []; }
   function pintarCombinaciones(t, acento){
     const caja = document.getElementById('temaCombis');
     if(!caja) return;
     const actual = firmaCombinacion(acento, t);
-    const lista = COMBINACIONES_BASE.map(c => ({ c, tipo: 'De SueloPro' })).concat(guardadasDe(t).map((c, i) => ({ c, tipo: 'Guardada', i })));
+    const lista = combinacionesBase(t).map(c => ({ c, tipo: c.marca ? 'Tu marca' : 'De SueloPro' })).concat(guardadasDe(t).map((c, i) => ({ c, tipo: 'Guardada', i })));
     caja.innerHTML = lista.map(({ c, tipo, i }, n) => {
       const r = combinacionResuelta(c.acento, c);
       const activa = firmaCombinacion(c.acento, c) === actual;
@@ -11901,7 +11905,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
   function usarCombinacion(c){
     const t = temaEnEdicion();
     const nuevo = { tema: 'clasico' };
-    ['portada', 'app', 'guardadas'].forEach(k => { if(t[k] != null) nuevo[k] = t[k]; });
+    ['portada', 'app', 'guardadas', 'marca'].forEach(k => { if(t[k] != null) nuevo[k] = t[k]; });
     CLAVES_COMBINACION.forEach(k => { if(c[k]) nuevo[k] = c[k]; });
     colorMarcaElegido = colorMarcaValido(c.acento) || COLOR_MARCA_DEFECTO;
     temaEditado = nuevo;
@@ -11945,7 +11949,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     const guardadas = guardadasDe(t).slice();
     if(guardadas.length >= MAX_COMBINACIONES){ toast('Ya tienes ' + MAX_COMBINACIONES + ' combinaciones guardadas. Borra una con ✕ para guardar otra.'); return; }
     const firma = firmaCombinacion(acento, t);
-    const igual = COMBINACIONES_BASE.concat(guardadas).find(c => firmaCombinacion(c.acento, c) === firma);
+    const igual = combinacionesBase(t).concat(guardadas).find(c => firmaCombinacion(c.acento, c) === firma);
     if(igual){ toast('Esa combinación ya la tienes: «' + igual.nombre + '».'); return; }
     const r = combinacionResuelta(acento, t);
     guardadas.push(Object.assign({ nombre }, r));

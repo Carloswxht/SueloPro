@@ -253,6 +253,8 @@
           <label class="casilla"><input type="checkbox" id="tApp"><span>App propia: icono y nombre de la empresa al instalar (solo si ya está hecha su carpeta <code>clientes/&lt;identificador&gt;/</code>)</span></label>
           <div id="tMensaje"></div>
           <button class="btn btn-azul btn-ancho" id="btnGuardarTema" type="button">Guardar diseño</button>
+          <button class="btn btn-ancho" id="btnTemaMarca" type="button">★ Guardar como colores de la empresa</button>
+          <div class="ayuda" style="margin:0">«Colores de la empresa»: su segunda combinación, con su nombre, junto a la Original. Se queda puesta y el dueño la ve en Ajustes → Diseño.</div>
         </div>
       </div>
 
@@ -284,7 +286,7 @@
       </div>
     </section>
 
-    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.3 · [autonomIA <b>Lab</b>]</a></footer>
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.4 · [autonomIA <b>Lab</b>]</a></footer>
   </main>
 </div>
 
@@ -618,12 +620,9 @@
     tecnica: ["'Space Grotesk',sans-serif", 'Técnica (Space Grotesk + IBM Plex Sans)', null]
   };
   const RADIOS = { rectas: '2px', suaves: '8px', redondas: '22px' };
-  // Combinación «Original SueloPro»: lo que tiene una empresa que no ha elegido nada.
+  // Combinación «Original»: lo que tiene una empresa que no ha elegido nada.
   const ORIGINAL = { acento: '#6E8FAF', fondo: '#EDEFF2', tarjeta: '#FFFFFF', letra: 'moderna', esquinas: 'suaves', sombras: 'suaves' };
-  const COMBINACIONES_BASE = [
-    { nombre: 'Original SueloPro', acento: '#6E8FAF' },
-    { nombre: 'Café y crema', acento: '#C0932E', oscuro: '#2A2118', fondo: '#E7E0D2', tarjeta: '#FBF8F1', letra: 'clasica', esquinas: 'rectas', sombras: 'suaves' }
-  ];
+  const COMBINACION_ORIGINAL = { nombre: 'Original', acento: '#6E8FAF' };
   const TONOS = { '#6E8FAF': '#1E252D', '#C0932E': '#2A2118', '#D07A52': '#3A1F17', '#8AA84F': '#1F2A1A', '#5B93C7': '#172434', '#3FAEA5': '#132B2C', '#A89D8E': '#232323' };
   const OSCUROS = [[null, 'Automático'], ['#1E252D', 'Antracita'], ['#2A2118', 'Nogal'], ['#232323', 'Grafito'], ['#172434', 'Marino'], ['#1F2A1A', 'Bosque'], ['#132B2C', 'Petróleo'], ['#3A1F17', 'Vino']];
   const FONDOS = [[null, 'Original'], ['#E7E0D2', 'Crema'], ['#EFE9DD', 'Arena'], ['#F3F1EC', 'Blanco roto'], ['#E5E5E2', 'Perla'], ['#E2E7DD', 'Salvia'], ['#E1E7ED', 'Niebla']];
@@ -705,7 +704,8 @@
     const v = $('tPortada').value.trim();
     if(!v || urlOk(v)) cambiarT('portada', v || null);
   });
-  // Combinaciones: las dos de SueloPro y las que guardó la empresa desde su panel (tema.guardadas). Aquí solo se ponen.
+  // Combinaciones: la Original, la de la empresa (tema.marca, con su nombre; se pone aquí con «Guardar como colores de la empresa»)
+  // y las que guardó la empresa desde su panel (tema.guardadas, aquí solo se ponen).
   const CLAVES_COMBI = ['oscuro', 'fondo', 'tarjeta', 'letra', 'esquinas', 'sombras'];
   function firmaCombi(acento, t){
     const a = hexOk(acento) || ORIGINAL.acento;
@@ -714,25 +714,37 @@
   }
   let listaCombis = [];
   function pintarCombis(){
-    listaCombis = COMBINACIONES_BASE.concat(Array.isArray(temaEd.guardadas) ? temaEd.guardadas : []);
+    const base = [COMBINACION_ORIGINAL];
+    if(temaEd.marca && hexOk(temaEd.marca.acento)) base.push(Object.assign({}, temaEd.marca, { nombre: fichaActual.nombre, marca: true }));
+    listaCombis = base.concat(Array.isArray(temaEd.guardadas) ? temaEd.guardadas : []);
     const actual = firmaCombi(colorEd, temaEd);
     $('tCombis').innerHTML = listaCombis.map((c, n) => {
       const a = hexOk(c.acento) || ORIGINAL.acento;
       const cols = [hexOk(c.oscuro) || TONOS[a] || '#1E252D', a, hexOk(c.fondo) || ORIGINAL.fondo, hexOk(c.tarjeta) || ORIGINAL.tarjeta];
       const activa = firmaCombi(c.acento, c) === actual;
-      return `<button type="button" class="combi${activa ? ' activo' : ''}" data-combi="${n}"><span class="combi-colores">${cols.map(x => `<span style="background:${x}"></span>`).join('')}</span>${activa ? '✓ ' : ''}${escapeHtml(c.nombre || 'Sin nombre')}<small>${n < COMBINACIONES_BASE.length ? 'De SueloPro' : 'Guardada por la empresa'}</small></button>`;
+      return `<button type="button" class="combi${activa ? ' activo' : ''}" data-combi="${n}"><span class="combi-colores">${cols.map(x => `<span style="background:${x}"></span>`).join('')}</span>${activa ? '✓ ' : ''}${escapeHtml(c.nombre || 'Sin nombre')}<small>${c.marca ? 'Colores de la empresa' : n === 0 ? 'De SueloPro' : 'Guardada por la empresa'}</small></button>`;
     }).join('');
   }
   $('tCombis').addEventListener('click', ev => {
     const b = ev.target.closest('[data-combi]'); if(!b) return;
     const c = listaCombis[+b.dataset.combi]; if(!c) return;
     const nuevo = {};
-    ['portada', 'app', 'guardadas'].forEach(k => { if(temaEd[k] != null) nuevo[k] = temaEd[k]; });
+    ['portada', 'app', 'guardadas', 'marca'].forEach(k => { if(temaEd[k] != null) nuevo[k] = temaEd[k]; });
     CLAVES_COMBI.forEach(k => { if(c[k]) nuevo[k] = c[k]; });
     temaEd = nuevo;
     colorEd = hexOk(c.acento) === ORIGINAL.acento ? null : hexOk(c.acento);
     pintarTema();
     $('tMensaje').innerHTML = caja('ok', '«' + escapeHtml(c.nombre || '') + '» puesta en la muestra. Toca «Guardar diseño» para dejarla.');
+  });
+  // Lo que se ve en la muestra pasa a ser la combinación de la empresa (con su nombre) y se guarda puesto.
+  $('btnTemaMarca').addEventListener('click', () => {
+    const a = colorEd || ORIGINAL.acento;
+    temaEd.marca = {
+      acento: a, oscuro: hexOk(temaEd.oscuro) || TONOS[a] || '#1E252D', fondo: hexOk(temaEd.fondo) || ORIGINAL.fondo,
+      tarjeta: hexOk(temaEd.tarjeta) || ORIGINAL.tarjeta, letra: LETRAS_TEMA[temaEd.letra] ? temaEd.letra : ORIGINAL.letra,
+      esquinas: temaEd.esquinas || ORIGINAL.esquinas, sombras: temaEd.sombras || ORIGINAL.sombras
+    };
+    $('btnGuardarTema').click();
   });
   $('btnGuardarTema').addEventListener('click', async () => {
     const e = fichaActual;
