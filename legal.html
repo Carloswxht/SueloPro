@@ -10,23 +10,24 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Work+Sans:wght@400;500;600&display=swap');
   :root{
+    --letra-titulo:'Fraunces',serif; --letra-texto:'Work Sans',sans-serif; --radio-boton:2px;
     --stone:#E7E0D2; --stone-light:#F4EFE4; --card:#FBF8F1; --walnut:#2A2118; --walnut-soft:#453626;
     --oak-deep:#6E4626; --ocre:#C0932E; --line:rgba(42,33,24,0.14);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
-  body{ background:var(--stone-light); color:var(--walnut); font-family:'Work Sans',sans-serif; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  body{ background:var(--stone-light); color:var(--walnut); font-family:var(--letra-texto); line-height:1.6; -webkit-font-smoothing:antialiased; }
   a{ color:var(--oak-deep); }
   header{ background:var(--walnut); padding:16px 0; }
   .wrap{ max-width:720px; margin:0 auto; padding:0 20px; }
-  .brand{ font-family:'Fraunces',serif; font-weight:600; font-size:1.2rem; color:var(--stone-light); }
+  .brand{ font-family:var(--letra-titulo); font-weight:600; font-size:1.2rem; color:var(--stone-light); }
   .brand span{ color:var(--ocre); }
   main.wrap{ padding:32px 20px 56px; }
-  h1{ font-family:'Fraunces',serif; font-weight:600; font-size:1.8rem; line-height:1.2; margin-bottom:8px; }
+  h1{ font-family:var(--letra-titulo); font-weight:600; font-size:1.8rem; line-height:1.2; margin-bottom:8px; }
   .fecha{ font-size:0.82rem; color:var(--walnut-soft); margin-bottom:20px; }
   .indice{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px; }
-  .indice a{ border:1px solid var(--line); background:var(--card); border-radius:2px; padding:7px 11px; font-size:0.85rem; text-decoration:none; color:var(--walnut); }
-  section{ background:var(--card); border:1px solid var(--line); border-radius:2px; padding:22px 20px; margin-bottom:22px; scroll-margin-top:16px; }
-  h2{ font-family:'Fraunces',serif; font-weight:600; font-size:1.35rem; margin-bottom:12px; }
+  .indice a{ border:1px solid var(--line); background:var(--card); border-radius:var(--radio-boton); padding:7px 11px; font-size:0.85rem; text-decoration:none; color:var(--walnut); }
+  section{ background:var(--card); border:1px solid var(--line); border-radius:var(--radio-boton); padding:22px 20px; margin-bottom:22px; scroll-margin-top:16px; }
+  h2{ font-family:var(--letra-titulo); font-weight:600; font-size:1.35rem; margin-bottom:12px; }
   h3{ font-size:0.98rem; font-weight:600; margin:18px 0 6px; }
   p, li{ font-size:0.92rem; color:var(--walnut-soft); }
   p + p{ margin-top:8px; }
@@ -49,8 +50,67 @@
 <footer><div class="wrap" id="pie">Simulador de SueloPro</div></footer>
 
 <script>
-  function aplicarColorEmpresa(c){
-    if(/^#[0-9A-Fa-f]{6}$/.test(String(c || ''))) document.documentElement.style.setProperty('--ocre', c);
+  // Diseño de la empresa (v1.4, igual que en el panel): su diseño a medida (tema) o, si no tiene, su color sencillo.
+  function aplicarColorEmpresa(c, t){
+    t = (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
+    const hex = v => /^#[0-9A-Fa-f]{6}$/.test(String(v || '')) ? String(v).toUpperCase() : null;
+    const rgb = v => [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16));
+    const aHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const mezclar = (a, b, p) => { const x = rgb(a), y = rgb(b); return aHex(x.map((v, i) => v + (y[i] - v) * p)); };
+    const lum = v => rgb(v).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+    const contr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const corregir = (v, fondo, min, hacia) => { let r = v; for(let k = 1; k <= 20 && contr(r, fondo) < min; k++) r = mezclar(v, hacia, k / 20); return r; };
+    const TONOS = { '#C0932E':['#2A2118','#453626'], '#D07A52':['#3A1F17','#5A3226'], '#8AA84F':['#1F2A1A','#34452B'],
+                    '#5B93C7':['#172434','#2A3D54'], '#3FAEA5':['#132B2C','#244546'], '#A89D8E':['#232323','#3B3B3B'] };
+    const LETRAS = {
+      elegante: ["'Playfair Display',serif", "'Lato',sans-serif", 'Playfair+Display:wght@600;700&family=Lato:wght@400;700'],
+      moderna: ["'Montserrat',sans-serif", "'Inter',sans-serif", 'Montserrat:wght@600;700&family=Inter:wght@400;500;600;700'],
+      geometrica: ["'Poppins',sans-serif", "'Poppins',sans-serif", 'Poppins:wght@400;500;600;700'],
+      artesana: ["'Lora',serif", "'Source Sans 3',sans-serif", 'Lora:wght@600;700&family=Source+Sans+3:wght@400;600;700'],
+      robusta: ["'Oswald',sans-serif", "'Roboto',sans-serif", 'Oswald:wght@500;600&family=Roboto:wght@400;500;700'],
+      serena: ["'Cormorant Garamond',serif", "'Nunito Sans',sans-serif", 'Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700'],
+      tecnica: ["'Space Grotesk',sans-serif", "'IBM Plex Sans',sans-serif", 'Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700']
+    };
+    const conDiseno = ['oscuro', 'fondo', 'tarjeta', 'letra', 'esquinas', 'portada'].some(k => t[k]); // tema Clásico con opciones
+    const acentoBase = hex(c);
+    if(!acentoBase && !conDiseno) return;
+    const base = acentoBase || '#C0932E';
+    let oscuro = hex(t.oscuro) || (TONOS[base] || [mezclar('#101010', base, 0.16)])[0];
+    let fondo = hex(t.fondo) || '#E7E0D2';
+    let tarjeta = hex(t.tarjeta) || '#FBF8F1';
+    for(let k = 1; k <= 10 && lum(fondo) < 0.6; k++) fondo = mezclar(fondo, '#FFFFFF', 0.15);
+    for(let k = 1; k <= 10 && lum(tarjeta) < 0.8; k++) tarjeta = mezclar(tarjeta, '#FFFFFF', 0.15);
+    oscuro = corregir(corregir(oscuro, fondo, 7, '#000000'), tarjeta, 7, '#000000');
+    const acento = corregir(base, oscuro, 3, '#FFFFFF');
+    const suave = (!t.oscuro && TONOS[base]) ? TONOS[base][1] : mezclar(oscuro, '#FFFFFF', 0.14);
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--ocre', acento);
+    raiz.setProperty('--walnut', oscuro);
+    raiz.setProperty('--walnut-soft', suave);
+    if(base !== '#C0932E' || t.oscuro){ // botones y títulos en cursiva: del color de la empresa (el ocre sin diseño conserva su roble)
+      raiz.setProperty('--oak', suave);
+      raiz.setProperty('--oak-deep', suave);
+    }
+    if(t.fondo){
+      raiz.setProperty('--stone', fondo);
+      raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
+      raiz.setProperty('--line', 'rgba(' + rgb(oscuro).join(',') + ',0.14)');
+    }
+    if(t.tarjeta) raiz.setProperty('--card', tarjeta);
+    const letras = LETRAS[t.letra];
+    if(letras){
+      raiz.setProperty('--letra-titulo', letras[0]);
+      raiz.setProperty('--letra-texto', letras[1]);
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + letras[2] + '&display=swap';
+      document.head.appendChild(l);
+    }
+    const radios = { rectas: '2px', suaves: '8px', redondas: '22px' };
+    if(radios[t.esquinas]) raiz.setProperty('--radio-boton', radios[t.esquinas]);
+    const portada = /^https:\/\/[^\s"'()<>\\]+$/.test(String(t.portada || '')) && String(t.portada).length <= 500 ? String(t.portada) : '';
+    if(portada){ raiz.setProperty('--portada', 'url("' + portada + '")'); document.body.classList.add('con-portada'); }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content', oscuro);
   }
   // Aviso legal y privacidad del simulador de SueloPro, con los datos de cada empresa: legal.html?empresa=<slug>.
   // La empresa es la responsable de los datos; autonomIA Lab (SueloPro) los trata por encargo suyo.
@@ -172,7 +232,7 @@
       e = await res.json();
     } catch(err){ noEncontrada(true); return; }
     if(!e || !e.nombre){ noEncontrada(false); return; }
-    aplicarColorEmpresa(e.color);
+    aplicarColorEmpresa(e.color, e.tema);
     pintar(e);
   })();
 </script>

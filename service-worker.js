@@ -19,7 +19,7 @@ self.addEventListener('activate', (event) => {
 function esDelPanel(url) {
   if (url.origin !== self.location.origin) return false;
   const p = url.pathname;
-  return p.endsWith('/panel.html') || p.endsWith('/panel') || p.endsWith('/manifest.json') || p.includes('/icons/');
+  return p.endsWith('/panel.html') || p.endsWith('/panel') || p.endsWith('/manifest.json') || p.includes('/icons/') || p.includes('/clientes/');
 }
 function esLibreria(url) {
   return url.hostname === 'cdnjs.cloudflare.com' || url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
