@@ -395,7 +395,7 @@
     document.title = 'Simulador de suelo — ' + nombre;
   }
   function renderSinEmpresa(sinRed){
-    document.getElementById('marcaEmpresa').textContent = 'SueloPro';
+    document.getElementById('marcaEmpresa').innerHTML = '<span class="word-cream">Suelo</span><span class="word-oak">Pro</span>';
     document.getElementById('pieLegal').style.display = 'none';
     mostrarTituloHero(true);
     document.getElementById('simCard').innerHTML = sinRed

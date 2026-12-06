@@ -62,5 +62,6 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Dónde lo dejamos (6 dic 2026)
 - Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
-- v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. GitHub Pages activado por Carlos (falta marcar «Enforce HTTPS» cuando salga).
-- Plataforma v1.0 (Fase 2): esperando el «aplícalo» de la base y el «fusiónalo» del PR. Siguiente: Fase 3 (pruebas con dos empresas: dar de alta una empresa de prueba desde la plataforma).
+- v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. GitHub Pages activado por Carlos.
+- Plataforma v1.0 (Fase 2): base aplicada el 6 dic con el «sí» de Carlos y comprobada; PR #4 fusionado. «Enforce HTTPS» marcado (6 dic).
+- Fase 3 en marcha (6 dic): Carlos da de alta «Suelos Prueba» (`carloswxht+prueba@gmail.com`) y comprueba panel y simulador. Arreglo: en el simulador con un enlace que no vale, «SueloPro» de la cabecera salía oscuro sobre oscuro.
