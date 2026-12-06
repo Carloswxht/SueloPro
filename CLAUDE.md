@@ -60,4 +60,4 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Dónde lo dejamos (6 dic 2026)
 - Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
-- v1.2 (marca, Invitar, color) en el PR #3, esperando el «aplícalo» de la base y el «fusiónalo». Después: Fase 2 (`/plataforma/`).
+- v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. Siguiente: Fase 2 (`/plataforma/`). Pendiente de Carlos: activar GitHub Pages de SueloPro.
