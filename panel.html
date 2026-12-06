@@ -2174,7 +2174,6 @@
           <div class="tema-portada" id="temaPortada"></div>
           <input type="file" id="temaPortadaArchivo" accept="image/*" hidden>
         </div>
-        <button type="button" class="tema-original" id="temaGuardarMarca">★ Guardar como los colores de mi empresa</button>
         <button type="button" class="tema-original" id="temaGuardarCombi">💾 Guardar como combinación nueva</button>
         <div class="tema-combi-nueva oculto" id="temaCombiNueva">
           <input type="text" id="temaCombiNombre" maxlength="30" placeholder="Nombre (ej.: Verano)" aria-label="Nombre de la combinación">
@@ -11969,32 +11968,6 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       toast('No se pudo guardar la combinación. Revisa tu conexión e inténtalo de nuevo.');
     } finally { btn.disabled = false; }
   }
-  // Lo que se ve pasa a ser la combinación de la empresa (con su nombre), y se guarda ya puesto.
-  document.getElementById('temaGuardarMarca').addEventListener('click', async () => {
-    if(!tienePermiso('editar_ajustes')) return;
-    const t = temaEnEdicion();
-    const acento = acentoEnEdicion();
-    const antes = { color: colorMarcaValido(colorMarcaGuardado()), tema: Object.assign({}, temaEmpresa()) };
-    const marca = combinacionResuelta(acento, t);
-    const tema = Object.assign({}, t, { tema: 'clasico', marca });
-    const btn = document.getElementById('temaGuardarMarca');
-    btn.disabled = true;
-    try{
-      await guardarTemaYa({ color_marca: acento !== COLOR_MARCA_DEFECTO ? acento : null, tema });
-      colorMarcaElegido = null; temaEditado = null;
-      aplicarColorMarca(ajustesConfig.color_marca);
-      pintarColoresMarca();
-      ofrecerDeshacer('Guardados como los colores de ' + (nombreEmpresaBase() || 'tu empresa'), async () => {
-        try{
-          await guardarTemaYa({ color_marca: antes.color, tema: antes.tema });
-          aplicarColorMarca(ajustesConfig.color_marca);
-          pintarColoresMarca();
-        } catch(err){ toast('No se pudo deshacer. Revisa tu conexión.'); }
-      });
-    } catch(err){
-      toast('No se pudieron guardar los colores. Revisa tu conexión e inténtalo de nuevo.');
-    } finally { btn.disabled = false; }
-  });
   async function borrarCombinacion(i){
     if(!tienePermiso('editar_ajustes')) return;
     const guardado = Object.assign({}, temaEmpresa());

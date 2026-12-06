@@ -1,10 +1,10 @@
 -- SueloPro · combinación de la empresa (6 dic 2026)
 -- PASO OBLIGATORIO antes de publicar SueloPro v1.6.
--- Rehace una función y pone los colores de las dos empresas que hay (sin borrar nada). Se puede pasar dos veces seguidas.
+-- Rehace dos funciones y pone los colores de las dos empresas que hay (sin borrar nada). Se puede pasar dos veces seguidas.
 --
 -- Cada empresa ve dos combinaciones fijas: «Original» (de SueloPro) y la suya, con el nombre de la empresa
 -- (ajustes_suelos.tema.marca: acento, oscuro, fondo, tarjeta, letra, esquinas, sombras). La pone la plataforma
--- (Carlos) al darla de alta y el dueño también la puede cambiar desde Ajustes. Después, las que guarde ella (tema.guardadas).
+-- (Carlos) al darla de alta; el dueño la usa pero no la cambia (como «app»). Después, las que guarde ella (tema.guardadas).
 
 -- 1) La limpieza del tema admite «marca».
 create or replace function privado.tema_limpio_suelos(p jsonb)
@@ -56,16 +56,42 @@ begin
 end $function$;
 revoke all on function privado.tema_limpio_suelos(jsonb) from public, anon, authenticated;
 
--- 2) Suelos La Giralda: su combinación es el café y crema de siempre.
+-- 2) Al guardar Ajustes: «app» y «marca» solo las cambia la plataforma (el dueño conserva las que tenga).
+create or replace function privado.ajustes_tema_suelos()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare k text;
+begin
+  new.tema := privado.tema_limpio_suelos(new.tema);
+  if not coalesce(privado.es_plataforma(), false) then
+    foreach k in array array['app', 'marca'] loop
+      new.tema := (new.tema - k)
+        || case when tg_op = 'UPDATE' and old.tema ? k then jsonb_build_object(k, old.tema -> k) else '{}'::jsonb end;
+    end loop;
+  end if;
+  return new;
+end $function$;
+revoke all on function privado.ajustes_tema_suelos() from public, anon, authenticated;
+
+-- 3) y 4) Las dos empresas que hay. El disparador no deja poner «marca» fuera de la plataforma,
+--    así que se aparta solo mientras se escriben estas dos filas.
+alter table suelos.ajustes_suelos disable trigger ajustes_tema;
+
+-- 3) Suelos La Giralda: su combinación es el café y crema de siempre.
 update suelos.ajustes_suelos a
    set tema = a.tema || '{"marca":{"acento":"#C0932E","oscuro":"#2A2118","fondo":"#E7E0D2","tarjeta":"#FBF8F1","letra":"clasica","esquinas":"rectas","sombras":"suaves"}}'::jsonb
   from comun.negocios n
  where n.id = a.negocio_id and n.slug = 'suelos-la-giralda' and n.tipo = 'suelos' and not (a.tema ? 'marca');
 
--- 3) Suelos El Roble [Prueba]: «Roble y salvia» (roble, verde muy oscuro, salvia claro, blanco, letra Artesana), puesta.
+-- 4) Suelos El Roble [Prueba]: «Roble y salvia» (roble, verde muy oscuro, salvia claro, blanco, letra Artesana), puesta.
 update suelos.ajustes_suelos a
    set color_marca = '#B07D45',
        tema = (a.tema - 'oscuro' - 'fondo' - 'tarjeta' - 'letra' - 'esquinas' - 'sombras')
               || '{"tema":"clasico","oscuro":"#23302A","fondo":"#E9EDE6","tarjeta":"#FFFFFF","letra":"artesana","esquinas":"suaves","sombras":"suaves","marca":{"acento":"#B07D45","oscuro":"#23302A","fondo":"#E9EDE6","tarjeta":"#FFFFFF","letra":"artesana","esquinas":"suaves","sombras":"suaves"}}'::jsonb
   from comun.negocios n
  where n.id = a.negocio_id and n.slug = 'suelos-el-roble-prueba' and n.tipo = 'suelos' and not (a.tema ? 'marca');
+
+alter table suelos.ajustes_suelos enable trigger ajustes_tema;
