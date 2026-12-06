@@ -40,8 +40,8 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Plan (aprobado el 6 dic 2026)
 - Fase 0 hecha (marca comprobada en TMview, repositorio, DNS, Redirect URL).
-- **Fase 1 (en curso):** panel para cualquier empresa de suelos. Parte 1 (sin base): copia del panel v2.76 sin nada fijo de La Giralda, entrada por enlace de invitación. Parte 2 (con base, v1.2): que todo el equipo vea el nombre y el logo de su empresa (hoy el nombre solo llega a quien puede ver Ajustes), enlace de invitación desde Equipo y colores por empresa.
-- Fase 2: panel de plataforma `/plataforma/` (alta y baja de empresas, aspecto, opciones).
+- **Fase 1 (hecha):** panel para cualquier empresa de suelos. Parte 1 (sin base): copia del panel v2.76 sin nada fijo de La Giralda, entrada por enlace de invitación. Parte 2 (con base, v1.2): que todo el equipo vea el nombre y el logo de su empresa (hoy el nombre solo llega a quien puede ver Ajustes), enlace de invitación desde Equipo y colores por empresa.
+- **Fase 2 (en curso):** panel de plataforma `/plataforma/` (alta y baja de empresas, sus datos y su aspecto).
 - Fase 3: pruebas con dos empresas.
 - Fase 4: La Giralda pasa a `suelos.autonomialab.es` (su `panel.html` viejo redirige; reinstalar la app y volver a activar los avisos).
 - Fase 5: plan Pro, copias, contrato y precio.
@@ -50,6 +50,8 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 - 6 dic: Fase 1, parte 1 (SueloPro v1.0, PR #1 fusionado).
 - 6 dic: SueloPro v1.2: nombre y logo para todo el equipo, «Invitar» en Equipo y color por empresa. Base: `datos/cambios/2026-12-06-marca-empresa.sql` (columna `color_marca`, `yo_suelos` con `empresa`, color en `empresa_publica_suelos` y `simulacion_suelos`; probada en un Postgres local dos veces y en la base real en una transacción deshecha). Arreglo: el botón «Guardar ajustes» no estaba enlazado (no hacía nada; pasa igual en el panel de La Giralda).
 - 6 dic: simulador de SueloPro (v1.1): `simulador.html`, `simulacion.html`, `legal.html` y enlace en Ajustes. Base: `datos/cambios/2026-12-06-simulador-suelopro.sql` (probada en un Postgres local dos veces seguidas y en la base real dentro de una transacción deshecha).
+
+- 6 dic: Fase 2, plataforma v1.0 (`plataforma/index.html`): entra solo la cuenta de plataforma de Carlos (`carloswxht+plataforma@gmail.com`, login de Supabase; recuperar contraseña vuelve a `/plataforma/`). Lista de empresas con cifras (equipo, sin rol, leads 30 días, obras, último lead), «Nueva empresa» (nombre, identificador que sale solo del nombre, correo y nombre del dueño, teléfono, web), ficha con mensaje de bienvenida para el dueño (Enviar / Copiar: entra con «¿Olvidaste tu contraseña?»), enlaces (panel, invitación, simulador, legal), datos y aspecto (nombre, teléfono, correo, web, logo https, color, titular, NIF, domicilio) y dar de baja / volver a activar (no borra nada). Base: `datos/cambios/2026-12-06-plataforma-suelopro.sql` (solo funciones nuevas `plataforma_*_suelos` y `privado.exigir_plataforma_suelos`/`ficha_empresa_suelos`; probada en la base real en una transacción deshecha: alta con usuario de Supabase y dueño, cambios, baja, errores, la cuenta de dueño de Carlos y la web sin sesión rechazadas).
 
 ## Pendiente
 - Edge Function de avisos (`aviso-lead-suelos`) abre `panel.html#leads` en el origen del aviso: revisar en la Fase 4.
@@ -60,4 +62,5 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Dónde lo dejamos (6 dic 2026)
 - Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
-- v1.2 (marca, Invitar, color) en el PR #3, esperando el «aplícalo» de la base y el «fusiónalo». Después: Fase 2 (`/plataforma/`).
+- v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. GitHub Pages activado por Carlos (falta marcar «Enforce HTTPS» cuando salga).
+- Plataforma v1.0 (Fase 2): esperando el «aplícalo» de la base y el «fusiónalo» del PR. Siguiente: Fase 3 (pruebas con dos empresas: dar de alta una empresa de prueba desde la plataforma).
