@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Tu simulación</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --stone: #E7E0D2;
+    --stone-light: #F4EFE4;
+    --card: #FBF8F1;
+    --walnut: #2A2118;
+    --walnut-soft: #453626;
+    --oak: #8B5E34;
+    --oak-deep: #6E4626;
+    --azulejo: #33544D;
+    --ocre: #C0932E;
+    --line: rgba(42,33,24,0.14);
+    --shadow: 0 12px 30px rgba(42,33,24,0.10);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{
+    background:var(--stone); color:var(--walnut);
+    font-family:'Work Sans', sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{ font-family:'Fraunces', serif; font-weight:600; letter-spacing:-0.01em; color:var(--walnut); }
+  a{color:inherit;}
+  img{max-width:100%; display:block;}
+  .wrap{max-width:640px; margin:0 auto; padding:0 24px;}
+
+  header{ background:rgba(42,33,24,0.94); padding:16px 0; }
+  .brand{
+    font-family:'Fraunces', serif; font-weight:600; font-size:1.2rem; text-align:center;
+  }
+  .brand .word-cream{ color:var(--stone-light); }
+  .brand .word-oak{ color:var(--ocre); }
+
+  .res-hero{ text-align:center; padding:40px 0 8px; }
+  .res-saludo{ font-size:1.02rem; color:var(--walnut-soft); margin-bottom:4px; }
+  .res-titulo{ font-size:clamp(1.5rem, 4vw, 2rem); line-height:1.25; margin-bottom:6px; }
+  .res-titulo em{ font-style:italic; color:var(--oak-deep); }
+  .res-hint{ font-size:0.84rem; color:var(--walnut-soft); margin-bottom:24px; }
+
+  /* ---------- Comparador antes/después (mismo mecanismo que el index) ---------- */
+  .compare{
+    position:relative; aspect-ratio:4/3; overflow:hidden; cursor:ew-resize;
+    border-radius:6px; box-shadow:var(--shadow); background:var(--card);
+  }
+  .compare .before, .compare .after{ position:absolute; inset:0; background-size:cover; background-position:center; }
+  .compare .after{ z-index:1; }
+  .compare .before{ z-index:2; clip-path: inset(0 50% 0 0); background:var(--card); }
+  .compare .before-img{ position:absolute; inset:0; background-size:cover; background-position:center; }
+  /* La forma del comparador sigue a la de la foto (alta si es del móvil), para no cortar el suelo. */
+  .compare.ajustada{ margin:0 auto; }
+  .compare .divider{
+    position:absolute; top:0; bottom:0; left:50%; width:3px; background:var(--stone-light);
+    box-shadow:0 0 0 1px rgba(0,0,0,0.2); z-index:3;
+  }
+  .compare .handle{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:38px; height:38px; border-radius:50%; background:var(--stone-light);
+    display:flex; align-items:center; justify-content:center;
+    font-size:0.85rem; box-shadow:var(--shadow); z-index:4;
+  }
+  .compare-label{
+    position:absolute; bottom:12px; font-family:'IBM Plex Mono',monospace; font-size:0.68rem;
+    padding:4px 9px; background:rgba(42,33,24,0.75); color:#fff; border-radius:2px; z-index:5;
+  }
+  .compare-label.l{left:12px;} .compare-label.r{right:12px;}
+  .res-arrastra{ text-align:center; font-size:0.78rem; color:var(--walnut-soft); margin-top:10px; }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px; padding:13px 24px; border-radius:2px;
+    font-weight:600; font-size:0.94rem; text-decoration:none; border:none; cursor:pointer;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .btn-wa{ background:var(--azulejo); color:#fff; }
+  .btn-wa:hover{ background:#284440; transform:translateY(-1px); }
+  .res-cta{ text-align:center; margin:26px 0 8px; }
+
+  /* ---------- Bloque "seguimos avanzando" (idéntico al simulador) ---------- */
+  .sim-avance-eyebrow{
+    display:flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:0.74rem;
+    letter-spacing:0.1em; text-transform:uppercase; color:var(--azulejo); margin:36px 0 12px;
+  }
+  .sim-avance-eyebrow::after{ content:""; flex:1; height:1px; background:var(--line); }
+  .sim-avance-bloque{
+    background:var(--card); border:1px solid var(--line); border-radius:6px; box-shadow:var(--shadow); overflow:hidden;
+  }
+  .sim-avance-fila{
+    position:relative; display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:20px 22px; text-decoration:none;
+    border-top:1px solid var(--line); transition:background .15s ease, padding-left .15s ease;
+  }
+  .sim-avance-fila:first-child{ border-top:none; }
+  .sim-avance-fila:hover, .sim-avance-fila:active{ background:rgba(201,162,39,0.06); padding-left:28px; }
+  .sim-avance-texto{ flex:1; min-width:0; }
+  .sim-avance-pregunta{
+    display:block; font-family:'Fraunces',serif; font-style:italic; font-weight:500;
+    font-size:1.02rem; color:var(--oak-deep); margin-bottom:4px;
+  }
+  .sim-avance-sub{ display:block; font-size:0.83rem; color:var(--walnut-soft); line-height:1.45; }
+  .sim-avance-flecha{
+    flex-shrink:0; width:36px; height:36px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--line); color:var(--oak-deep); font-size:1rem;
+    transition:background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .sim-avance-fila:hover .sim-avance-flecha{ background:var(--oak-deep); border-color:var(--oak-deep); color:var(--stone-light); transform:translateX(3px); }
+  .sim-avance-fila.sim-avance-principal{ border-left:3px solid var(--ocre); padding-left:19px; }
+  .sim-avance-fila.sim-avance-principal:hover{ padding-left:27px; }
+
+  .res-estado{ text-align:center; padding:80px 24px; color:var(--walnut-soft); }
+  .res-estado h2{ margin-bottom:10px; }
+
+  footer{ background:var(--walnut); color:#CFC5B5; padding:36px 0 26px; margin-top:56px; text-align:center; }
+  .footer-brand{font-family:'Fraunces',serif; color:var(--stone-light); font-size:1.15rem; margin-bottom:18px;}
+  .footer-brand .word-oak{ color:var(--ocre); }
+  .footer-bottom a{ color:inherit; }
+  .footer-bottom{
+    border-top:1px solid #453626; padding-top:18px; font-size:0.78rem; color:#8B8071;
+  }
+
+  .sim-section-espacio{ padding-bottom:64px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand" id="marcaEmpresa">&nbsp;</div>
+</header>
+
+<main id="resContenido">
+  <div class="res-estado">
+    <h2>Cargando tu simulación…</h2>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-brand" id="pieMarca"></div>
+    <div class="footer-bottom"><span id="pieTexto"></span> · <a href="legal.html" id="pieLegal" style="display:none">Aviso legal y privacidad</a> · Simulador de SueloPro</div>
+  </div>
+</footer>
+
+<script>
+  // autonomialab-db: la simulación se lee con la función segura simulacion_suelos (solo con su código).
+  const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
+
+  function escapeHtml(texto){
+    if(texto == null) return '';
+    return String(texto)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // SueloPro: la simulación dice de qué empresa es (simulacion_suelos devuelve «empresa»).
+  function htmlMarca(nombre){
+    const t = String(nombre || '').trim().replace(/\s+/g, ' ');
+    const i = t.indexOf(' ');
+    if(i < 1) return '<span class="word-cream">' + escapeHtml(t) + '</span>';
+    return '<span class="word-cream">' + escapeHtml(t.slice(0, i)) + '</span> <span class="word-oak">' + escapeHtml(t.slice(i + 1)) + '</span>';
+  }
+  function telefonoWhatsapp(tel){
+    let d = String(tel || '').replace(/\D/g, '');
+    if(d.length === 9) d = '34' + d;
+    return d.length >= 11 ? d : '';
+  }
+  function urlWeb(web){
+    const v = String(web || '').trim();
+    if(!v) return '';
+    return /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
+  }
+  function pintarEmpresa(e){
+    const nombre = (e && e.nombre) || 'SueloPro';
+    document.getElementById('marcaEmpresa').innerHTML = htmlMarca(nombre);
+    document.getElementById('pieMarca').innerHTML = htmlMarca(nombre);
+    document.getElementById('pieTexto').textContent = '© ' + new Date().getFullYear() + ' ' + nombre;
+    if(e && e.slug){
+      const legal = document.getElementById('pieLegal');
+      legal.href = 'legal.html?empresa=' + encodeURIComponent(e.slug);
+      legal.style.display = '';
+      document.title = 'Tu simulación — ' + nombre;
+    }
+  }
+
+  // Da al comparador la misma forma que la foto (sin pasar del 72 % del alto de la pantalla).
+  function ajustarComparadorAFoto(el, url){
+    const img = new Image();
+    img.onload = ()=>{
+      if(!img.naturalWidth || !img.naturalHeight) return;
+      const proporcion = img.naturalWidth / img.naturalHeight;
+      el.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight;
+      el.style.maxWidth = 'calc(72vh * ' + proporcion.toFixed(4) + ')';
+      el.classList.add('ajustada');
+    };
+    img.src = url;
+  }
+
+  function iniciarComparador(el){
+    const before = el.querySelector('.before');
+    const divider = el.querySelector('.divider');
+    const handle = el.querySelector('.handle');
+    let dragging = false;
+    function setPos(clientX){
+      const rect = el.getBoundingClientRect();
+      let pct = ((clientX - rect.left) / rect.width) * 100;
+      pct = Math.max(4, Math.min(96, pct));
+      before.style.clipPath = `inset(0 ${100-pct}% 0 0)`;
+      divider.style.left = pct + '%';
+      handle.style.left = pct + '%';
+    }
+    el.addEventListener('mousedown', e=>{ dragging=true; setPos(e.clientX); });
+    window.addEventListener('mousemove', e=>{ if(dragging) setPos(e.clientX); });
+    window.addEventListener('mouseup', ()=> dragging=false);
+    el.addEventListener('touchstart', e=> setPos(e.touches[0].clientX));
+    el.addEventListener('touchmove', e=> setPos(e.touches[0].clientX));
+  }
+
+  function renderNoEncontrado(){
+    document.getElementById('resContenido').innerHTML = `
+      <div class="res-estado">
+        <h2>No encontramos esta simulación</h2>
+        <p>Puede que el enlace esté incompleto. Pide a la empresa que te lo mandó que te lo envíe otra vez.</p>
+      </div>
+    `;
+  }
+
+  async function cargarResultado(){
+    const params = new URLSearchParams(location.search);
+    const token = params.get('id');
+    if(!token){ pintarEmpresa(null); renderNoEncontrado(); return; }
+
+    try{
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/simulacion_suelos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+        body: JSON.stringify({ p_token: token })
+      });
+      const lead = res.ok ? await res.json() : null;
+
+      if(!lead || !lead.foto_resultado_url){ pintarEmpresa(null); renderNoEncontrado(); return; }
+      const empresa = lead.empresa || {};
+      pintarEmpresa(empresa);
+      const wa = telefonoWhatsapp(empresa.telefono);
+      const web = urlWeb(empresa.web);
+
+      const nombre = lead.nombre && lead.nombre !== '(no indicado)' ? lead.nombre : '';
+      const mensajeWa = encodeURIComponent(`Hola, vi mi simulación y me gustaría avanzar con el cambio de suelo.`);
+
+      document.getElementById('resContenido').innerHTML = `
+        <div class="wrap">
+          <div class="res-hero">
+            ${nombre ? `<p class="res-saludo">Hola ${escapeHtml(nombre)},</p>` : ''}
+            <h1 class="res-titulo">Así quedaría tu <em>suelo nuevo</em></h1>
+            <p class="res-hint">Arrastra la línea para comparar tu suelo de ahora con la simulación.</p>
+          </div>
+
+          <div class="compare" data-compare>
+            <div class="before">
+              <div class="before-img" style="background-image:url('${escapeHtml(lead.foto_url)}')"></div>
+            </div>
+            <div class="after" style="background-image:url('${escapeHtml(lead.foto_resultado_url)}')"></div>
+            <div class="divider"></div>
+            <div class="handle">⇔</div>
+            <div class="compare-label l">Ahora</div>
+            <div class="compare-label r">Simulación</div>
+          </div>
+          <p class="res-arrastra">👆 Desliza la línea para ver el cambio</p>
+
+          <div class="res-cta">
+            ${wa ? `<a href="https://wa.me/${wa}?text=${mensajeWa}" class="btn btn-wa">💬 Hablar con ${escapeHtml(empresa.nombre || 'la empresa')}</a>` : ''}
+          </div>
+
+          ${web ? `<div class="sim-avance-eyebrow">¿Seguimos avanzando?</div>
+          <div class="sim-avance-bloque">
+            <a href="${escapeHtml(web)}" class="sim-avance-fila" target="_blank" rel="noopener">
+              <div class="sim-avance-texto">
+                <span class="sim-avance-pregunta">¿Quieres saber cuánto te costaría?</span>
+                <span class="sim-avance-sub">Pide presupuesto o una visita en la web de ${escapeHtml(empresa.nombre || 'la empresa')}.</span>
+              </div>
+              <span class="sim-avance-flecha">→</span>
+            </a>
+          </div>` : ''}
+        </div>
+        <div class="sim-section-espacio"></div>
+      `;
+      const comparador = document.querySelector('[data-compare]');
+      ajustarComparadorAFoto(comparador, lead.foto_resultado_url);
+      iniciarComparador(comparador);
+    } catch(err){
+      pintarEmpresa(null);
+      renderNoEncontrado();
+    }
+  }
+
+  cargarResultado();
+</script>
+
+</body>
+</html>

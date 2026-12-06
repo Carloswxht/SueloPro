@@ -2260,6 +2260,15 @@
     </div>
 
     <div class="presu-divider" style="margin-top:20px;">Enlaces</div>
+    <div id="enlaceSimuladorBloque" class="oculto" style="margin-bottom:12px;">
+      <label style="display:block; font-weight:600; margin-bottom:4px;">📷 Enlace de tu simulador</label>
+      <p style="font-size:0.82rem; margin:0 0 6px; opacity:0.8;">Ponlo en tu web, tu WhatsApp o tus redes: el cliente sube la foto de su habitación y te llega como lead.</p>
+      <input type="text" id="enlaceSimulador" readonly style="width:100%; font-family:'IBM Plex Mono',monospace; font-size:0.78rem;">
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="pd-link" id="btnCompartirSimulador" style="margin:0; flex:1;">📤 Compartir</button>
+        <a href="#" target="_blank" rel="noopener" class="pd-link" id="btnAbrirSimulador" style="margin:0; flex:1; text-align:center;">👁️ Ver</a>
+      </div>
+    </div>
     <a href="#" target="_blank" rel="noopener" id="enlaceMiWeb" class="pd-link oculto" style="margin:0;">🌐 Ver mi página web</a>
   </div>
 </section>
@@ -2743,7 +2752,7 @@
   // Nombre de la empresa (de comun.negocios, vía Ajustes); sin él, un texto neutro.
   function nombreEmpresa(){ return (ajustesConfig && ajustesConfig.negocio_nombre) || 'nuestra empresa'; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.0 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.1 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -11482,6 +11491,30 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     }
   }
 
+  // Enlace público del simulador de la empresa (Ajustes → Enlaces)
+  function enlaceSimuladorEmpresa(){
+    const slug = ajustesConfig && ajustesConfig.negocio_slug;
+    return slug ? location.origin + '/simulador.html?empresa=' + encodeURIComponent(slug) : '';
+  }
+  function pintarEnlaceSimulador(){
+    const bloque = document.getElementById('enlaceSimuladorBloque');
+    const url = enlaceSimuladorEmpresa();
+    bloque.classList.toggle('oculto', !url);
+    if(!url) return;
+    document.getElementById('enlaceSimulador').value = url;
+    document.getElementById('btnAbrirSimulador').href = url;
+  }
+  document.getElementById('btnCompartirSimulador').addEventListener('click', async ()=>{
+    const url = enlaceSimuladorEmpresa();
+    if(!url) return;
+    if(navigator.share){
+      try{ await navigator.share({ title: '¿Cómo quedaría tu suelo?', text: 'Sube una foto de tu habitación y te enseñamos cómo quedaría con un suelo nuevo:', url }); }
+      catch(err){ /* cerró el menú de compartir */ }
+      return;
+    }
+    try{ await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch(err){ toast(url); }
+  });
+
   /* ---------- AJUSTES ---------- */
   async function cargarAjustesConfig(){
     try{
@@ -11492,6 +11525,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       const filas = await res.json();
       ajustesConfig = filas[0] || null;
       pintarMarcaEmpresa();
+      pintarEnlaceSimulador();
       aplicarAjustesAPresupuestador();
       actualizarEtiquetasDificultad();
     } catch(err){
