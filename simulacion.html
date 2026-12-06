@@ -150,6 +150,9 @@
 </footer>
 
 <script>
+  function aplicarColorEmpresa(c){
+    if(/^#[0-9A-Fa-f]{6}$/.test(String(c || ''))) document.documentElement.style.setProperty('--ocre', c);
+  }
   // autonomialab-db: la simulación se lee con la función segura simulacion_suelos (solo con su código).
   const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
@@ -250,6 +253,7 @@
 
       if(!lead || !lead.foto_resultado_url){ pintarEmpresa(null); renderNoEncontrado(); return; }
       const empresa = lead.empresa || {};
+      aplicarColorEmpresa(empresa.color);
       pintarEmpresa(empresa);
       const wa = telefonoWhatsapp(empresa.telefono);
       const web = urlWeb(empresa.web);

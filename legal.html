@@ -49,6 +49,9 @@
 <footer><div class="wrap" id="pie">Simulador de SueloPro</div></footer>
 
 <script>
+  function aplicarColorEmpresa(c){
+    if(/^#[0-9A-Fa-f]{6}$/.test(String(c || ''))) document.documentElement.style.setProperty('--ocre', c);
+  }
   // Aviso legal y privacidad del simulador de SueloPro, con los datos de cada empresa: legal.html?empresa=<slug>.
   // La empresa es la responsable de los datos; autonomIA Lab (SueloPro) los trata por encargo suyo.
   const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
@@ -169,6 +172,7 @@
       e = await res.json();
     } catch(err){ noEncontrada(true); return; }
     if(!e || !e.nombre){ noEncontrada(false); return; }
+    aplicarColorEmpresa(e.color);
     pintar(e);
   })();
 </script>
