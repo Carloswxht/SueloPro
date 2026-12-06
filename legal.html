@@ -6,13 +6,13 @@
 <meta name="robots" content="noindex">
 <title>Aviso legal y privacidad</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<meta name="theme-color" content="#2A2118">
+<meta name="theme-color" content="#1E252D">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Work+Sans:wght@400;500;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Work+Sans:wght@400;500;600&family=Montserrat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
   :root{
-    --letra-titulo:'Fraunces',serif; --letra-texto:'Work Sans',sans-serif; --radio-boton:2px;
-    --stone:#E7E0D2; --stone-light:#F4EFE4; --card:#FBF8F1; --walnut:#2A2118; --walnut-soft:#453626;
-    --oak-deep:#6E4626; --ocre:#C0932E; --line:rgba(42,33,24,0.14);
+    --letra-titulo:'Montserrat',sans-serif; --letra-texto:'Inter',sans-serif; --radio-boton:8px;
+    --stone:#EDEFF2; --stone-light:#F6F7F9; --card:#FFFFFF; --walnut:#1E252D; --walnut-soft:#353F4A;
+    --oak-deep:#353F4A; --ocre:#6E8FAF; --line:rgba(30,37,45,0.14);
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   body{ background:var(--stone-light); color:var(--walnut); font-family:var(--letra-texto); line-height:1.6; -webkit-font-smoothing:antialiased; }
@@ -60,9 +60,10 @@
     const lum = v => rgb(v).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
     const contr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const corregir = (v, fondo, min, hacia) => { let r = v; for(let k = 1; k <= 20 && contr(r, fondo) < min; k++) r = mezclar(v, hacia, k / 20); return r; };
-    const TONOS = { '#C0932E':['#2A2118','#453626'], '#D07A52':['#3A1F17','#5A3226'], '#8AA84F':['#1F2A1A','#34452B'],
+    const TONOS = { '#6E8FAF':['#1E252D','#353F4A'], '#C0932E':['#2A2118','#453626'], '#D07A52':['#3A1F17','#5A3226'], '#8AA84F':['#1F2A1A','#34452B'],
                     '#5B93C7':['#172434','#2A3D54'], '#3FAEA5':['#132B2C','#244546'], '#A89D8E':['#232323','#3B3B3B'] };
     const LETRAS = {
+      clasica: ["'Fraunces',serif", "'Work Sans',sans-serif", null],
       elegante: ["'Playfair Display',serif", "'Lato',sans-serif", 'Playfair+Display:wght@600;700&family=Lato:wght@400;700'],
       moderna: ["'Montserrat',sans-serif", "'Inter',sans-serif", 'Montserrat:wght@600;700&family=Inter:wght@400;500;600;700'],
       geometrica: ["'Poppins',sans-serif", "'Poppins',sans-serif", 'Poppins:wght@400;500;600;700'],
@@ -71,42 +72,40 @@
       serena: ["'Cormorant Garamond',serif", "'Nunito Sans',sans-serif", 'Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700'],
       tecnica: ["'Space Grotesk',sans-serif", "'IBM Plex Sans',sans-serif", 'Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700']
     };
-    const conDiseno = ['oscuro', 'fondo', 'tarjeta', 'letra', 'esquinas', 'portada'].some(k => t[k]); // tema Clásico con opciones
-    const acentoBase = hex(c);
-    if(!acentoBase && !conDiseno) return;
-    const base = acentoBase || '#C0932E';
+    // Lo que la empresa no eligió es como la combinación «Original SueloPro» (acero, antracita, gris claro y blanco).
+    const base = hex(c) || '#6E8FAF';
     let oscuro = hex(t.oscuro) || (TONOS[base] || [mezclar('#101010', base, 0.16)])[0];
-    let fondo = hex(t.fondo) || '#E7E0D2';
-    let tarjeta = hex(t.tarjeta) || '#FBF8F1';
+    let fondo = hex(t.fondo) || '#EDEFF2';
+    let tarjeta = hex(t.tarjeta) || '#FFFFFF';
     for(let k = 1; k <= 10 && lum(fondo) < 0.6; k++) fondo = mezclar(fondo, '#FFFFFF', 0.15);
     for(let k = 1; k <= 10 && lum(tarjeta) < 0.8; k++) tarjeta = mezclar(tarjeta, '#FFFFFF', 0.15);
     oscuro = corregir(corregir(oscuro, fondo, 7, '#000000'), tarjeta, 7, '#000000');
     const acento = corregir(base, oscuro, 3, '#FFFFFF');
-    const suave = (!t.oscuro && TONOS[base]) ? TONOS[base][1] : mezclar(oscuro, '#FFFFFF', 0.14);
+    const suave = (TONOS[base] && oscuro === TONOS[base][0]) ? TONOS[base][1] : mezclar(oscuro, '#FFFFFF', 0.14);
     const raiz = document.documentElement.style;
     raiz.setProperty('--ocre', acento);
     raiz.setProperty('--walnut', oscuro);
     raiz.setProperty('--walnut-soft', suave);
-    if(base !== '#C0932E' || t.oscuro){ // botones y títulos en cursiva: del color de la empresa (el ocre sin diseño conserva su roble)
+    if(base === '#C0932E' && oscuro === '#2A2118'){ // Café y crema: conserva su roble
+      raiz.setProperty('--oak', '#8B5E34'); raiz.setProperty('--oak-deep', '#6E4626');
+    } else { // botones y títulos en cursiva: del color de la empresa
       raiz.setProperty('--oak', suave);
       raiz.setProperty('--oak-deep', suave);
     }
-    if(t.fondo){
-      raiz.setProperty('--stone', fondo);
-      raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
-      raiz.setProperty('--line', 'rgba(' + rgb(oscuro).join(',') + ',0.14)');
-    }
-    if(t.tarjeta) raiz.setProperty('--card', tarjeta);
-    const letras = LETRAS[t.letra];
-    if(letras){
-      raiz.setProperty('--letra-titulo', letras[0]);
-      raiz.setProperty('--letra-texto', letras[1]);
+    raiz.setProperty('--stone', fondo);
+    raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
+    raiz.setProperty('--line', 'rgba(' + rgb(oscuro).join(',') + ',0.14)');
+    raiz.setProperty('--card', tarjeta);
+    const letras = LETRAS[t.letra] || LETRAS.moderna;
+    raiz.setProperty('--letra-titulo', letras[0]);
+    raiz.setProperty('--letra-texto', letras[1]);
+    if(letras[2]){
       const l = document.createElement('link');
       l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + letras[2] + '&display=swap';
       document.head.appendChild(l);
     }
     const radios = { rectas: '2px', suaves: '8px', redondas: '22px' };
-    if(radios[t.esquinas]) raiz.setProperty('--radio-boton', radios[t.esquinas]);
+    raiz.setProperty('--radio-boton', radios[t.esquinas] || radios.suaves);
     const portada = /^https:\/\/[^\s"'()<>\\]+$/.test(String(t.portada || '')) && String(t.portada).length <= 500 ? String(t.portada) : '';
     if(portada){ raiz.setProperty('--portada', 'url("' + portada + '")'); document.body.classList.add('con-portada'); }
     const meta = document.querySelector('meta[name="theme-color"]');

@@ -85,6 +85,12 @@
   .dos{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .dos > *{ min-width:0; }
   .colores{ display:flex; flex-wrap:wrap; gap:10px; }
+  .combis{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .combi{ text-align:left; border:1px solid var(--borde); background:none; color:inherit; border-radius:10px; padding:8px 9px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; min-width:0; overflow-wrap:anywhere; }
+  .combi.activo{ border:2px solid #3B82F6; }
+  .combi small{ display:block; font-weight:400; font-size:11px; color:var(--suave); }
+  .combi-colores{ display:flex; height:18px; border-radius:5px; overflow:hidden; margin-bottom:6px; }
+  .combi-colores span{ flex:1; }
   .muestra-tema{ border-radius:12px; overflow:hidden; border:1px solid var(--borde); }
   .muestra-tema-cab{ display:flex; align-items:center; gap:10px; padding:12px 14px; }
   .muestra-tema-cab img{ width:30px; height:30px; border-radius:6px; object-fit:contain; background:#F4EFE4; }
@@ -233,20 +239,20 @@
         <div class="tarjeta pila" id="fDiseno">
           <div class="ayuda" style="margin:0">El diseño original con sus opciones. El dueño también puede cambiarlo desde Ajustes de su panel. La muestra cambia al momento; se guarda con «Guardar diseño».</div>
           <div id="tMuestra"></div>
+          <div><label>Combinaciones</label><div class="combis" id="tCombis"></div></div>
           <div><label>Color principal</label><div class="colores" id="tAcento"></div></div>
           <div><label>Barra de arriba y textos</label><div class="colores" id="tOscuro"></div></div>
           <div><label>Fondo de las pantallas</label><div class="colores" id="tFondo"></div></div>
           <div><label>Tarjetas</label><div class="colores" id="tTarjeta"></div></div>
           <div><label for="tLetra">Tipo de letra</label><select id="tLetra"></select></div>
           <div class="dos">
-            <div><label for="tEsquinas">Esquinas</label><select id="tEsquinas"><option value="rectas">Rectas (original)</option><option value="suaves">Suaves</option><option value="redondas">Redondas</option></select></div>
+            <div><label for="tEsquinas">Esquinas</label><select id="tEsquinas"><option value="rectas">Rectas</option><option value="suaves">Suaves (original)</option><option value="redondas">Redondas</option></select></div>
             <div><label for="tSombras">Sombras</label><select id="tSombras"><option value="sin">Sin sombra</option><option value="suaves">Suaves (original)</option><option value="marcadas">Marcadas</option></select></div>
           </div>
           <div><label for="tPortada">Foto de portada (dirección https; vacío = sin portada)</label><input id="tPortada" type="url" maxlength="500" autocapitalize="off" placeholder="https://"></div>
           <label class="casilla"><input type="checkbox" id="tApp"><span>App propia: icono y nombre de la empresa al instalar (solo si ya está hecha su carpeta <code>clientes/&lt;identificador&gt;/</code>)</span></label>
           <div id="tMensaje"></div>
           <button class="btn btn-azul btn-ancho" id="btnGuardarTema" type="button">Guardar diseño</button>
-          <button class="btn btn-ancho" id="btnTemaOriginal" type="button">Volver al diseño original</button>
         </div>
       </div>
 
@@ -278,7 +284,7 @@
       </div>
     </section>
 
-    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.2 · [autonomIA <b>Lab</b>]</a></footer>
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.3 · [autonomIA <b>Lab</b>]</a></footer>
   </main>
 </div>
 
@@ -290,7 +296,7 @@
   const CLAVE_SESION = 'suelopro_plataforma_sesion_v1';
   const BASE = location.origin + location.pathname.replace(/plataforma\/(index\.html)?$/, '');
   const COLORES = [
-    ['#C0932E', 'Ocre'], ['#D07A52', 'Terracota'], ['#8AA84F', 'Verde'],
+    ['#6E8FAF', 'Acero'], ['#C0932E', 'Ocre'], ['#D07A52', 'Terracota'], ['#8AA84F', 'Verde'],
     ['#5B93C7', 'Azul'], ['#3FAEA5', 'Turquesa'], ['#A89D8E', 'Gris']
   ];
   const ERRORES = {
@@ -487,7 +493,7 @@
       const dueno = (e.duenos && e.duenos[0]) ? e.duenos[0].email : 'sin dueño';
       return `<button class="empresa" type="button" data-id="${e.id}">
         <div class="empresa-cab">
-          <span class="punto" style="background:${escapeHtml(e.color || '#C0932E')}"></span>
+          <span class="punto" style="background:${escapeHtml(e.color || '#6E8FAF')}"></span>
           <h3>${escapeHtml(e.nombre)}</h3>
           ${e.sin_rol ? `<span class="chip chip-aviso">${e.sin_rol} sin rol</span>` : ''}
           <span class="chip ${e.activo ? 'chip-on' : 'chip-off'}">${e.activo ? 'Activa' : 'De baja'}</span>
@@ -570,7 +576,7 @@
   function pintarFicha(){
     const e = fichaActual;
     const logo = $('fLogo');
-    logo.style.background = e.logo ? 'var(--tarjeta2)' : (e.color || '#C0932E');
+    logo.style.background = e.logo ? 'var(--tarjeta2)' : (e.color || '#6E8FAF');
     logo.innerHTML = e.logo ? `<img src="${escapeHtml(e.logo)}" alt="" style="width:100%;height:100%;object-fit:contain">` : escapeHtml((e.nombre || '?').charAt(0).toUpperCase());
     $('fNombre').textContent = e.nombre;
     $('fSlug').textContent = e.slug + ' · alta ' + fecha(e.alta) + (e.activo ? '' : ' · baja ' + fecha(e.baja));
@@ -604,7 +610,7 @@
   const LETRAS_TEMA = {
     clasica: ["'Fraunces',serif", 'Clásica (Fraunces + Work Sans)', 'Fraunces:wght@600'],
     elegante: ["'Playfair Display',serif", 'Elegante (Playfair Display + Lato)', 'Playfair+Display:wght@600'],
-    moderna: ["'Montserrat',sans-serif", 'Moderna (Montserrat + Inter)', 'Montserrat:wght@600'],
+    moderna: ["'Montserrat',sans-serif", 'Moderna (Montserrat + Inter) · Original', 'Montserrat:wght@600'],
     geometrica: ["'Poppins',sans-serif", 'Geométrica (Poppins)', 'Poppins:wght@600'],
     artesana: ["'Lora',serif", 'Artesana (Lora + Source Sans)', 'Lora:wght@600'],
     robusta: ["'Oswald',sans-serif", 'Robusta (Oswald + Roboto)', 'Oswald:wght@500'],
@@ -612,10 +618,16 @@
     tecnica: ["'Space Grotesk',sans-serif", 'Técnica (Space Grotesk + IBM Plex Sans)', null]
   };
   const RADIOS = { rectas: '2px', suaves: '8px', redondas: '22px' };
-  const TONOS = { '#C0932E': '#2A2118', '#D07A52': '#3A1F17', '#8AA84F': '#1F2A1A', '#5B93C7': '#172434', '#3FAEA5': '#132B2C', '#A89D8E': '#232323' };
-  const OSCUROS = [[null, 'Automático'], ['#2A2118', 'Nogal'], ['#232323', 'Grafito'], ['#172434', 'Marino'], ['#1F2A1A', 'Bosque'], ['#132B2C', 'Petróleo'], ['#3A1F17', 'Vino']];
-  const FONDOS = [[null, 'Original'], ['#EFE9DD', 'Arena'], ['#F3F1EC', 'Blanco roto'], ['#E5E5E2', 'Perla'], ['#E2E7DD', 'Salvia'], ['#E1E7ED', 'Niebla']];
-  const TARJETAS = [[null, 'Original'], ['#FFFFFF', 'Blanco'], ['#FFFDF5', 'Marfil'], ['#F6F6F4', 'Gris claro']];
+  // Combinación «Original SueloPro»: lo que tiene una empresa que no ha elegido nada.
+  const ORIGINAL = { acento: '#6E8FAF', fondo: '#EDEFF2', tarjeta: '#FFFFFF', letra: 'moderna', esquinas: 'suaves', sombras: 'suaves' };
+  const COMBINACIONES_BASE = [
+    { nombre: 'Original SueloPro', acento: '#6E8FAF' },
+    { nombre: 'Café y crema', acento: '#C0932E', oscuro: '#2A2118', fondo: '#E7E0D2', tarjeta: '#FBF8F1', letra: 'clasica', esquinas: 'rectas', sombras: 'suaves' }
+  ];
+  const TONOS = { '#6E8FAF': '#1E252D', '#C0932E': '#2A2118', '#D07A52': '#3A1F17', '#8AA84F': '#1F2A1A', '#5B93C7': '#172434', '#3FAEA5': '#132B2C', '#A89D8E': '#232323' };
+  const OSCUROS = [[null, 'Automático'], ['#1E252D', 'Antracita'], ['#2A2118', 'Nogal'], ['#232323', 'Grafito'], ['#172434', 'Marino'], ['#1F2A1A', 'Bosque'], ['#132B2C', 'Petróleo'], ['#3A1F17', 'Vino']];
+  const FONDOS = [[null, 'Original'], ['#E7E0D2', 'Crema'], ['#EFE9DD', 'Arena'], ['#F3F1EC', 'Blanco roto'], ['#E5E5E2', 'Perla'], ['#E2E7DD', 'Salvia'], ['#E1E7ED', 'Niebla']];
+  const TARJETAS = [[null, 'Blanco'], ['#FBF8F1', 'Crema'], ['#FFFDF5', 'Marfil'], ['#F6F6F4', 'Gris claro']];
   const hexOk = v => /^#[0-9A-Fa-f]{6}$/.test(String(v || '')) ? String(v).toUpperCase() : null;
   const urlOk = v => /^https:\/\/[^\s"'()<>\\]+$/.test(String(v || '')) && String(v).length <= 500 ? String(v) : '';
   const nombreColor = (lista, c) => (lista.find(([x]) => x === c) || [c, c ? 'El suyo' : ''])[1];
@@ -636,28 +648,30 @@
   }
   function pintarTema(){
     const e = fichaActual;
-    const acento = colorEd || '#C0932E';
-    const autoOscuro = TONOS[acento] || '#2A2118';
-    $('tAcento').innerHTML = htmlColoresT(COLORES.map(([c, n]) => [c === '#C0932E' ? null : c, n]), colorEd, '#C0932E', 'acento');
+    const acento = colorEd || ORIGINAL.acento;
+    const autoOscuro = TONOS[acento] || '#1E252D';
+    pintarCombis();
+    $('tAcento').innerHTML = htmlColoresT(COLORES.map(([c, n]) => [c === ORIGINAL.acento ? null : c, n]), colorEd, ORIGINAL.acento, 'acento');
     $('tOscuro').innerHTML = htmlColoresT(OSCUROS, hexOk(temaEd.oscuro), autoOscuro, 'oscuro');
-    $('tFondo').innerHTML = htmlColoresT(FONDOS, hexOk(temaEd.fondo), '#E7E0D2', 'fondo');
-    $('tTarjeta').innerHTML = htmlColoresT(TARJETAS, hexOk(temaEd.tarjeta), '#FBF8F1', 'tarjeta');
-    $('tLetra').value = temaEd.letra || 'clasica';
-    $('tEsquinas').value = temaEd.esquinas || 'rectas';
-    $('tSombras').value = temaEd.sombras || 'suaves';
+    $('tFondo').innerHTML = htmlColoresT(FONDOS, hexOk(temaEd.fondo), ORIGINAL.fondo, 'fondo');
+    $('tTarjeta').innerHTML = htmlColoresT(TARJETAS, hexOk(temaEd.tarjeta), ORIGINAL.tarjeta, 'tarjeta');
+    $('tLetra').value = LETRAS_TEMA[temaEd.letra] ? temaEd.letra : ORIGINAL.letra;
+    $('tEsquinas').value = temaEd.esquinas || ORIGINAL.esquinas;
+    $('tSombras').value = temaEd.sombras || ORIGINAL.sombras;
     if(document.activeElement !== $('tPortada')) $('tPortada').value = temaEd.portada || '';
     $('tApp').checked = temaEd.app === true;
     // Muestra (el panel corrige además el contraste si un color no se lee)
-    const oscuro = hexOk(temaEd.oscuro) || autoOscuro, fondo = hexOk(temaEd.fondo) || '#E7E0D2', tarjeta = hexOk(temaEd.tarjeta) || '#FBF8F1';
-    const letra = LETRAS_TEMA[temaEd.letra] || LETRAS_TEMA.clasica;
-    if(letra[2] && !document.getElementById('letra-' + (temaEd.letra || 'clasica'))){
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'letra-' + (temaEd.letra || 'clasica');
+    const oscuro = hexOk(temaEd.oscuro) || autoOscuro, fondo = hexOk(temaEd.fondo) || ORIGINAL.fondo, tarjeta = hexOk(temaEd.tarjeta) || ORIGINAL.tarjeta;
+    const claveLetra = LETRAS_TEMA[temaEd.letra] ? temaEd.letra : ORIGINAL.letra;
+    const letra = LETRAS_TEMA[claveLetra];
+    if(letra[2] && !document.getElementById('letra-' + claveLetra)){
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'letra-' + claveLetra;
       l.href = 'https://fonts.googleapis.com/css2?family=' + letra[2] + '&display=swap'; document.head.appendChild(l);
     }
     const portada = urlOk(temaEd.portada);
     const logo = /^https:\/\//.test(String(e.logo || '')) ? e.logo : '';
     $('tMuestra').innerHTML =
-      `<div class="muestra-tema sombras-${escapeHtml(temaEd.sombras || 'suaves')}" style="background:${fondo}">
+      `<div class="muestra-tema sombras-${escapeHtml(temaEd.sombras || ORIGINAL.sombras)}" style="background:${fondo}">
         <div class="muestra-tema-cab" style="background:${oscuro}">
           ${logo ? `<img src="${escapeHtml(logo)}" alt="">` : ''}
           <b style="font-family:${letra[0]};color:#fff">${escapeHtml(e.nombre)}</b>
@@ -665,7 +679,7 @@
         ${portada ? `<div class="muestra-tema-portada" style="background-image:url('${escapeHtml(portada)}')"></div>` : ''}
         <div class="muestra-tema-cuerpo">
           <div class="muestra-tema-tarjeta" style="background:${tarjeta};color:${oscuro}"><b style="font-family:${letra[0]}">Lo que toca hoy</b><br>2 leads nuevos · 1 obra</div>
-          <span class="muestra-tema-boton" style="background:${acento};color:${oscuro};border-radius:${RADIOS[temaEd.esquinas] || '2px'}">Nuevo presupuesto</span>
+          <span class="muestra-tema-boton" style="background:${acento};color:${oscuro};border-radius:${RADIOS[temaEd.esquinas] || RADIOS[ORIGINAL.esquinas]}">Nuevo presupuesto</span>
         </div>
       </div>`;
   }
@@ -682,20 +696,43 @@
   $('fDiseno').addEventListener('change', ev => {
     const i = ev.target;
     if(i.type === 'color') cambiarT(i.dataset.clave, hexOk(i.value));
-    else if(i.id === 'tLetra') cambiarT('letra', i.value === 'clasica' ? null : i.value);
-    else if(i.id === 'tEsquinas') cambiarT('esquinas', i.value === 'rectas' ? null : i.value);
-    else if(i.id === 'tSombras') cambiarT('sombras', i.value === 'suaves' ? null : i.value);
+    else if(i.id === 'tLetra') cambiarT('letra', i.value === ORIGINAL.letra ? null : i.value);
+    else if(i.id === 'tEsquinas') cambiarT('esquinas', i.value === ORIGINAL.esquinas ? null : i.value);
+    else if(i.id === 'tSombras') cambiarT('sombras', i.value === ORIGINAL.sombras ? null : i.value);
     else if(i.id === 'tApp') cambiarT('app', i.checked);
   });
   $('tPortada').addEventListener('input', () => {
     const v = $('tPortada').value.trim();
     if(!v || urlOk(v)) cambiarT('portada', v || null);
   });
-  $('btnTemaOriginal').addEventListener('click', () => {
-    colorEd = null; temaEd = temaEd.app ? { app: true } : {};
-    $('tPortada').value = '';
+  // Combinaciones: las dos de SueloPro y las que guardó la empresa desde su panel (tema.guardadas). Aquí solo se ponen.
+  const CLAVES_COMBI = ['oscuro', 'fondo', 'tarjeta', 'letra', 'esquinas', 'sombras'];
+  function firmaCombi(acento, t){
+    const a = hexOk(acento) || ORIGINAL.acento;
+    return [a, hexOk(t.oscuro) || TONOS[a] || '', hexOk(t.fondo) || ORIGINAL.fondo, hexOk(t.tarjeta) || ORIGINAL.tarjeta,
+      LETRAS_TEMA[t.letra] ? t.letra : ORIGINAL.letra, t.esquinas || ORIGINAL.esquinas, t.sombras || ORIGINAL.sombras].join('|');
+  }
+  let listaCombis = [];
+  function pintarCombis(){
+    listaCombis = COMBINACIONES_BASE.concat(Array.isArray(temaEd.guardadas) ? temaEd.guardadas : []);
+    const actual = firmaCombi(colorEd, temaEd);
+    $('tCombis').innerHTML = listaCombis.map((c, n) => {
+      const a = hexOk(c.acento) || ORIGINAL.acento;
+      const cols = [hexOk(c.oscuro) || TONOS[a] || '#1E252D', a, hexOk(c.fondo) || ORIGINAL.fondo, hexOk(c.tarjeta) || ORIGINAL.tarjeta];
+      const activa = firmaCombi(c.acento, c) === actual;
+      return `<button type="button" class="combi${activa ? ' activo' : ''}" data-combi="${n}"><span class="combi-colores">${cols.map(x => `<span style="background:${x}"></span>`).join('')}</span>${activa ? '✓ ' : ''}${escapeHtml(c.nombre || 'Sin nombre')}<small>${n < COMBINACIONES_BASE.length ? 'De SueloPro' : 'Guardada por la empresa'}</small></button>`;
+    }).join('');
+  }
+  $('tCombis').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-combi]'); if(!b) return;
+    const c = listaCombis[+b.dataset.combi]; if(!c) return;
+    const nuevo = {};
+    ['portada', 'app', 'guardadas'].forEach(k => { if(temaEd[k] != null) nuevo[k] = temaEd[k]; });
+    CLAVES_COMBI.forEach(k => { if(c[k]) nuevo[k] = c[k]; });
+    temaEd = nuevo;
+    colorEd = hexOk(c.acento) === ORIGINAL.acento ? null : hexOk(c.acento);
     pintarTema();
-    $('tMensaje').innerHTML = caja('ok', 'Diseño original puesto en la muestra. Toca «Guardar diseño» para dejarlo.');
+    $('tMensaje').innerHTML = caja('ok', '«' + escapeHtml(c.nombre || '') + '» puesta en la muestra. Toca «Guardar diseño» para dejarla.');
   });
   $('btnGuardarTema').addEventListener('click', async () => {
     const e = fichaActual;
