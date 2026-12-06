@@ -48,6 +48,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Hecho
 - 6 dic: Fase 1, parte 1 (SueloPro v1.0, PR #1 fusionado).
+- 6 dic: SueloPro v1.3: tema completo por empresa (Carlos: «el color solo cambia la letra»). Cada color de Ajustes lleva su tono oscuro (`TONOS_OSCUROS`: ocre→nogal, terracota→marrón rojizo, verde→verde bosque, azul→azul marino, turquesa→petróleo, gris→grafito; un color propio saca el suyo con `tonoOscuroDe`): barra de arriba, tarjetas y botones oscuros, textos, barra del móvil (`theme-color`), cabecera del PDF y, en el simulador y la simulación, cabecera, pie y botones. Muestras de Ajustes en dos tonos. El fondo claro no cambia. Sin cambios en la base. Probado en Chromium a 390 px con los 6 colores y uno propio; sin errores.
 - 6 dic: SueloPro v1.2: nombre y logo para todo el equipo, «Invitar» en Equipo y color por empresa. Base: `datos/cambios/2026-12-06-marca-empresa.sql` (columna `color_marca`, `yo_suelos` con `empresa`, color en `empresa_publica_suelos` y `simulacion_suelos`; probada en un Postgres local dos veces y en la base real en una transacción deshecha). Arreglo: el botón «Guardar ajustes» no estaba enlazado (no hacía nada; pasa igual en el panel de La Giralda).
 - 6 dic: simulador de SueloPro (v1.1): `simulador.html`, `simulacion.html`, `legal.html` y enlace en Ajustes. Base: `datos/cambios/2026-12-06-simulador-suelopro.sql` (probada en un Postgres local dos veces seguidas y en la base real dentro de una transacción deshecha).
 
@@ -61,6 +62,8 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 - Ver el mismo apartado en `Sueloslagiralda-web` (registro del producto SueloPro).
 
 ## Dónde lo dejamos (6 dic 2026)
+- v1.3 (tema con dos tonos) en la rama `claude/fase3`, junto con el arreglo de la cabecera del simulador sin empresa; esperando el «fusiónalo». Pendiente: enlace a SueloPro en `autonomialab.es` (llevarlo desde la sesión de autonomialab).
 - Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
-- v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. GitHub Pages activado por Carlos (falta marcar «Enforce HTTPS» cuando salga).
-- Plataforma v1.0 (Fase 2): esperando el «aplícalo» de la base y el «fusiónalo» del PR. Siguiente: Fase 3 (pruebas con dos empresas: dar de alta una empresa de prueba desde la plataforma).
+- v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. GitHub Pages activado por Carlos.
+- Plataforma v1.0 (Fase 2): base aplicada el 6 dic con el «sí» de Carlos y comprobada; PR #4 fusionado. «Enforce HTTPS» marcado (6 dic).
+- Fase 3 en marcha (6 dic): Carlos da de alta «Suelos Prueba» (`carloswxht+prueba@gmail.com`) y comprueba panel y simulador. Arreglo: en el simulador con un enlace que no vale, «SueloPro» de la cabecera salía oscuro sobre oscuro.

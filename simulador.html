@@ -55,7 +55,7 @@
   /* ---------- HEADER (idéntico al index) ---------- */
   header{
     position:sticky; top:0; z-index:50;
-    background:rgba(42,33,24,0.94);
+    background:var(--walnut); background:color-mix(in srgb, var(--walnut) 94%, transparent);
     backdrop-filter:blur(8px);
     border-bottom:1px solid rgba(255,255,255,0.08);
   }
@@ -356,7 +356,23 @@
 </div>
 <script>
   function aplicarColorEmpresa(c){
-    if(/^#[0-9A-Fa-f]{6}$/.test(String(c || ''))) document.documentElement.style.setProperty('--ocre', c);
+    if(!/^#[0-9A-Fa-f]{6}$/.test(String(c || ''))) return;
+    c = String(c).toUpperCase();
+    // Tema completo: el acento y su tono oscuro (como en el panel).
+    const TONOS = { '#C0932E':['#2A2118','#453626'], '#D07A52':['#3A1F17','#5A3226'], '#8AA84F':['#1F2A1A','#34452B'],
+                    '#5B93C7':['#172434','#2A3D54'], '#3FAEA5':['#132B2C','#244546'], '#A89D8E':['#232323','#3B3B3B'] };
+    const oscuro = parte => '#' + [1, 3, 5].map(i => Math.round(16 + (parseInt(c.slice(i, i + 2), 16) - 16) * parte).toString(16).padStart(2, '0')).join('');
+    const tonos = TONOS[c] || [oscuro(0.16), oscuro(0.3)];
+    const raiz = document.documentElement.style;
+    raiz.setProperty('--ocre', c);
+    raiz.setProperty('--walnut', tonos[0]);
+    raiz.setProperty('--walnut-soft', tonos[1]);
+    if(c !== '#C0932E'){ // botones y títulos en cursiva: del color de la empresa (el ocre conserva su roble)
+      raiz.setProperty('--oak', tonos[1]);
+      raiz.setProperty('--oak-deep', tonos[1]);
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content', tonos[0]);
   }
   // autonomialab-db: la foto se sube por la Edge Function «archivos-suelos» y el lead entra
   // por la función segura crear_lead_suelos (la web no puede escribir en las tablas ni en el almacén).
@@ -395,7 +411,7 @@
     document.title = 'Simulador de suelo — ' + nombre;
   }
   function renderSinEmpresa(sinRed){
-    document.getElementById('marcaEmpresa').textContent = 'SueloPro';
+    document.getElementById('marcaEmpresa').innerHTML = '<span class="word-cream">Suelo</span><span class="word-oak">Pro</span>';
     document.getElementById('pieLegal').style.display = 'none';
     mostrarTituloHero(true);
     document.getElementById('simCard').innerHTML = sinRed
