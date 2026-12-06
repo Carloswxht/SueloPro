@@ -10,6 +10,7 @@
   @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
   :root{
+    --letra-titulo:'Fraunces',serif; --letra-texto:'Work Sans',sans-serif; --radio-boton:2px;
     --stone: #E7E0D2;
     --stone-light: #F4EFE4;
     --card: #FBF8F1;
@@ -26,20 +27,21 @@
   *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
   body{
     background:var(--stone); color:var(--walnut);
-    font-family:'Work Sans', sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased;
+    font-family:var(--letra-texto); line-height:1.5; -webkit-font-smoothing:antialiased;
   }
-  h1,h2,h3{ font-family:'Fraunces', serif; font-weight:600; letter-spacing:-0.01em; color:var(--walnut); }
+  h1,h2,h3{ font-family:var(--letra-titulo); font-weight:600; letter-spacing:-0.01em; color:var(--walnut); }
   a{color:inherit;}
   img{max-width:100%; display:block;}
   .wrap{max-width:640px; margin:0 auto; padding:0 24px;}
 
   header{ background:var(--walnut); background:color-mix(in srgb, var(--walnut) 94%, transparent); padding:16px 0; }
   .brand{
-    font-family:'Fraunces', serif; font-weight:600; font-size:1.2rem; text-align:center;
+    font-family:var(--letra-titulo); font-weight:600; font-size:1.2rem; text-align:center;
   }
   .brand .word-cream{ color:var(--stone-light); }
   .brand .word-oak{ color:var(--ocre); }
 
+  body.con-portada header{ padding:30px 0; background:linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.6)), var(--portada) center/cover no-repeat, var(--walnut); }
   .res-hero{ text-align:center; padding:40px 0 8px; }
   .res-saludo{ font-size:1.02rem; color:var(--walnut-soft); margin-bottom:4px; }
   .res-titulo{ font-size:clamp(1.5rem, 4vw, 2rem); line-height:1.25; margin-bottom:6px; }
@@ -69,13 +71,13 @@
   }
   .compare-label{
     position:absolute; bottom:12px; font-family:'IBM Plex Mono',monospace; font-size:0.68rem;
-    padding:4px 9px; background:rgba(42,33,24,0.75); color:#fff; border-radius:2px; z-index:5;
+    padding:4px 9px; background:rgba(42,33,24,0.75); color:#fff; border-radius:var(--radio-boton); z-index:5;
   }
   .compare-label.l{left:12px;} .compare-label.r{right:12px;}
   .res-arrastra{ text-align:center; font-size:0.78rem; color:var(--walnut-soft); margin-top:10px; }
 
   .btn{
-    display:inline-flex; align-items:center; gap:8px; padding:13px 24px; border-radius:2px;
+    display:inline-flex; align-items:center; gap:8px; padding:13px 24px; border-radius:var(--radio-boton);
     font-weight:600; font-size:0.94rem; text-decoration:none; border:none; cursor:pointer;
     transition:transform .15s ease, background .15s ease;
   }
@@ -102,7 +104,7 @@
   .sim-avance-fila:hover, .sim-avance-fila:active{ background:rgba(201,162,39,0.06); padding-left:28px; }
   .sim-avance-texto{ flex:1; min-width:0; }
   .sim-avance-pregunta{
-    display:block; font-family:'Fraunces',serif; font-style:italic; font-weight:500;
+    display:block; font-family:var(--letra-titulo); font-style:italic; font-weight:500;
     font-size:1.02rem; color:var(--oak-deep); margin-bottom:4px;
   }
   .sim-avance-sub{ display:block; font-size:0.83rem; color:var(--walnut-soft); line-height:1.45; }
@@ -120,7 +122,7 @@
   .res-estado h2{ margin-bottom:10px; }
 
   footer{ background:var(--walnut); color:#CFC5B5; padding:36px 0 26px; margin-top:56px; text-align:center; }
-  .footer-brand{font-family:'Fraunces',serif; color:var(--stone-light); font-size:1.15rem; margin-bottom:18px;}
+  .footer-brand{font-family:var(--letra-titulo); color:var(--stone-light); font-size:1.15rem; margin-bottom:18px;}
   .footer-brand .word-oak{ color:var(--ocre); }
   .footer-bottom a{ color:inherit; }
   .footer-bottom{
@@ -150,24 +152,67 @@
 </footer>
 
 <script>
-  function aplicarColorEmpresa(c){
-    if(!/^#[0-9A-Fa-f]{6}$/.test(String(c || ''))) return;
-    c = String(c).toUpperCase();
-    // Tema completo: el acento y su tono oscuro (como en el panel).
+  // Diseño de la empresa (v1.4, igual que en el panel): su diseño a medida (tema) o, si no tiene, su color sencillo.
+  function aplicarColorEmpresa(c, t){
+    t = (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
+    const hex = v => /^#[0-9A-Fa-f]{6}$/.test(String(v || '')) ? String(v).toUpperCase() : null;
+    const rgb = v => [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16));
+    const aHex = a => '#' + a.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const mezclar = (a, b, p) => { const x = rgb(a), y = rgb(b); return aHex(x.map((v, i) => v + (y[i] - v) * p)); };
+    const lum = v => rgb(v).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+    const contr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const corregir = (v, fondo, min, hacia) => { let r = v; for(let k = 1; k <= 20 && contr(r, fondo) < min; k++) r = mezclar(v, hacia, k / 20); return r; };
     const TONOS = { '#C0932E':['#2A2118','#453626'], '#D07A52':['#3A1F17','#5A3226'], '#8AA84F':['#1F2A1A','#34452B'],
                     '#5B93C7':['#172434','#2A3D54'], '#3FAEA5':['#132B2C','#244546'], '#A89D8E':['#232323','#3B3B3B'] };
-    const oscuro = parte => '#' + [1, 3, 5].map(i => Math.round(16 + (parseInt(c.slice(i, i + 2), 16) - 16) * parte).toString(16).padStart(2, '0')).join('');
-    const tonos = TONOS[c] || [oscuro(0.16), oscuro(0.3)];
+    const LETRAS = {
+      elegante: ["'Playfair Display',serif", "'Lato',sans-serif", 'Playfair+Display:wght@600;700&family=Lato:wght@400;700'],
+      moderna: ["'Montserrat',sans-serif", "'Inter',sans-serif", 'Montserrat:wght@600;700&family=Inter:wght@400;500;600;700'],
+      geometrica: ["'Poppins',sans-serif", "'Poppins',sans-serif", 'Poppins:wght@400;500;600;700'],
+      artesana: ["'Lora',serif", "'Source Sans 3',sans-serif", 'Lora:wght@600;700&family=Source+Sans+3:wght@400;600;700'],
+      robusta: ["'Oswald',sans-serif", "'Roboto',sans-serif", 'Oswald:wght@500;600&family=Roboto:wght@400;500;700'],
+      serena: ["'Cormorant Garamond',serif", "'Nunito Sans',sans-serif", 'Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700'],
+      tecnica: ["'Space Grotesk',sans-serif", "'IBM Plex Sans',sans-serif", 'Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700']
+    };
+    const conDiseno = Object.keys(t).length > 0;
+    const acentoBase = hex(t.acento) || hex(c);
+    if(!acentoBase && !conDiseno) return;
+    const base = acentoBase || '#C0932E';
+    let oscuro = hex(t.oscuro) || (TONOS[base] || [mezclar('#101010', base, 0.16)])[0];
+    let fondo = hex(t.fondo) || '#E7E0D2';
+    let tarjeta = hex(t.tarjeta) || '#FBF8F1';
+    for(let k = 1; k <= 10 && lum(fondo) < 0.6; k++) fondo = mezclar(fondo, '#FFFFFF', 0.15);
+    for(let k = 1; k <= 10 && lum(tarjeta) < 0.8; k++) tarjeta = mezclar(tarjeta, '#FFFFFF', 0.15);
+    oscuro = corregir(corregir(oscuro, fondo, 7, '#000000'), tarjeta, 7, '#000000');
+    const acento = corregir(base, oscuro, 3, '#FFFFFF');
+    const suave = (!conDiseno && TONOS[base]) ? TONOS[base][1] : mezclar(oscuro, '#FFFFFF', 0.14);
     const raiz = document.documentElement.style;
-    raiz.setProperty('--ocre', c);
-    raiz.setProperty('--walnut', tonos[0]);
-    raiz.setProperty('--walnut-soft', tonos[1]);
-    if(c !== '#C0932E'){ // botones y títulos en cursiva: del color de la empresa (el ocre conserva su roble)
-      raiz.setProperty('--oak', tonos[1]);
-      raiz.setProperty('--oak-deep', tonos[1]);
+    raiz.setProperty('--ocre', acento);
+    raiz.setProperty('--walnut', oscuro);
+    raiz.setProperty('--walnut-soft', suave);
+    if(base !== '#C0932E' || conDiseno){ // botones y títulos en cursiva: del color de la empresa (el ocre sin diseño conserva su roble)
+      raiz.setProperty('--oak', suave);
+      raiz.setProperty('--oak-deep', suave);
     }
+    if(conDiseno){
+      raiz.setProperty('--stone', fondo);
+      raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
+      raiz.setProperty('--card', tarjeta);
+      raiz.setProperty('--line', 'rgba(' + rgb(oscuro).join(',') + ',0.14)');
+    }
+    const letras = LETRAS[t.letra];
+    if(letras){
+      raiz.setProperty('--letra-titulo', letras[0]);
+      raiz.setProperty('--letra-texto', letras[1]);
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + letras[2] + '&display=swap';
+      document.head.appendChild(l);
+    }
+    const radios = { rectas: '2px', suaves: '8px', redondas: '22px' };
+    if(radios[t.esquinas]) raiz.setProperty('--radio-boton', radios[t.esquinas]);
+    const portada = /^https:\/\/[^\s"'()<>\\]+$/.test(String(t.portada || '')) && String(t.portada).length <= 500 ? String(t.portada) : '';
+    if(portada){ raiz.setProperty('--portada', 'url("' + portada + '")'); document.body.classList.add('con-portada'); }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if(meta) meta.setAttribute('content', tonos[0]);
+    if(meta) meta.setAttribute('content', oscuro);
   }
   // autonomialab-db: la simulación se lee con la función segura simulacion_suelos (solo con su código).
   const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
@@ -269,7 +314,7 @@
 
       if(!lead || !lead.foto_resultado_url){ pintarEmpresa(null); renderNoEncontrado(); return; }
       const empresa = lead.empresa || {};
-      aplicarColorEmpresa(empresa.color);
+      aplicarColorEmpresa(empresa.color, empresa.tema);
       pintarEmpresa(empresa);
       const wa = telefonoWhatsapp(empresa.telefono);
       const web = urlWeb(empresa.web);

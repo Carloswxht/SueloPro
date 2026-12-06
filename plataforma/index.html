@@ -84,6 +84,16 @@
   .seccion > h3{ font-size:15px; margin-bottom:10px; color:var(--suave); font-weight:500; text-transform:uppercase; letter-spacing:.06em; font-family:'IBM Plex Mono',monospace; font-size:12px; }
   .dos{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .colores{ display:flex; flex-wrap:wrap; gap:10px; }
+  .muestra-tema{ border-radius:12px; overflow:hidden; border:1px solid var(--borde); }
+  .muestra-tema-cab{ display:flex; align-items:center; gap:10px; padding:12px 14px; }
+  .muestra-tema-cab img{ width:30px; height:30px; border-radius:6px; object-fit:contain; background:#F4EFE4; }
+  .muestra-tema-cab b{ font-size:17px; }
+  .muestra-tema-portada{ height:90px; background-size:cover; background-position:center; }
+  .muestra-tema-cuerpo{ padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .muestra-tema-tarjeta{ border-radius:10px; padding:10px 12px; font-size:14px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .muestra-tema-boton{ align-self:flex-start; padding:9px 14px; font-weight:700; font-size:14px; }
+  .tema-datos{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--suave); }
+  .tema-datos i{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:4px; border:1px solid rgba(255,255,255,.2); }
   .color-btn{ width:40px; height:40px; border-radius:50%; border:2px solid transparent; outline:1px solid var(--borde); }
   .color-btn.activo{ border-color:#fff; }
   .enlace{ display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--borde); }
@@ -211,6 +221,11 @@
       </div>
 
       <div class="seccion">
+        <h3>Diseño a medida</h3>
+        <div class="tarjeta pila" id="fDiseno"></div>
+      </div>
+
+      <div class="seccion">
         <h3>Datos y aspecto</h3>
         <form id="formDatos" class="tarjeta pila" novalidate>
           <div><label for="dNombre">Nombre de la empresa</label><input id="dNombre" maxlength="60" required></div>
@@ -223,7 +238,7 @@
           <div>
             <label>Color de la marca</label>
             <div class="colores" id="dColores"></div>
-            <div class="ayuda">El mismo que el dueño puede cambiar en Ajustes de su panel.</div>
+            <div class="ayuda" id="dColoresAyuda">El mismo que el dueño puede cambiar en Ajustes de su panel.</div>
           </div>
           <div class="seccion" style="margin-top:8px"><h3 style="margin-bottom:0">Datos legales (página legal y PDF)</h3></div>
           <div><label for="dTitular">Titular (persona o sociedad)</label><input id="dTitular" maxlength="120"></div>
@@ -243,7 +258,7 @@
       </div>
     </section>
 
-    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.0 · [autonomIA <b>Lab</b>]</a></footer>
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.1 · [autonomIA <b>Lab</b>]</a></footer>
   </main>
 </div>
 
@@ -558,6 +573,7 @@
     $('dNif').value = e.nif || ''; $('dDomicilio').value = e.domicilio || '';
     colorElegido = e.color || '';
     pintarColores();
+    pintarDiseno(e);
     $('dMensaje').innerHTML = '';
 
     $('fEstadoTexto').textContent = e.activo
@@ -565,6 +581,67 @@
       : 'De baja desde el ' + fecha(e.baja) + ': su equipo no puede entrar. Sus datos siguen guardados.';
     $('btnEstado').className = 'btn btn-ancho ' + (e.activo ? 'btn-rojo' : 'btn-verde');
     $('btnEstado').textContent = e.activo ? 'Dar de baja' : 'Volver a activar';
+  }
+  // Diseño a medida (tabla suelos.temas_suelos): muestra y «Quitar diseño». Se pone desde la sesión de Claude con el «sí» de Carlos.
+  const LETRAS_TEMA = {
+    clasica: ["'Fraunces',serif", 'Clásica (Fraunces + Work Sans)', 'Fraunces:wght@600'],
+    elegante: ["'Playfair Display',serif", 'Elegante (Playfair Display + Lato)', 'Playfair+Display:wght@600'],
+    moderna: ["'Montserrat',sans-serif", 'Moderna (Montserrat + Inter)', 'Montserrat:wght@600'],
+    geometrica: ["'Poppins',sans-serif", 'Geométrica (Poppins)', 'Poppins:wght@600'],
+    artesana: ["'Lora',serif", 'Artesana (Lora + Source Sans)', 'Lora:wght@600'],
+    robusta: ["'Oswald',sans-serif", 'Robusta (Oswald + Roboto)', 'Oswald:wght@500'],
+    serena: ["'Cormorant Garamond',serif", 'Serena (Cormorant + Nunito Sans)', 'Cormorant+Garamond:wght@600'],
+    tecnica: ["'Space Grotesk',sans-serif", 'Técnica (Space Grotesk + IBM Plex Sans)', null]
+  };
+  const ESQUINAS_TEMA = { rectas: ['2px', 'Rectas'], suaves: ['8px', 'Suaves'], redondas: ['22px', 'Redondas'] };
+  const hexOk = v => /^#[0-9A-Fa-f]{6}$/.test(String(v || '')) ? v : null;
+  function pintarDiseno(e){
+    const t = (e.tema && typeof e.tema === 'object') ? e.tema : {};
+    $('dColoresAyuda').textContent = Object.keys(t).length
+      ? 'Esta empresa tiene diseño a medida: este color no se usa mientras lo tenga.'
+      : 'El mismo que el dueño puede cambiar en Ajustes de su panel.';
+    if(!Object.keys(t).length){
+      $('fDiseno').innerHTML = '<div class="ayuda" style="margin:0">Sin diseño a medida: usa el color sencillo de «Datos y aspecto». Para hacérselo, pásale a Claude su web, su logo y unas fotos de sus obras.</div>';
+      return;
+    }
+    const acento = hexOk(t.acento) || hexOk(e.color) || '#C0932E', oscuro = hexOk(t.oscuro) || '#2A2118';
+    const fondo = hexOk(t.fondo) || '#E7E0D2', tarjeta = hexOk(t.tarjeta) || '#FBF8F1';
+    const letra = LETRAS_TEMA[t.letra] || LETRAS_TEMA.clasica;
+    if(letra[2] && !document.getElementById('letra-' + t.letra)){
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'letra-' + t.letra;
+      l.href = 'https://fonts.googleapis.com/css2?family=' + letra[2] + '&display=swap'; document.head.appendChild(l);
+    }
+    const radio = (ESQUINAS_TEMA[t.esquinas] || ESQUINAS_TEMA.rectas)[0];
+    const portada = /^https:\/\/[^\s"'()<>\\]+$/.test(String(t.portada || '')) ? t.portada : '';
+    const logo = /^https:\/\//.test(String(e.logo || '')) ? e.logo : '';
+    $('fDiseno').innerHTML =
+      `<div class="muestra-tema" style="background:${fondo}">
+        <div class="muestra-tema-cab" style="background:${oscuro}">
+          ${logo ? `<img src="${escapeHtml(logo)}" alt="">` : ''}
+          <b style="font-family:${letra[0]};color:${fondo}">${escapeHtml(e.nombre)}</b>
+        </div>
+        ${portada ? `<div class="muestra-tema-portada" style="background-image:url('${escapeHtml(portada)}')"></div>` : ''}
+        <div class="muestra-tema-cuerpo">
+          <div class="muestra-tema-tarjeta" style="background:${tarjeta};color:${oscuro}"><b style="font-family:${letra[0]}">Lo que toca hoy</b><br>2 leads nuevos · 1 obra</div>
+          <span class="muestra-tema-boton" style="background:${acento};color:${oscuro};border-radius:${radio}">Nuevo presupuesto</span>
+        </div>
+      </div>
+      <div class="tema-datos">
+        <span><i style="background:${acento}"></i>Acento ${acento}</span><span><i style="background:${oscuro}"></i>Oscuro ${oscuro}</span>
+        <span><i style="background:${fondo}"></i>Fondo ${fondo}</span><span>Letra: ${escapeHtml(letra[1])}</span>
+        <span>Esquinas: ${escapeHtml((ESQUINAS_TEMA[t.esquinas] || ESQUINAS_TEMA.rectas)[1])}</span>
+        <span>${t.app ? 'App con su icono y su nombre' : 'App con el icono de SueloPro'}</span>
+      </div>
+      <button class="btn btn-rojo btn-ancho" id="btnQuitarDiseno" type="button">Quitar diseño</button>`;
+    $('btnQuitarDiseno').addEventListener('click', async () => {
+      if(!confirm(`¿Quitar el diseño a medida de «${e.nombre}»? Volverá al color sencillo. Su carpeta (logo, fotos e iconos) no se borra.`)) return;
+      $('btnQuitarDiseno').disabled = true;
+      try{
+        const ficha = await rpc('plataforma_tema_empresa_suelos', { p_id: e.id, p_tema: {} });
+        reemplazar(ficha); pintarFicha();
+        toast('Diseño quitado');
+      } catch(err){ toast(textoError(err)); if($('btnQuitarDiseno')) $('btnQuitarDiseno').disabled = false; }
+    });
   }
   function pintarColores(){
     const lista = COLORES.slice();
