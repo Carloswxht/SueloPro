@@ -50,19 +50,41 @@ self.addEventListener('fetch', (event) => {
 
 // ---------- Avisos de leads nuevos (v2.27) ----------
 // Los manda la Edge Function «aviso-lead-suelos»; aquí solo se enseñan y se abre el panel al tocarlos.
+// Icono de los avisos: el panel dice cuál (logo o app propia de la empresa); si no hay, el de SueloPro.
+// Se guarda en una caché aparte para que siga ahí aunque el móvil cierre el service worker.
+const CACHE_AVISOS = 'avisos-marca';
+const ICONO_SUELOPRO = 'icons/icon-192.png';
+function iconoValido(u) {
+  u = String(u || '');
+  return u.length <= 500 && (/^https:\/\/[^\s"'()<>\\]+$/.test(u) || /^clientes\/[a-z0-9][a-z0-9-]{1,39}\/icon-192\.png$/.test(u));
+}
+self.addEventListener('message', (event) => {
+  const d = event.data || {};
+  if (d.tipo !== 'icono-avisos') return;
+  const icono = iconoValido(d.icono) ? d.icono : '';
+  event.waitUntil(caches.open(CACHE_AVISOS).then(c => c.put('icono', new Response(icono))));
+});
+async function iconoDeAvisos() {
+  try {
+    const r = await (await caches.open(CACHE_AVISOS)).match('icono');
+    const u = r ? await r.text() : '';
+    return iconoValido(u) ? u : ICONO_SUELOPRO;
+  } catch (e) { return ICONO_SUELOPRO; }
+}
+
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { cuerpo: event.data ? event.data.text() : '' }; }
   const titulo = d.titulo || 'Nuevo cliente';
-  event.waitUntil(self.registration.showNotification(titulo, {
+  event.waitUntil(iconoDeAvisos().then(icono => self.registration.showNotification(titulo, {
     body: d.cuerpo || 'Toca para verlo',
-    icon: 'icons/icon-192.png',
+    icon: icono,
     badge: 'icons/icon-192.png',
     tag: d.etiqueta || 'lead',
     renotify: true,
     vibrate: [120, 60, 120],
     data: { url: 'panel.html?abrir=leads' }
-  }));
+  })));
 });
 
 self.addEventListener('notificationclick', (event) => {
