@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Aviso legal y privacidad</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<meta name="theme-color" content="#2A2118">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Work+Sans:wght@400;500;600&display=swap');
+  :root{
+    --stone:#E7E0D2; --stone-light:#F4EFE4; --card:#FBF8F1; --walnut:#2A2118; --walnut-soft:#453626;
+    --oak-deep:#6E4626; --ocre:#C0932E; --line:rgba(42,33,24,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{ background:var(--stone-light); color:var(--walnut); font-family:'Work Sans',sans-serif; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  a{ color:var(--oak-deep); }
+  header{ background:var(--walnut); padding:16px 0; }
+  .wrap{ max-width:720px; margin:0 auto; padding:0 20px; }
+  .brand{ font-family:'Fraunces',serif; font-weight:600; font-size:1.2rem; color:var(--stone-light); }
+  .brand span{ color:var(--ocre); }
+  main.wrap{ padding:32px 20px 56px; }
+  h1{ font-family:'Fraunces',serif; font-weight:600; font-size:1.8rem; line-height:1.2; margin-bottom:8px; }
+  .fecha{ font-size:0.82rem; color:var(--walnut-soft); margin-bottom:20px; }
+  .indice{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px; }
+  .indice a{ border:1px solid var(--line); background:var(--card); border-radius:2px; padding:7px 11px; font-size:0.85rem; text-decoration:none; color:var(--walnut); }
+  section{ background:var(--card); border:1px solid var(--line); border-radius:2px; padding:22px 20px; margin-bottom:22px; scroll-margin-top:16px; }
+  h2{ font-family:'Fraunces',serif; font-weight:600; font-size:1.35rem; margin-bottom:12px; }
+  h3{ font-size:0.98rem; font-weight:600; margin:18px 0 6px; }
+  p, li{ font-size:0.92rem; color:var(--walnut-soft); }
+  p + p{ margin-top:8px; }
+  ul{ padding-left:20px; margin-top:6px; }
+  li + li{ margin-top:4px; }
+  .datos{ list-style:none; padding:0; }
+  .datos li{ padding:6px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+  .datos b{ color:var(--walnut); font-weight:600; }
+  footer{ background:var(--walnut); color:rgba(244,239,228,0.7); font-size:0.8rem; padding:20px 0; text-align:center; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand" id="marca">Suelo<span>Pro</span></div></div></header>
+
+<main class="wrap" id="contenido">
+  <h1>Aviso legal y privacidad</h1>
+  <p class="fecha">Cargando…</p>
+</main>
+
+<footer><div class="wrap" id="pie">Simulador de SueloPro</div></footer>
+
+<script>
+  // Aviso legal y privacidad del simulador de SueloPro, con los datos de cada empresa: legal.html?empresa=<slug>.
+  // La empresa es la responsable de los datos; autonomIA Lab (SueloPro) los trata por encargo suyo.
+  const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
+  const SLUG = (new URLSearchParams(location.search).get('empresa') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);
+
+  function esc(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function marca(nombre){
+    const t = String(nombre || '').trim().replace(/\s+/g, ' ');
+    const i = t.indexOf(' ');
+    return i < 1 ? esc(t) : esc(t.slice(0, i + 1)) + '<span>' + esc(t.slice(i + 1)) + '</span>';
+  }
+  function telefonoBonito(tel){
+    const d = String(tel || '').replace(/\D/g, '').replace(/^34(?=\d{9}$)/, '');
+    return d.length === 9 ? d.replace(/(\d{3})(\d{2})(\d{2})(\d{2})/, '$1 $2 $3 $4') : String(tel || '');
+  }
+  function urlWeb(web){
+    const v = String(web || '').trim();
+    if(!v) return '';
+    return /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
+  }
+
+  function pintar(e){
+    const nombre = e.nombre;
+    document.title = 'Aviso legal y privacidad — ' + nombre;
+    document.getElementById('marca').innerHTML = marca(nombre);
+    document.getElementById('pie').textContent = '© ' + new Date().getFullYear() + ' ' + nombre + ' · Simulador de SueloPro';
+    const web = urlWeb(e.web);
+    const datos = [
+      e.titular ? `<li><b>Titular:</b> ${esc(e.titular)}${e.titular !== nombre ? `, con el nombre comercial «${esc(nombre)}»` : ''}</li>` : `<li><b>Empresa:</b> ${esc(nombre)}</li>`,
+      e.nif ? `<li><b>NIF / NIE:</b> ${esc(e.nif)}</li>` : '',
+      e.domicilio ? `<li><b>Domicilio:</b> ${esc(e.domicilio)}</li>` : '',
+      e.correo ? `<li><b>Correo:</b> <a href="mailto:${esc(e.correo)}">${esc(e.correo)}</a></li>` : '',
+      e.telefono ? `<li><b>Teléfono y WhatsApp:</b> ${esc(telefonoBonito(e.telefono))}</li>` : '',
+      web ? `<li><b>Web:</b> <a href="${esc(web)}" target="_blank" rel="noopener">${esc(web)}</a></li>` : ''
+    ].join('');
+    const contacto = [e.correo ? 'a ' + esc(e.correo) : '', e.telefono ? 'por WhatsApp al ' + esc(telefonoBonito(e.telefono)) : ''].filter(Boolean).join(' o ');
+    document.getElementById('contenido').innerHTML = `
+      <h1>Aviso legal y privacidad</h1>
+      <p class="fecha">Del simulador de suelo de ${esc(nombre)} · Última actualización: 6 de diciembre de 2026</p>
+      <nav class="indice">
+        <a href="#aviso-legal">Aviso legal</a>
+        <a href="#privacidad">Privacidad</a>
+        <a href="#cookies">Cookies</a>
+      </nav>
+
+      <section id="aviso-legal">
+        <h2>Aviso legal</h2>
+        <p>En cumplimiento de la Ley 34/2002, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), estos son los datos de la empresa que ofrece este simulador:</p>
+        <ul class="datos">${datos}</ul>
+        <h3>Uso del simulador</h3>
+        <p>La simulación es una imagen orientativa para que veas el color y el aspecto de un suelo nuevo en tu habitación. El material adecuado y el precio definitivo se deciden con la empresa, normalmente después de ver la habitación.</p>
+        <p>El simulador funciona con SueloPro, un servicio de autonomIA Lab (<a href="https://autonomialab.es" target="_blank" rel="noopener">autonomialab.es</a>) para empresas de suelos.</p>
+        <h3>Ley aplicable</h3>
+        <p>Este aviso legal se rige por la ley española. Para cualquier conflicto con consumidores serán competentes los juzgados del domicilio del consumidor.</p>
+      </section>
+
+      <section id="privacidad">
+        <h2>Política de privacidad</h2>
+        <h3>Quién trata tus datos</h3>
+        <p>La responsable de tus datos es ${esc(nombre)}${e.titular && e.titular !== nombre ? ' (' + esc(e.titular) + ')' : ''}.${contacto ? ' Puedes escribirle ' + contacto + ' para cualquier cosa relacionada con tus datos.' : ''}</p>
+        <h3>Qué datos recogemos</h3>
+        <ul>
+          <li>Simulador: la foto de tu habitación, tu nombre, tu WhatsApp y para cuándo quieres el cambio de suelo.</li>
+          <li>Si escribes a la empresa por WhatsApp, teléfono o correo: los datos que tú le des en esa conversación.</li>
+        </ul>
+        <p>No pedimos datos especialmente protegidos. Procura que en la foto no salgan personas ni documentos.</p>
+        <h3>Para qué los usamos</h3>
+        <ul>
+          <li>Hacer la simulación de tu suelo y enviarte por WhatsApp el enlace para verla.</li>
+          <li>Hacer el seguimiento de tu solicitud (por ejemplo, preguntarte qué te pareció o si quieres un presupuesto).</li>
+        </ul>
+        <p>No enviamos publicidad ni boletines, no tomamos decisiones automatizadas sobre ti y no vendemos ni cedemos tus datos a nadie.</p>
+        <h3>Por qué podemos usarlos (base legal)</h3>
+        <p>Tu consentimiento, que das al marcar la casilla del simulador, y las medidas previas a un contrato que tú pides (la simulación y, si la quieres, el presupuesto).</p>
+        <h3>Cuánto tiempo los guardamos</h3>
+        <p>Mientras tu solicitud siga abierta y, como máximo, 2 años desde el último contacto, salvo que pidas antes que se borren. Si llegas a contratar, el tiempo que obligue la ley.</p>
+        <h3>Quién más puede ver tus datos</h3>
+        <p>Solo los proveedores que hacen falta para que el simulador funcione, que tratan los datos por encargo de la empresa:</p>
+        <ul>
+          <li>autonomIA Lab, que presta el servicio SueloPro (simulador y panel de gestión de la empresa).</li>
+          <li>Supabase (base de datos y almacenamiento de fotos), con los datos guardados en servidores de la Unión Europea (Fráncfort, Alemania).</li>
+          <li>GitHub (alojamiento de estas páginas), que puede registrar datos técnicos de la visita, como la dirección IP.</li>
+          <li>Google Fonts, que sirve los tipos de letra y recibe la dirección IP del navegador al cargarlos.</li>
+          <li>WhatsApp, solo para enviarte el enlace y si decides escribir por ahí.</li>
+        </ul>
+        <p>Algunos de estos proveedores son empresas de Estados Unidos. Cuando hay transferencias fuera de la Unión Europea, se hacen con las garantías que exige el Reglamento General de Protección de Datos (RGPD), como las cláusulas contractuales tipo de la Comisión Europea o el Marco de Privacidad de Datos UE-EE. UU.</p>
+        <h3>Tus derechos</h3>
+        <p>Puedes pedir en cualquier momento ver, corregir o borrar tus datos, limitar u oponerte a su uso, llevártelos (portabilidad) y retirar tu consentimiento, sin que eso afecte a lo hecho antes${contacto ? ': escribe ' + contacto + ' indicando qué necesitas' : ', pidiéndoselo a la empresa'}. Te contestarán en un plazo máximo de un mes.</p>
+        <p>Si crees que no se han tratado bien tus datos, puedes reclamar ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" target="_blank" rel="noopener">www.aepd.es</a>).</p>
+      </section>
+
+      <section id="cookies">
+        <h2>Cookies</h2>
+        <p>El simulador no usa cookies de publicidad, de análisis ni de seguimiento, y no guarda cookies en tu navegador. Por eso no te mostramos ningún aviso de cookies.</p>
+      </section>
+      ${web ? `<a href="${esc(web)}" style="font-weight:600;">← Ir a la web de ${esc(nombre)}</a>` : ''}
+    `;
+    if(location.hash){ const el = document.querySelector(location.hash); if(el) el.scrollIntoView(); }
+  }
+
+  function noEncontrada(sinRed){
+    document.getElementById('contenido').innerHTML = sinRed
+      ? '<h1>No hay conexión</h1><p>Comprueba tu cobertura y vuelve a abrir esta página.</p>'
+      : '<h1>Página no encontrada</h1><p>Este enlace no es de ninguna empresa. Pide a la empresa que te lo mandó su enlace de aviso legal y privacidad.</p>';
+  }
+
+  (async ()=>{
+    if(!SLUG){ noEncontrada(false); return; }
+    let e = null;
+    try{
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/empresa_publica_suelos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+        body: JSON.stringify({ p_slug: SLUG })
+      });
+      if(!res.ok) throw new Error('red');
+      e = await res.json();
+    } catch(err){ noEncontrada(true); return; }
+    if(!e || !e.nombre){ noEncontrada(false); return; }
+    pintar(e);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de suelo</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Sube una foto de tu habitación y te enseñamos cómo quedaría con un suelo nuevo.">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#2A2118">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="¿Cómo quedaría tu suelo?">
+<meta property="og:description" content="Sube una foto de tu habitación y te enseñamos cómo quedaría con un suelo nuevo.">
+<meta property="og:image" content="https://suelos.autonomialab.es/icons/icon-512.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --stone: #E7E0D2;
+    --stone-light: #F4EFE4;
+    --card: #FBF8F1;
+    --walnut: #2A2118;
+    --walnut-soft: #453626;
+    --oak: #8B5E34;
+    --oak-deep: #6E4626;
+    --azulejo: #33544D;
+    --azulejo-light: #4E766D;
+    --ocre: #C0932E;
+    --line: rgba(42,33,24,0.14);
+    --shadow: 0 12px 30px rgba(42,33,24,0.10);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--stone);
+    color:var(--walnut);
+    font-family:'Work Sans', sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    color:var(--walnut);
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; letter-spacing:0.03em; }
+  a{color:inherit;}
+  img{max-width:100%; display:block;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 28px;}
+
+  /* ---------- HEADER (idéntico al index) ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(42,33,24,0.94);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 28px; max-width:1180px; margin:0 auto;
+  }
+  .brand{
+    display:flex; align-items:baseline; gap:6px;
+    font-family:'Fraunces', serif; font-weight:600; font-size:1.28rem;
+    letter-spacing:-0.01em;
+  }
+  .brand .word-oak{ color:var(--ocre); }
+  .brand .word-cream{ color:var(--stone-light); }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 20px; border-radius:2px;
+    font-weight:600; font-size:0.92rem; text-decoration:none;
+    border:1px solid transparent; cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn-primary{ background:var(--oak-deep); color:var(--stone-light); }
+  .btn-primary:hover{background:var(--walnut); transform:translateY(-1px);}
+  .btn-wa{
+    background:var(--azulejo); color:var(--stone-light);
+    box-shadow:0 10px 26px rgba(51,84,77,0.28);
+  }
+  .btn-wa:hover{ background:#284440; transform:translateY(-1px); box-shadow:0 14px 32px rgba(51,84,77,0.38); }
+
+  /* ---------- HERO DEL SIMULADOR ---------- */
+  .sim-hero{
+    padding:64px 0 8px; text-align:center;
+  }
+  .sim-eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:0.78rem;
+    letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--azulejo); margin-bottom:18px;
+  }
+  .sim-eyebrow::before{ content:""; width:22px; height:1px; background:var(--azulejo); }
+  .sim-title{
+    font-size:clamp(1.7rem, 4.2vw, 2.5rem);
+    line-height:1.2; max-width:680px; margin:0 auto 16px;
+  }
+  .sim-title em{ font-style:italic; color:var(--oak-deep); }
+  .sim-sub{
+    max-width:520px; margin:0 auto 8px; color:var(--walnut-soft); font-size:1.02rem;
+  }
+
+  /* ---------- TARJETA DEL SIMULADOR ---------- */
+  .sim-card{
+    max-width:560px; margin:36px auto 0; background:var(--card);
+    border-radius:6px; box-shadow:var(--shadow); padding:32px 28px 28px;
+    border:1px solid var(--line);
+  }
+  .sim-step-label{
+    font-family:'IBM Plex Mono', monospace; font-size:0.72rem; text-transform:uppercase;
+    letter-spacing:0.08em; color:var(--oak-deep); margin-bottom:6px;
+  }
+  .sim-step-title{ font-size:1.25rem; margin-bottom:18px; }
+
+  .drop-zone{
+    border:2px dashed var(--line); border-radius:6px;
+    padding:36px 20px; text-align:center; cursor:pointer;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .drop-zone:hover, .drop-zone.dragover{ border-color:var(--ocre); background:rgba(192,147,46,0.06); }
+  .drop-zone-icon{ font-size:2.2rem; margin-bottom:10px; }
+  .drop-zone-text{ font-weight:600; margin-bottom:4px; }
+  .drop-zone-hint{ font-size:0.82rem; color:var(--walnut-soft); }
+  #simFotoInput, #simCamaraInput{ display:none; }
+  /* Cámara dentro de la web (para que Android no cierre la página al abrir la cámara) */
+  .sim-camara{ position:fixed; inset:0; z-index:300; background:#000; display:none; flex-direction:column; }
+  .sim-camara.active{ display:flex; }
+  .sim-camara-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; color:#fff; font-family:'Work Sans',sans-serif; font-size:0.86rem; }
+  .sim-camara-cerrar{ background:rgba(255,255,255,0.15); color:#fff; border:none; border-radius:20px; padding:8px 14px; font-family:'Work Sans',sans-serif; font-size:0.86rem; font-weight:600; cursor:pointer; }
+  .sim-camara-visor{ position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .sim-camara-marco{ position:relative; overflow:hidden; background:#000; width:100%; aspect-ratio:3/4; }
+  .sim-camara-marco video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .sim-camara-flash{ position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .15s; }
+  .sim-camara-flash.on{ opacity:0.7; transition:none; }
+  .sim-camara-aviso{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center; color:#fff; font-family:'Work Sans',sans-serif; font-size:0.92rem; line-height:1.45; }
+  .sim-camara-aviso[hidden], .sim-camara-aviso button[hidden]{ display:none; }
+  .sim-camara-aviso button{ background:#fff; color:#000; border:none; border-radius:10px; padding:12px 16px; font-family:'Work Sans',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; min-width:230px; }
+  .sim-camara-pista{ text-align:center; color:rgba(255,255,255,0.8); font-family:'Work Sans',sans-serif; font-size:0.82rem; padding:8px 16px 0; }
+  .sim-camara-abajo{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:12px 18px calc(env(safe-area-inset-bottom) + 20px); }
+  .sim-camara-disparar{ width:76px; height:76px; border-radius:50%; border:5px solid #fff; background:rgba(255,255,255,0.25); cursor:pointer; padding:0; }
+  .sim-camara-disparar:active{ background:#fff; }
+  .sim-camara-disparar:disabled{ opacity:0.4; }
+  .sim-camara-girar{ justify-self:start; background:rgba(255,255,255,0.15); color:#fff; border:none; border-radius:50%; width:46px; height:46px; font-size:1.2rem; cursor:pointer; }
+  @media (orientation: landscape) and (max-height: 560px){
+    .sim-camara{ flex-direction:row; flex-wrap:wrap; }
+    .sim-camara-top{ position:absolute; top:0; left:0; right:110px; z-index:2; padding:8px 14px; background:linear-gradient(rgba(0,0,0,0.55), transparent); }
+    .sim-camara-visor{ flex:1; height:100%; }
+    .sim-camara-pista{ display:none; }
+    .sim-camara-abajo{ width:110px; height:100%; grid-template-columns:1fr; grid-template-rows:1fr auto 1fr; justify-items:center; padding:12px 10px; }
+    .sim-camara-girar{ justify-self:center; align-self:start; }
+  }
+  .sim-preview.sim-preview-compacta{ margin-bottom:14px; }
+  .sim-preview.sim-preview-compacta img{ max-height:190px; }
+  /* Pasos 2 y 3: menos espacio arriba para que el paso entre en una pantalla */
+  body.sim-pasos .sim-hero{ padding:16px 0 0; }
+  body.sim-pasos .sim-eyebrow{ margin-bottom:0; }
+  body.sim-pasos .sim-card{ margin-top:12px; padding-top:18px; }
+  .sim-pregunta .sim-step-title{ margin-bottom:12px; }
+  .sim-pregunta .sim-opcion{ padding:13px 15px; margin-bottom:8px; }
+  body.sim-pasos .sim-step-title{ margin-bottom:12px; }
+  body.sim-pasos .sim-group{ margin-bottom:10px; }
+  .sim-preview.sim-preview-mini img{ max-height:140px; }
+  .drop-zone-opciones{ display:flex; gap:10px; margin-top:18px; }
+  .drop-zone-opcion{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px;
+    border-radius:2px; border:1px solid var(--line); background:var(--card); cursor:pointer;
+    font-family:'Work Sans',sans-serif; font-size:0.86rem; font-weight:600; color:var(--walnut);
+  }
+  .drop-zone-opcion span{ font-size:1.5rem; line-height:1; }
+  .drop-zone-opcion.principal{ background:var(--oak-deep); border-color:var(--oak-deep); color:var(--stone-light); }
+
+  .sim-preview{ position:relative; border-radius:6px; overflow:hidden; margin-bottom:18px; }
+  .sim-preview img{ width:100%; display:block; max-height:340px; object-fit:cover; }
+  .sim-preview-cambiar{
+    position:absolute; bottom:10px; right:10px;
+    background:rgba(42,33,24,0.82); color:var(--stone-light);
+    font-size:0.78rem; padding:7px 12px; border-radius:4px; border:none; cursor:pointer;
+  }
+
+  .sim-group{ margin-bottom:16px; }
+  .sim-group label{
+    display:block; font-size:0.84rem; font-weight:600; margin-bottom:6px; color:var(--walnut);
+  }
+  .sim-group input{
+    width:100%; padding:12px 13px; border-radius:6px; border:1px solid var(--line);
+    background:#fff; font-family:'Work Sans',sans-serif; font-size:0.95rem; color:var(--walnut);
+  }
+  .sim-group input:focus{ outline:none; border-color:var(--ocre); }
+
+  .sim-consentimiento{
+    display:flex; align-items:flex-start; gap:10px; margin:16px 0 4px;
+    font-size:0.82rem; color:var(--walnut-soft); line-height:1.4; cursor:pointer;
+  }
+  .sim-consentimiento input{ width:18px; height:18px; flex-shrink:0; margin-top:1px; accent-color:var(--ocre); }
+
+  .sim-btn-enviar{
+    width:100%; justify-content:center; border:none; margin-top:6px;
+  }
+  .sim-status{ font-size:0.84rem; text-align:center; min-height:20px; margin-top:12px; }
+  .sim-status-ok{ color:var(--azulejo); font-weight:600; }
+  .sim-status-error{ color:#B3401F; font-weight:600; }
+  .sim-back{
+    background:none; border:none; color:var(--walnut-soft); font-size:0.84rem;
+    cursor:pointer; margin-top:14px; text-decoration:underline;
+  }
+
+  .sim-opcion{
+    display:flex; align-items:center; gap:12px; width:100%;
+    padding:14px 15px; margin-bottom:10px; border-radius:6px; border:1px solid var(--line);
+    background:#fff; font-family:'Work Sans',sans-serif; font-size:0.95rem; color:var(--walnut);
+    cursor:pointer; text-align:left; transition:border-color .15s ease, background .15s ease;
+  }
+  .sim-opcion:hover{ border-color:var(--ocre); }
+  .sim-opcion.activa{ border-color:var(--ocre); background:rgba(192,147,46,0.08); font-weight:600; }
+  .sim-opcion-circulo{
+    width:18px; height:18px; border-radius:50%; border:2px solid var(--line); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .sim-opcion.activa .sim-opcion-circulo{ border-color:var(--ocre); }
+  .sim-opcion.activa .sim-opcion-circulo::after{
+    content:""; width:9px; height:9px; border-radius:50%; background:var(--ocre);
+  }
+
+  .sim-exito{ text-align:center; padding:8px 0; }
+  .sim-exito-icon{ font-size:2.6rem; margin-bottom:14px; }
+  .sim-exito h3{ font-size:1.3rem; margin-bottom:10px; }
+  .sim-exito p{ color:var(--walnut-soft); margin-bottom:6px; }
+  .sim-exito .sim-exito-wa-texto{ margin-top:18px; color:var(--walnut); font-weight:600; }
+  .sim-exito-wa{ width:100%; justify-content:center; margin-top:8px; }
+
+  /* ---------- SEGUIMIENTO: un solo bloque, tres caminos ---------- */
+  .sim-avance-eyebrow{
+    display:flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:0.74rem;
+    letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--azulejo); margin:34px auto 12px; max-width:560px;
+  }
+  .sim-avance-eyebrow::after{ content:""; flex:1; height:1px; background:var(--line); }
+  .sim-avance-bloque{
+    max-width:560px; margin:0 auto; background:var(--card); border:1px solid var(--line);
+    border-radius:6px; box-shadow:var(--shadow); overflow:hidden;
+  }
+  .sim-avance-fila{
+    position:relative; display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:20px 22px; text-decoration:none;
+    border-top:1px solid var(--line); transition:background .15s ease, padding-left .15s ease;
+  }
+  .sim-avance-fila:first-child{ border-top:none; }
+  .sim-avance-fila:hover, .sim-avance-fila:active, .sim-avance-fila:focus-visible{
+    background:rgba(201,162,39,0.06); padding-left:28px;
+  }
+  .sim-avance-texto{ flex:1; min-width:0; }
+  .sim-avance-pregunta{
+    display:block; font-family:'Fraunces',serif; font-style:italic; font-weight:500;
+    font-size:1.02rem; color:var(--oak-deep); margin-bottom:4px;
+  }
+  .sim-avance-sub{ display:block; font-size:0.83rem; color:var(--walnut-soft); line-height:1.45; }
+  .sim-avance-flecha{
+    flex-shrink:0; width:36px; height:36px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--line); color:var(--oak-deep); font-size:1rem;
+    transition:background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .sim-avance-fila:hover .sim-avance-flecha, .sim-avance-fila:active .sim-avance-flecha{
+    background:var(--oak-deep); border-color:var(--oak-deep); color:var(--stone-light); transform:translateX(3px);
+  }
+  .sim-avance-fila.sim-avance-principal{
+    border-left:3px solid var(--ocre); padding-left:19px;
+  }
+  .sim-avance-fila.sim-avance-principal:hover, .sim-avance-fila.sim-avance-principal:active{ padding-left:27px; }
+
+  .sim-section-espacio{ padding-bottom:64px; }
+
+  /* ---------- FOOTER (idéntico al index) ---------- */
+  footer{ background:var(--walnut); color:#CFC5B5; padding:36px 0 26px; margin-top:56px; text-align:center; }
+  .footer-brand{font-family:'Fraunces',serif; color:var(--stone-light); font-size:1.15rem; margin-bottom:18px;}
+  .footer-brand .word-oak{ color:var(--ocre); }
+  .footer-bottom a{ color:inherit; }
+  .footer-bottom{
+    border-top:1px solid #453626; padding-top:18px;
+    display:flex; flex-direction:column; align-items:center; font-size:0.78rem; color:#8B8071;
+    gap:6px;
+  }
+
+  @media (max-width:640px){
+    .sim-hero{ padding:48px 0 4px; }
+    .sim-card{ margin-top:26px; padding:24px 18px 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand" id="marcaEmpresa">&nbsp;</div>
+  </div>
+</header>
+
+<section class="sim-hero">
+  <div class="wrap">
+    <span class="sim-eyebrow">Simulador de suelo</span>
+    <h1 class="sim-title" id="simHeroTitulo">Mira tu <em>suelo nuevo</em> antes de decidir.</h1>
+  </div>
+</section>
+
+<section class="sim-section-espacio">
+  <div class="wrap">
+
+    <div class="sim-card" id="simCard">
+      <!-- El contenido de cada paso se genera con JS -->
+    </div>
+
+    <div id="simLinks"></div>
+
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-brand" id="pieMarca"></div>
+    <div class="footer-bottom">
+      <span id="pieTexto"></span>
+      <span><a href="legal.html" id="pieLegal">Aviso legal y privacidad</a> · Simulador de SueloPro</span>
+    </div>
+  </div>
+</footer>
+
+<div class="sim-camara" id="simCamara" role="dialog" aria-label="Cámara">
+  <div class="sim-camara-top">
+    <span>📷 Foto de tu suelo</span>
+    <button type="button" class="sim-camara-cerrar" id="simCamaraCerrar">✕ Cerrar</button>
+  </div>
+  <div class="sim-camara-visor">
+    <div class="sim-camara-marco" id="simCamaraMarco">
+      <video id="simCamaraVideo" autoplay playsinline muted></video>
+      <div class="sim-camara-flash" id="simCamaraFlash"></div>
+    </div>
+    <div class="sim-camara-aviso" id="simCamaraAviso" hidden>
+      <p id="simCamaraAvisoTexto">Abriendo la cámara…</p>
+      <button type="button" id="simCamaraReintentar" hidden>🔄 Intentar otra vez</button>
+      <button type="button" id="simCamaraUsarApp" hidden>📷 Usar la cámara del móvil</button>
+      <button type="button" id="simCamaraGaleria" hidden>🖼️ Elegir de la galería</button>
+    </div>
+  </div>
+  <div class="sim-camara-pista">Enfoca el suelo y toca el botón</div>
+  <div class="sim-camara-abajo">
+    <button type="button" class="sim-camara-girar" id="simCamaraGirar" aria-label="Cambiar de cámara">🔄</button>
+    <button type="button" class="sim-camara-disparar" id="simCamaraDisparar" aria-label="Hacer foto" disabled></button>
+    <span></span>
+  </div>
+</div>
+<script>
+  // autonomialab-db: la foto se sube por la Edge Function «archivos-suelos» y el lead entra
+  // por la función segura crear_lead_suelos (la web no puede escribir en las tablas ni en el almacén).
+  const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
+
+  // ---------- Empresa ----------
+  // SueloPro: cada empresa tiene su enlace, simulador.html?empresa=<slug>. Sus datos públicos vienen de la base.
+  const SLUG_EMPRESA = (new URLSearchParams(location.search).get('empresa') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);
+  let EMPRESA = null;
+  function nombreEmpresa(){ return (EMPRESA && EMPRESA.nombre) || ''; }
+  // «Suelos Martín» → Suelos (claro) + Martín (ocre)
+  function htmlMarca(nombre){
+    const t = String(nombre || '').trim().replace(/\s+/g, ' ');
+    const i = t.indexOf(' ');
+    if(i < 1) return '<span class="word-cream">' + escapeHtml(t) + '</span>';
+    return '<span class="word-cream">' + escapeHtml(t.slice(0, i)) + '</span> <span class="word-oak">' + escapeHtml(t.slice(i + 1)) + '</span>';
+  }
+  function telefonoWhatsapp(tel){
+    let d = String(tel || '').replace(/\D/g, '');
+    if(d.length === 9) d = '34' + d;
+    return d.length >= 11 ? d : '';
+  }
+  function urlWeb(web){
+    const v = String(web || '').trim();
+    if(!v) return '';
+    return /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
+  }
+  function enlaceLegal(ancla){ return 'legal.html?empresa=' + encodeURIComponent(SLUG_EMPRESA) + (ancla || ''); }
+  function pintarEmpresa(){
+    const nombre = nombreEmpresa();
+    document.getElementById('marcaEmpresa').innerHTML = htmlMarca(nombre);
+    document.getElementById('pieMarca').innerHTML = htmlMarca(nombre);
+    document.getElementById('pieTexto').textContent = '© ' + new Date().getFullYear() + ' ' + nombre;
+    document.getElementById('pieLegal').href = enlaceLegal();
+    document.title = 'Simulador de suelo — ' + nombre;
+  }
+  function renderSinEmpresa(sinRed){
+    document.getElementById('marcaEmpresa').textContent = 'SueloPro';
+    document.getElementById('pieLegal').style.display = 'none';
+    mostrarTituloHero(true);
+    document.getElementById('simCard').innerHTML = sinRed
+      ? '<h2 class="sim-step-title">No hay conexión</h2><p>Comprueba tu cobertura y vuelve a abrir el enlace.</p><button type="button" class="btn btn-primary" onclick="location.reload()">Intentar otra vez</button>'
+      : '<h2 class="sim-step-title">Este enlace no funciona</h2><p>Pide a la empresa que te lo mandó su enlace del simulador.</p>';
+  }
+  async function cargarEmpresa(){
+    if(!SLUG_EMPRESA){ renderSinEmpresa(false); return; }
+    try{
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/empresa_publica_suelos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+        body: JSON.stringify({ p_slug: SLUG_EMPRESA })
+      });
+      if(!res.ok) throw new Error('red');
+      EMPRESA = await res.json();
+    } catch(err){ renderSinEmpresa(true); return; }
+    if(!EMPRESA || !EMPRESA.nombre){ renderSinEmpresa(false); return; }
+    pintarEmpresa();
+    renderPasoFoto();
+  }
+
+  // ---------- Estado del simulador ----------
+  let simFotoDataUrl = null;
+  let simFotoTipo = 'image/jpeg';
+  let simFotoUrlSubida = null;
+  let simPlazo = null;
+  let simNombreValor = '';
+  let simTelefonoValor = '';
+  let simConsentimientoValor = false;
+
+  function escapeHtml(texto){
+    if(texto == null) return '';
+    return String(texto)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function mostrarTituloHero(mostrar){
+    document.body.classList.toggle('sim-pasos', !mostrar);
+    const heroTitulo = document.getElementById('simHeroTitulo');
+    if(heroTitulo) heroTitulo.style.display = mostrar ? '' : 'none';
+  }
+
+  function renderPasoFoto(){
+    mostrarTituloHero(true);
+    const card = document.getElementById('simCard');
+    card.innerHTML = `
+      <div class="sim-step-label">Paso 1 de 3</div>
+      <h2 class="sim-step-title">Sube una foto de tu salón</h2>
+      <div class="drop-zone" id="simDropZone">
+        <div class="drop-zone-text">Sube una foto de tu suelo</div>
+        <div class="drop-zone-hint">Cuanto más despejado se vea el suelo, mejor sale la simulación.</div>
+        <div class="drop-zone-opciones">
+          <button type="button" class="drop-zone-opcion principal" id="simBtnCamara"><span>📷</span>Hacer foto</button>
+          <button type="button" class="drop-zone-opcion" id="simBtnGaleria"><span>🖼️</span>Galería</button>
+        </div>
+      </div>
+      <input type="file" id="simCamaraInput" accept="image/*" capture="environment">
+      <input type="file" id="simFotoInput" accept="image/*">
+    `;
+    const dropZone = document.getElementById('simDropZone');
+    const input = document.getElementById('simFotoInput');
+    const camara = document.getElementById('simCamaraInput');
+    dropZone.addEventListener('click', ()=> input.click());
+    document.getElementById('simBtnGaleria').addEventListener('click', (e)=>{ e.stopPropagation(); input.click(); });
+    document.getElementById('simBtnCamara').addEventListener('click', (e)=>{ e.stopPropagation(); abrirCamaraSim(); });
+    const alElegir = (origen)=>{
+      const file = origen.files[0];
+      if(!file) return;
+      const hint = dropZone.querySelector('.drop-zone-text');
+      if(hint) hint.textContent = 'Cargando foto…';
+      procesarFotoArchivo(
+        file,
+        (dataUrl)=>{
+          simFotoDataUrl = dataUrl;
+          simFotoTipo = 'image/jpeg';
+          renderPasoTiempo();
+        },
+        ()=>{
+          if(hint) hint.textContent = 'No se pudo leer esa foto, prueba con otra.';
+        }
+      );
+    };
+    input.addEventListener('change', ()=> alElegir(input));
+    camara.addEventListener('change', ()=> alElegir(camara));
+  }
+
+  // Lee la foto sin cargar el archivo original completo en memoria (que puede
+  // pesar 10-20MB en móviles modernos), la redimensiona a un tamaño razonable
+  // y la comprime como JPEG — así se evita el fallo en teléfonos con poca RAM
+  // y además sube más rápido después.
+  function procesarFotoArchivo(file, onListo, onError){
+    const MAX_DIMENSION = 1600;
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      try{
+        let { width, height } = img;
+        if(width > MAX_DIMENSION || height > MAX_DIMENSION){
+          const escala = MAX_DIMENSION / Math.max(width, height);
+          width = Math.round(width * escala);
+          height = Math.round(height * escala);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(objectUrl);
+        onListo(canvas.toDataURL('image/jpeg', 0.82));
+      } catch(err){
+        URL.revokeObjectURL(objectUrl);
+        onError();
+      }
+    };
+    img.onerror = ()=>{
+      URL.revokeObjectURL(objectUrl);
+      onError();
+    };
+    img.src = objectUrl;
+  }
+
+  // ---------- Cámara dentro de la web ----------
+  // Antes «Hacer foto» abría la app de la cámara y Android a veces cerraba la web mientras tanto
+  // («memoria insuficiente para la acción anterior»). Ahora la cámara se ve aquí dentro: una sola foto.
+  const simCamara = document.getElementById('simCamara');
+  const simCamaraVideo = document.getElementById('simCamaraVideo');
+  let simCamaraStream = null;
+  let simCamaraTrasera = true;
+  let simCamaraOcupada = false;
+
+  function simCamaraAviso(texto, botones){
+    const aviso = document.getElementById('simCamaraAviso');
+    aviso.hidden = !texto;
+    document.getElementById('simCamaraAvisoTexto').textContent = texto || '';
+    ['Reintentar','UsarApp','Galeria'].forEach(b => { document.getElementById('simCamara' + b).hidden = !(botones || []).includes(b); });
+  }
+  function simCamaraVertical(){
+    const w = simCamaraVideo.videoWidth, h = simCamaraVideo.videoHeight;
+    return (w && h) ? h > w : window.innerHeight > window.innerWidth;
+  }
+  function ajustarMarcoSim(){
+    const marco = document.getElementById('simCamaraMarco');
+    const visor = marco.parentElement;
+    const a = simCamaraVertical() ? 3 / 4 : 4 / 3;
+    const W = visor.clientWidth, H = visor.clientHeight;
+    if(!W || !H) return;
+    let ancho = W, alto = W / a;
+    if(alto > H){ alto = H; ancho = H * a; }
+    marco.style.aspectRatio = 'auto';
+    marco.style.width = Math.floor(ancho) + 'px';
+    marco.style.height = Math.floor(alto) + 'px';
+  }
+  simCamaraVideo.addEventListener('resize', ajustarMarcoSim);
+  simCamaraVideo.addEventListener('loadedmetadata', ajustarMarcoSim);
+  window.addEventListener('resize', ()=>{ if(simCamara.classList.contains('active')) ajustarMarcoSim(); });
+
+  function pararCamaraSim(){
+    if(simCamaraStream){ simCamaraStream.getTracks().forEach(t => t.stop()); simCamaraStream = null; }
+    simCamaraVideo.srcObject = null;
+  }
+  async function encenderCamaraSim(){
+    pararCamaraSim();
+    document.getElementById('simCamaraDisparar').disabled = true;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      simCamaraAviso('No se pudo abrir la cámara aquí. Haz la foto con la cámara de tu móvil y luego elígela desde la Galería.', ['Galeria']);
+      return;
+    }
+    simCamaraAviso('Abriendo la cámara…');
+    try{
+      simCamaraStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: simCamaraTrasera ? 'environment' : 'user' }, width: { ideal: 4096 }, height: { ideal: 3072 }, aspectRatio: { ideal: 4 / 3 } }
+      });
+      if(!simCamara.classList.contains('active')){ pararCamaraSim(); return; }
+      simCamaraVideo.srcObject = simCamaraStream;
+      await simCamaraVideo.play().catch(()=>{});
+      ajustarMarcoSim();
+      simCamaraAviso('');
+      document.getElementById('simCamaraDisparar').disabled = false;
+    } catch(err){
+      const sinPermiso = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+      simCamaraAviso(sinPermiso
+        ? 'Para hacer la foto aquí, permite el uso de la cámara. O haz la foto con la cámara de tu móvil y luego elígela desde la Galería.'
+        : 'No se pudo abrir la cámara aquí. Haz la foto con la cámara de tu móvil y luego elígela desde la Galería.', ['Reintentar','Galeria']);
+    }
+  }
+  function abrirCamaraSim(){
+    simCamara.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    ajustarMarcoSim();
+    encenderCamaraSim();
+  }
+  function cerrarCamaraSim(){
+    pararCamaraSim();
+    simCamara.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+  // Foto de verdad de la cámara (resolución completa); si no se puede, el fotograma del vídeo.
+  async function fotoCamaraSim(){
+    const track = simCamaraStream && simCamaraStream.getVideoTracks()[0];
+    if(!track || typeof window.ImageCapture !== 'function') return null;
+    try{
+      const ic = new ImageCapture(track);
+      const blob = await Promise.race([ ic.takePhoto(), new Promise((_, rej) => setTimeout(()=> rej(new Error('tiempo')), 8000)) ]);
+      return blob && blob.size ? blob : null;
+    } catch(err){ return null; }
+  }
+  function fotogramaSim(){
+    const w = simCamaraVideo.videoWidth, h = simCamaraVideo.videoHeight;
+    if(!w || !h) return Promise.resolve(null);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(simCamaraVideo, 0, 0, w, h);
+    return new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
+  }
+  // Endereza si hace falta, recorta al centro en 4:3 (o 3:4) y deja la foto en 1600 px.
+  function prepararFotoSim(blob, vertical){
+    return new Promise((resolve, reject)=>{
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = ()=>{
+        try{
+          const W0 = img.naturalWidth, H0 = img.naturalHeight;
+          const girar = vertical !== (H0 > W0) && Math.abs(W0 - H0) > 4;
+          const rot = girar ? (simCamaraTrasera ? 90 : -90) : 0;
+          const W = girar ? H0 : W0, H = girar ? W0 : H0;
+          const aspecto = vertical ? 3 / 4 : 4 / 3;
+          let cw = W, ch = H;
+          if(W / H > aspecto) cw = Math.round(H * aspecto); else ch = Math.round(W / aspecto);
+          const escala = Math.min(1, 1600 / Math.max(cw, ch));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(cw * escala); canvas.height = Math.round(ch * escala);
+          const ctx = canvas.getContext('2d');
+          ctx.scale(escala, escala);
+          ctx.translate(cw / 2, ch / 2);
+          if(rot) ctx.rotate(rot * Math.PI / 180);
+          ctx.drawImage(img, -W0 / 2, -H0 / 2, W0, H0);
+          URL.revokeObjectURL(url);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        } catch(err){ URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error('foto')); };
+      img.src = url;
+    });
+  }
+  document.getElementById('simCamaraDisparar').addEventListener('click', async ()=>{
+    if(simCamaraOcupada || !simCamaraVideo.videoWidth) return;
+    simCamaraOcupada = true;
+    const boton = document.getElementById('simCamaraDisparar');
+    boton.disabled = true;
+    const flash = document.getElementById('simCamaraFlash');
+    flash.classList.add('on'); setTimeout(()=> flash.classList.remove('on'), 60);
+    if(navigator.vibrate) navigator.vibrate(30);
+    try{
+      const vertical = simCamaraVertical();
+      let original = await fotoCamaraSim();
+      let dataUrl = null;
+      if(original){ try{ dataUrl = await prepararFotoSim(original, vertical); } catch(e){ dataUrl = null; } }
+      if(!dataUrl){
+        const fotograma = await fotogramaSim();
+        if(fotograma) dataUrl = await prepararFotoSim(fotograma, vertical);
+      }
+      if(!dataUrl) throw new Error('foto');
+      simFotoDataUrl = dataUrl;
+      simFotoTipo = 'image/jpeg';
+      cerrarCamaraSim();
+      renderPasoTiempo();
+    } catch(err){
+      simCamaraAviso('No se pudo hacer la foto. Inténtalo otra vez, o haz la foto con la cámara de tu móvil y elígela desde la Galería.', ['Reintentar','Galeria']);
+    } finally {
+      simCamaraOcupada = false;
+      if(simCamaraStream) boton.disabled = false;
+    }
+  });
+  document.getElementById('simCamaraCerrar').addEventListener('click', cerrarCamaraSim);
+  document.getElementById('simCamaraGirar').addEventListener('click', ()=>{ simCamaraTrasera = !simCamaraTrasera; encenderCamaraSim(); });
+  document.getElementById('simCamaraReintentar').addEventListener('click', encenderCamaraSim);
+  document.getElementById('simCamaraUsarApp').addEventListener('click', ()=>{
+    cerrarCamaraSim();
+    const input = document.getElementById('simCamaraInput');
+    if(input) input.click();
+  });
+  document.getElementById('simCamaraGaleria').addEventListener('click', ()=>{
+    cerrarCamaraSim();
+    const input = document.getElementById('simFotoInput');
+    if(input) input.click();
+  });
+  document.addEventListener('visibilitychange', ()=>{
+    if(!simCamara.classList.contains('active')) return;
+    if(document.visibilityState === 'hidden') pararCamaraSim(); else encenderCamaraSim();
+  });
+
+  function renderPasoTiempo(){
+    mostrarTituloHero(false);
+    const card = document.getElementById('simCard');
+    const opciones = ['Todavía lo estoy pensando', 'En los próximos meses', 'Lo antes posible'];
+    card.innerHTML = `
+      <div class="sim-pregunta">
+      <div class="sim-step-label">Paso 2 de 3</div>
+      <div class="sim-preview sim-preview-compacta">
+        <img src="${simFotoDataUrl}" alt="Tu foto">
+        <button type="button" class="sim-preview-cambiar" id="simCambiarFotoTiempo">Cambiar foto</button>
+      </div>
+      <h2 class="sim-step-title">¿Para cuándo te gustaría cambiarlo?</h2>
+      ${opciones.map(op => `
+        <button type="button" class="sim-opcion ${simPlazo === op ? 'activa' : ''}" data-plazo="${escapeHtml(op)}">
+          <span class="sim-opcion-circulo"></span>
+          <span>${escapeHtml(op)}</span>
+        </button>
+      `).join('')}
+      </div>
+    `;
+    // Al elegir una opción se marca un momento y se pasa sola al paso 3 (sin botón «Continuar»).
+    card.querySelectorAll('.sim-opcion').forEach(op=>{
+      op.addEventListener('click', ()=>{
+        card.querySelectorAll('.sim-opcion').forEach(o => o.classList.remove('activa'));
+        op.classList.add('activa');
+        simPlazo = op.dataset.plazo;
+        setTimeout(renderPasoDatos, 250);
+      });
+    });
+    document.getElementById('simCambiarFotoTiempo').addEventListener('click', renderPasoFoto);
+  }
+
+  function renderPasoDatos(){
+    mostrarTituloHero(false);
+    const card = document.getElementById('simCard');
+    card.innerHTML = `
+      <div class="sim-step-label">Paso 3 de 3</div>
+      <h2 class="sim-step-title">¿A quién le enviamos la simulación?</h2>
+      <div class="sim-preview sim-preview-compacta sim-preview-mini">
+        <img src="${simFotoDataUrl}" alt="Foto de tu salón">
+      </div>
+      <div class="sim-group">
+        <label>Tu nombre</label>
+        <input type="text" id="simNombre" placeholder="Nombre" value="${escapeHtml(simNombreValor)}">
+      </div>
+      <div class="sim-group">
+        <label>WhatsApp donde te enviamos la simulación</label>
+        <input type="tel" id="simTelefono" placeholder="600 000 000" value="${escapeHtml(simTelefonoValor)}">
+      </div>
+      <label class="sim-consentimiento">
+        <input type="checkbox" id="simConsentimiento" ${simConsentimientoValor ? 'checked' : ''}>
+        <span>Acepto que ${escapeHtml(nombreEmpresa())} use esta foto y mis datos para hacer la simulación de mi suelo y enviarme un enlace donde pueda verla, según la <a href="${enlaceLegal('#privacidad')}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline;">política de privacidad</a>.</span>
+      </label>
+      <button type="button" class="btn btn-primary sim-btn-enviar" id="simEnviar">Enviar</button>
+      <p class="sim-status" id="simStatus"></p>
+      <button type="button" class="sim-back" id="simVolverTiempo">← Volver</button>
+    `;
+    document.getElementById('simVolverTiempo').addEventListener('click', renderPasoTiempo);
+    document.getElementById('simEnviar').addEventListener('click', ()=>{
+      simNombreValor = document.getElementById('simNombre').value.trim();
+      simTelefonoValor = document.getElementById('simTelefono').value.trim();
+      simConsentimientoValor = document.getElementById('simConsentimiento').checked;
+      const statusEl = document.getElementById('simStatus');
+      if(!simConsentimientoValor){
+        statusEl.textContent = 'Marca la casilla de autorización para poder enviarla.';
+        statusEl.className = 'sim-status sim-status-error';
+        return;
+      }
+      enviarSimulacion();
+    });
+  }
+
+  // Mensaje de WhatsApp ya escrito al terminar: así la empresa sabe quién escribe y que espera su simulación.
+  function mensajeWhatsappSimulacion(){
+    const n = (simNombreValor || '').trim();
+    return n ? 'Hola, soy ' + n + '. Acabo de mandar una foto para la simulación de mi suelo y quería comentar algo: '
+             : 'Hola, acabo de mandar una foto para la simulación de mi suelo y quería comentar algo: ';
+  }
+
+  function renderPasoExito(){
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    mostrarTituloHero(false);
+
+    const wa = telefonoWhatsapp(EMPRESA && EMPRESA.telefono);
+    const card = document.getElementById('simCard');
+    card.innerHTML = `
+      <div class="sim-exito">
+        <div class="sim-exito-icon">🏡</div>
+        <h3>¡Recibido!</h3>
+        <p>Cuando esté lista te enviamos por WhatsApp el enlace con la simulación de tu suelo.</p>
+        ${wa ? `<p class="sim-exito-wa-texto">¿Quieres contarnos algo mientras tanto?</p>
+        <a href="https://wa.me/${wa}?text=${encodeURIComponent(mensajeWhatsappSimulacion())}" class="btn btn-wa sim-exito-wa" target="_blank" rel="noopener">💬 Escríbenos por WhatsApp</a>` : ''}
+      </div>
+    `;
+    const web = urlWeb(EMPRESA && EMPRESA.web);
+    document.getElementById('simLinks').innerHTML = web ? `
+      <div class="sim-avance-eyebrow">Mientras tanto</div>
+      <div class="sim-avance-bloque">
+        <a href="${escapeHtml(web)}" class="sim-avance-fila" target="_blank" rel="noopener">
+          <div class="sim-avance-texto">
+            <span class="sim-avance-pregunta">Conoce ${escapeHtml(nombreEmpresa())}</span>
+            <span class="sim-avance-sub">Pide presupuesto o una visita en su web.</span>
+          </div>
+          <span class="sim-avance-flecha">→</span>
+        </a>
+      </div>
+    ` : '';
+  }
+
+  async function enviarSimulacion(){
+    const nombre = simNombreValor;
+    const telefono = simTelefonoValor;
+    const statusEl = document.getElementById('simStatus');
+    const btn = document.getElementById('simEnviar');
+    statusEl.textContent = '';
+    statusEl.className = 'sim-status';
+
+    if(!telefono){
+      statusEl.textContent = 'Por favor, indica tu WhatsApp.';
+      statusEl.className = 'sim-status sim-status-error';
+      return;
+    }
+    if(!simFotoDataUrl){
+      statusEl.textContent = 'Falta la foto, vuelve a elegirla.';
+      statusEl.className = 'sim-status sim-status-error';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Enviando…';
+
+    try{
+      // 1) Convertir la foto (ya leída en memoria) de vuelta a bytes, y subirla
+      // al mismo bucket de Storage que usa el panel.
+      const blob = await (await fetch(simFotoDataUrl)).blob();
+      const resUpload = await fetch(SUPABASE_URL + '/functions/v1/archivos-suelos', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'x-tipo': 'foto_simulador', 'x-negocio': SLUG_EMPRESA, 'Content-Type': simFotoTipo },
+        body: blob
+      });
+      const subida = resUpload.ok ? await resUpload.json() : null;
+      if(!subida || !subida.url) throw new Error('subida');
+      simFotoUrlSubida = subida.url;
+
+      // 2) Crear el lead en la misma tabla que usa el resto de la web
+      const resLead = await fetch(SUPABASE_URL + '/rest/v1/rpc/crear_lead_suelos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+        body: JSON.stringify({ p_slug: SLUG_EMPRESA, p_datos: {
+          formulario: 'Simulador',
+          nombre: nombre || '(no indicado)',
+          telefono: telefono,
+          foto_url: simFotoUrlSubida,
+          plazo: simPlazo || '(no indicado)',
+          consiente_uso_foto: true,
+          consentimiento_fecha: new Date().toISOString()
+        } })
+      });
+      if(!resLead.ok) throw new Error('lead');
+
+      renderPasoExito();
+    } catch(err){
+      statusEl.textContent = 'No se pudo enviar. Prueba de nuevo en un momento.';
+      statusEl.className = 'sim-status sim-status-error';
+      btn.disabled = false;
+      btn.textContent = 'Enviar';
+    }
+  }
+
+  cargarEmpresa();
+</script>
+
+</body>
+</html>
