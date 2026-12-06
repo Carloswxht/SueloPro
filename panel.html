@@ -4618,13 +4618,8 @@
       : '¡Qué bueno! Si quieres ayudarnos, una reseña en Google nos vendría genial. ¡Muchas gracias!';
   }
 
-  // La página de la simulación está en la web de cada empresa (servicio aparte), no en SueloPro.
-  function webDeLaEmpresa(){
-    const v = String((ajustesConfig && ajustesConfig.negocio_web) || '').trim().replace(/\/+$/, '');
-    if(!v) return location.origin;
-    return /^https?:\/\//i.test(v) ? v : 'https://' + v.replace(/^\/+/, '');
-  }
-  function enlaceSimulacion(token){ return webDeLaEmpresa() + '/simulacion.html?id=' + encodeURIComponent(token); }
+  // La simulación es parte de SueloPro (Carlos, 6 dic): la página del cliente está aquí, no en la web de cada empresa.
+  function enlaceSimulacion(token){ return location.origin + '/simulacion.html?id=' + encodeURIComponent(token); }
 
   function renderBloqueSimulacion(l){
     const idLead = l.id;

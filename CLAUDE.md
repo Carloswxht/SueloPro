@@ -16,6 +16,7 @@ Las bases comunes están en PLATAFORMA.md (copia de la maestra de Carloswxht/Aut
 ## Base de datos (la misma que el panel de La Giralda)
 - `autonomialab-db` (`dorunbacwnkwdatfscri`), carpeta `suelos`, sufijo `_suelos`. Tablas cerradas; todo por funciones `public.*_suelos` que comprueban sesión, empresa y permiso. Detalle de tablas y funciones: `CLAUDE.md` de `Carloswxht/Sueloslagiralda-web` (apartado «Su carpeta en la base y sus funciones»).
 - La empresa sale de la cuenta que entra (`yo_suelos`, por `auth.uid()`): cada cuenta es de una sola empresa.
+- **Simulador (Carlos, 6 dic):** la simulación es un servicio de SueloPro que se vende con el panel, no de la web de cada empresa: `simulador.html` y `simulacion.html` irán aquí, genéricos para cualquier empresa.
 - **Entrada por invitación:** para crear una cuenta hace falta el enlace de su empresa, `https://suelos.autonomialab.es/panel.html?unirse=<slug>` (el slug de `comun.negocios`). Sin enlace no se ofrece «Crear cuenta». La cuenta nueva queda sin rol hasta que el dueño se lo da (sale en «Lo que toca hoy»).
 - Cambios en la base: archivo en `datos/cambios/AAAA-MM-DD-nombre.sql`, explicado a Carlos como **PASO OBLIGATORIO** y aplicado solo con su «aplícalo»; primero la base y después el PR. Nada de DELETE ni DROP desde la sesión.
 
@@ -43,6 +44,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 - 6 dic: Fase 1, parte 1 (SueloPro v1.0).
 
 ## Pendiente
+- Traer `simulador.html` (con `?empresa=<slug>`) y `simulacion.html` a SueloPro, con el nombre de cada empresa.
 - Edge Function de avisos (`aviso-lead-suelos`) abre `panel.html#leads` en el origen del aviso: revisar en la Fase 4.
 - `public.marca_correo_suelos` y `public.es_dueno_suelos` ya existen (de La Giralda).
 
