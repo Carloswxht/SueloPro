@@ -57,4 +57,5 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 - Ver el mismo apartado en `Sueloslagiralda-web` (registro del producto SueloPro).
 
 ## Dónde lo dejamos (6 dic 2026)
-- Simulador (v1.1) en el PR de la rama `claude/simulador`: primero aplicar `datos/cambios/2026-12-06-simulador-suelopro.sql` (PASO OBLIGATORIO, con el «aplícalo» de Carlos) y después fusionar.
+- Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
+- Siguiente en la Fase 1: nombre y logo para todo el equipo, enlace de invitación desde Equipo y colores por empresa.
