@@ -27,8 +27,9 @@ Las bases comunes están en PLATAFORMA.md (copia de la maestra de Carloswxht/Aut
 
 ## Diseño
 - Un solo archivo `panel.html` con su CSS y JS; sin frameworks ni build (solo jsPDF desde cdnjs). `index.html` solo lleva a `panel.html`.
-- Colores por ahora los de siempre: ocre `#C0932E`, nogal `#2A2118`; Fraunces, Work Sans, IBM Plex Mono. Iconos provisionales «SP» (`icons/`).
-- La cabecera enseña el nombre de la empresa (primera palabra en claro y el resto en ocre, igual en el PDF); sin nombre, «SueloPro».
+- Nogal `#2A2118` fijo; el color de acento (`--ocre`, por defecto `#C0932E`) es el de cada empresa: Ajustes → «Color de tu marca» (Ocre, Terracota, Verde, Azul, Turquesa, Gris; todos se leen sobre el nogal), guardado en `ajustes_suelos.color_marca`. Se aplica en el panel, el PDF (`colorMarcaRGB`), el simulador, la simulación y la página legal. Fraunces, Work Sans, IBM Plex Mono. Iconos provisionales «SP» (`icons/`).
+- La cabecera enseña el logo (si `comun.negocios.logo` es https) y el nombre de la empresa (primera palabra en claro y el resto en el color de la marca, igual en el PDF); sin nombre, «SueloPro». Nombre, logo, slug y color llegan a todo el equipo en `yo_suelos().empresa` (no solo a quien abre Ajustes).
+- Equipo → «📨 Invitar» (solo con `gestionar_usuarios`): comparte el enlace `panel.html?unirse=<slug>`.
 
 ## Dónde se publica
 - GitHub Pages desde `main` de `Carloswxht/suelopro`, dominio `suelos.autonomialab.es` (archivo `CNAME`, `.nojekyll`). DNS: CNAME `suelos` → `carloswxht.github.io` en DonDominio (zona de autonomialab.es; ojo con el comodín `*.autonomialab.es` → parking si no sale el HTTPS). `https://suelos.autonomialab.es/**` está en las Redirect URLs de Supabase.
@@ -39,7 +40,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Plan (aprobado el 6 dic 2026)
 - Fase 0 hecha (marca comprobada en TMview, repositorio, DNS, Redirect URL).
-- **Fase 1 (en curso):** panel para cualquier empresa de suelos. Parte 1 (sin base): copia del panel v2.76 sin nada fijo de La Giralda, entrada por enlace de invitación. Parte 2 (con base): que todo el equipo vea el nombre y el logo de su empresa (hoy el nombre solo llega a quien puede ver Ajustes), enlace de invitación desde Equipo y colores por empresa.
+- **Fase 1 (en curso):** panel para cualquier empresa de suelos. Parte 1 (sin base): copia del panel v2.76 sin nada fijo de La Giralda, entrada por enlace de invitación. Parte 2 (con base, v1.2): que todo el equipo vea el nombre y el logo de su empresa (hoy el nombre solo llega a quien puede ver Ajustes), enlace de invitación desde Equipo y colores por empresa.
 - Fase 2: panel de plataforma `/plataforma/` (alta y baja de empresas, aspecto, opciones).
 - Fase 3: pruebas con dos empresas.
 - Fase 4: La Giralda pasa a `suelos.autonomialab.es` (su `panel.html` viejo redirige; reinstalar la app y volver a activar los avisos).
@@ -47,6 +48,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Hecho
 - 6 dic: Fase 1, parte 1 (SueloPro v1.0, PR #1 fusionado).
+- 6 dic: SueloPro v1.2: nombre y logo para todo el equipo, «Invitar» en Equipo y color por empresa. Base: `datos/cambios/2026-12-06-marca-empresa.sql` (columna `color_marca`, `yo_suelos` con `empresa`, color en `empresa_publica_suelos` y `simulacion_suelos`; probada en un Postgres local dos veces y en la base real en una transacción deshecha). Arreglo: el botón «Guardar ajustes» no estaba enlazado (no hacía nada; pasa igual en el panel de La Giralda).
 - 6 dic: simulador de SueloPro (v1.1): `simulador.html`, `simulacion.html`, `legal.html` y enlace en Ajustes. Base: `datos/cambios/2026-12-06-simulador-suelopro.sql` (probada en un Postgres local dos veces seguidas y en la base real dentro de una transacción deshecha).
 
 ## Pendiente
@@ -58,4 +60,4 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Dónde lo dejamos (6 dic 2026)
 - Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
-- Siguiente en la Fase 1: nombre y logo para todo el equipo, enlace de invitación desde Equipo y colores por empresa.
+- v1.2 (marca, Invitar, color) en el PR #3, esperando el «aplícalo» de la base y el «fusiónalo». Después: Fase 2 (`/plataforma/`).

@@ -122,7 +122,7 @@
     padding:36px 20px; text-align:center; cursor:pointer;
     transition:border-color .2s ease, background .2s ease;
   }
-  .drop-zone:hover, .drop-zone.dragover{ border-color:var(--ocre); background:rgba(192,147,46,0.06); }
+  .drop-zone:hover, .drop-zone.dragover{ border-color:var(--ocre); background:color-mix(in srgb, var(--ocre) 6%, transparent); }
   .drop-zone-icon{ font-size:2.2rem; margin-bottom:10px; }
   .drop-zone-text{ font-weight:600; margin-bottom:4px; }
   .drop-zone-hint{ font-size:0.82rem; color:var(--walnut-soft); }
@@ -216,7 +216,7 @@
     cursor:pointer; text-align:left; transition:border-color .15s ease, background .15s ease;
   }
   .sim-opcion:hover{ border-color:var(--ocre); }
-  .sim-opcion.activa{ border-color:var(--ocre); background:rgba(192,147,46,0.08); font-weight:600; }
+  .sim-opcion.activa{ border-color:var(--ocre); background:color-mix(in srgb, var(--ocre) 8%, transparent); font-weight:600; }
   .sim-opcion-circulo{
     width:18px; height:18px; border-radius:50%; border:2px solid var(--line); flex-shrink:0;
     display:flex; align-items:center; justify-content:center;
@@ -355,6 +355,9 @@
   </div>
 </div>
 <script>
+  function aplicarColorEmpresa(c){
+    if(/^#[0-9A-Fa-f]{6}$/.test(String(c || ''))) document.documentElement.style.setProperty('--ocre', c);
+  }
   // autonomialab-db: la foto se sube por la Edge Function «archivos-suelos» y el lead entra
   // por la función segura crear_lead_suelos (la web no puede escribir en las tablas ni en el almacén).
   const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
@@ -411,6 +414,7 @@
       EMPRESA = await res.json();
     } catch(err){ renderSinEmpresa(true); return; }
     if(!EMPRESA || !EMPRESA.nombre){ renderSinEmpresa(false); return; }
+    aplicarColorEmpresa(EMPRESA.color);
     pintarEmpresa();
     renderPasoFoto();
   }
