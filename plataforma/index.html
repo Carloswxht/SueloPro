@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0A0B0D">
+<title>SueloPro · Plataforma</title>
+<link rel="icon" href="../icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --fondo:#0A0B0D; --tarjeta:#14161A; --tarjeta2:#1B1E23; --borde:#262A31; --texto:#E8EAED; --suave:#9AA0A8;
+    --azul:#3B82F6; --azul-osc:#2563EB; --verde:#22C55E; --rojo:#EF4444; --ambar:#F59E0B;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:var(--fondo); color:var(--texto); font-family:'Work Sans',system-ui,sans-serif; font-size:16px; -webkit-text-size-adjust:100%; }
+  body{ min-height:100vh; padding:0 0 calc(32px + env(safe-area-inset-bottom)); }
+  h1,h2,h3{ font-family:'Space Grotesk',sans-serif; margin:0; letter-spacing:-.01em; }
+  .mono{ font-family:'IBM Plex Mono',monospace; }
+  .marca{ font-family:'IBM Plex Mono',monospace; font-size:13px; color:var(--suave); }
+  .marca b{ color:var(--azul); font-weight:500; }
+  .envoltura{ max-width:640px; margin:0 auto; padding:0 16px; }
+  header{ position:sticky; top:0; z-index:5; background:rgba(10,11,13,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--borde); }
+  header .envoltura{ display:flex; align-items:center; gap:12px; min-height:56px; }
+  header h1{ font-size:18px; flex:1; }
+  header h1 span{ color:var(--azul); }
+  button{ font:inherit; cursor:pointer; }
+  .btn{ border:1px solid var(--borde); background:var(--tarjeta2); color:var(--texto); border-radius:8px; padding:10px 14px; font-weight:600; font-size:15px; min-height:44px; }
+  .btn:active{ transform:translateY(1px); }
+  .btn-azul{ background:var(--azul); border-color:var(--azul); color:#fff; }
+  .btn-rojo{ background:transparent; border-color:rgba(239,68,68,.5); color:#FCA5A5; }
+  .btn-verde{ background:transparent; border-color:rgba(34,197,94,.5); color:#86EFAC; }
+  .btn-texto{ background:none; border:none; color:var(--azul); padding:8px 4px; min-height:auto; font-weight:500; }
+  .btn-ancho{ width:100%; }
+  .btn:disabled{ opacity:.55; cursor:default; }
+  .tarjeta{ background:var(--tarjeta); border:1px solid var(--borde); border-radius:12px; padding:16px; }
+  .pila > * + *{ margin-top:12px; }
+  label{ display:block; font-size:13px; color:var(--suave); margin-bottom:6px; }
+  input,select{ width:100%; background:var(--fondo); color:var(--texto); border:1px solid var(--borde); border-radius:8px; padding:11px 12px; font:inherit; font-size:16px; min-height:44px; }
+  input:focus,select:focus{ outline:2px solid var(--azul); outline-offset:-1px; border-color:var(--azul); }
+  .ayuda{ font-size:13px; color:var(--suave); margin-top:6px; line-height:1.4; }
+  .error{ background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.4); color:#FCA5A5; border-radius:8px; padding:10px 12px; font-size:14px; }
+  .ok{ background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.35); color:#86EFAC; border-radius:8px; padding:10px 12px; font-size:14px; }
+  [hidden]{ display:none !important; }
+
+  /* Entrar */
+  .auth{ min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:24px 16px; max-width:420px; margin:0 auto; }
+  .auth h2{ font-size:26px; margin:6px 0 4px; }
+  .auth p{ color:var(--suave); margin:0 0 20px; font-size:15px; }
+
+  /* Cifras */
+  .cifras{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0; }
+  .cifra{ background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px; padding:12px; }
+  .cifra b{ display:block; font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:500; }
+  .cifra span{ font-size:12px; color:var(--suave); }
+
+  .fila-titulo{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 10px; }
+  .fila-titulo h2{ font-size:17px; }
+
+  /* Empresas */
+  .empresa{ display:block; width:100%; text-align:left; color:inherit; background:var(--tarjeta); border:1px solid var(--borde); border-radius:12px; padding:14px; margin-bottom:10px; }
+  .empresa:active{ border-color:var(--azul); }
+  .empresa-cab{ display:flex; align-items:center; gap:10px; }
+  .punto{ width:12px; height:12px; border-radius:50%; flex:none; border:1px solid rgba(255,255,255,.2); }
+  .empresa-cab h3{ font-size:16px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip{ font-size:12px; font-weight:600; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+  .chip-on{ background:rgba(34,197,94,.14); color:#86EFAC; }
+  .chip-off{ background:rgba(239,68,68,.14); color:#FCA5A5; }
+  .chip-aviso{ background:rgba(245,158,11,.14); color:#FCD34D; }
+  .empresa-sub{ font-size:13px; color:var(--suave); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .empresa-cifras{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:13px; color:var(--suave); }
+  .empresa-cifras b{ font-family:'IBM Plex Mono',monospace; color:var(--texto); font-weight:500; }
+  .vacio{ text-align:center; color:var(--suave); padding:28px 16px; border:1px dashed var(--borde); border-radius:12px; }
+
+  /* Ficha y alta */
+  .volver{ margin:12px 0 4px; }
+  .ficha-cab{ display:flex; align-items:center; gap:12px; margin:8px 0 16px; }
+  .ficha-logo{ width:52px; height:52px; border-radius:10px; background:var(--tarjeta2); border:1px solid var(--borde); object-fit:contain; flex:none; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk',sans-serif; font-size:22px; overflow:hidden; }
+  .ficha-cab h2{ font-size:22px; }
+  .seccion{ margin-top:16px; }
+  .seccion > h3{ font-size:15px; margin-bottom:10px; color:var(--suave); font-weight:500; text-transform:uppercase; letter-spacing:.06em; font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  .dos{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .colores{ display:flex; flex-wrap:wrap; gap:10px; }
+  .color-btn{ width:40px; height:40px; border-radius:50%; border:2px solid transparent; outline:1px solid var(--borde); }
+  .color-btn.activo{ border-color:#fff; }
+  .enlace{ display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--borde); }
+  .enlace:last-child{ border-bottom:none; }
+  .enlace div{ flex:1; min-width:0; }
+  .enlace strong{ display:block; font-size:14px; }
+  .enlace code{ display:block; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--suave); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .enlace .btn{ min-height:38px; padding:6px 12px; font-size:14px; }
+  .mensaje{ white-space:pre-wrap; background:var(--fondo); border:1px solid var(--borde); border-radius:8px; padding:12px; font-size:14px; line-height:1.45; }
+  .botones{ display:flex; flex-wrap:wrap; gap:8px; }
+  .botones .btn{ flex:1 1 140px; }
+  .toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#fff; color:#0A0B0D; padding:10px 16px; border-radius:8px; font-weight:600; font-size:14px; z-index:50; max-width:calc(100% - 32px); box-shadow:0 6px 24px rgba(0,0,0,.4); }
+  footer{ text-align:center; margin-top:32px; }
+  footer a{ color:inherit; text-decoration:none; }
+</style>
+</head>
+<body>
+
+<!-- ============ ENTRAR ============ -->
+<section id="vistaAuth" class="auth" hidden>
+  <div class="marca">[autonomIA <b>Lab</b>]</div>
+  <h2>SueloPro · Plataforma</h2>
+  <p>Alta y gestión de las empresas de SueloPro. Solo para la cuenta de plataforma.</p>
+
+  <form id="formEntrar" class="pila" autocomplete="on" novalidate>
+    <div><label for="eCorreo">Correo</label><input id="eCorreo" type="email" autocomplete="username" required></div>
+    <div><label for="eClave">Contraseña</label><input id="eClave" type="password" autocomplete="current-password" required></div>
+    <div id="eError"></div>
+    <button class="btn btn-azul btn-ancho" type="submit" id="btnEntrar">Entrar</button>
+    <button class="btn-texto" type="button" id="btnIrRecuperar">¿Olvidaste tu contraseña?</button>
+  </form>
+
+  <form id="formRecuperar" class="pila" hidden novalidate>
+    <div><label for="rCorreo">Correo de la cuenta de plataforma</label><input id="rCorreo" type="email" autocomplete="username" required></div>
+    <div id="rMensaje"></div>
+    <button class="btn btn-azul btn-ancho" type="submit" id="btnRecuperar">Enviarme el enlace</button>
+    <button class="btn-texto" type="button" id="btnVolverEntrar">← Volver a entrar</button>
+  </form>
+
+  <form id="formNuevaClave" class="pila" hidden>
+    <div><label for="nClave">Nueva contraseña (mínimo 8)</label><input id="nClave" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div id="nError"></div>
+    <button class="btn btn-azul btn-ancho" type="submit" id="btnNuevaClave">Guardar contraseña</button>
+  </form>
+</section>
+
+<!-- ============ PANEL ============ -->
+<div id="vistaApp" hidden>
+  <header>
+    <div class="envoltura">
+      <h1>Suelo<span>Pro</span> · Plataforma</h1>
+      <button class="btn-texto" id="btnSalir" type="button">Salir</button>
+    </div>
+  </header>
+
+  <main class="envoltura">
+    <!-- Lista -->
+    <section id="vistaLista">
+      <p class="ayuda" id="saludo" style="margin-top:14px"></p>
+      <div class="cifras">
+        <div class="cifra"><b id="cActivas">–</b><span>Empresas activas</span></div>
+        <div class="cifra"><b id="cLeads">–</b><span>Leads (30 días)</span></div>
+        <div class="cifra"><b id="cObras">–</b><span>Obras</span></div>
+      </div>
+      <button class="btn btn-azul btn-ancho" id="btnNueva" type="button">➕ Nueva empresa</button>
+      <div class="fila-titulo"><h2>Empresas</h2><button class="btn-texto" id="btnRecargar" type="button">↻ Actualizar</button></div>
+      <div id="listaError"></div>
+      <div id="lista"></div>
+    </section>
+
+    <!-- Alta -->
+    <section id="vistaAlta" hidden>
+      <button class="btn-texto volver" type="button" data-volver>← Empresas</button>
+      <h2 style="font-size:22px;margin:4px 0 4px">Nueva empresa</h2>
+      <p class="ayuda" style="margin:0 0 16px">Se crea la empresa con los precios de mercado por defecto y la cuenta de su dueño. El dueño entra con «¿Olvidaste tu contraseña?» y su correo (nadie sabe la contraseña inicial).</p>
+      <form id="formAlta" class="tarjeta pila" novalidate>
+        <div><label for="aNombre">Nombre de la empresa *</label><input id="aNombre" maxlength="60" required placeholder="Suelos Ejemplo"></div>
+        <div>
+          <label for="aSlug">Identificador en los enlaces *</label>
+          <input id="aSlug" maxlength="40" required pattern="[a-z0-9][a-z0-9-]{1,39}" autocapitalize="off" autocomplete="off" spellcheck="false" class="mono">
+          <div class="ayuda">Minúsculas, números y guiones. Sale en sus enlaces (simulador, invitación). No se puede cambiar después.</div>
+        </div>
+        <div><label for="aEmail">Correo del dueño *</label><input id="aEmail" type="email" required autocapitalize="off" autocomplete="off"></div>
+        <div><label for="aDueno">Nombre del dueño</label><input id="aDueno" maxlength="60"></div>
+        <div class="dos">
+          <div><label for="aTelefono">Teléfono</label><input id="aTelefono" type="tel" maxlength="30"></div>
+          <div><label for="aWeb">Web (https://…)</label><input id="aWeb" type="url" maxlength="200" autocapitalize="off" placeholder="https://"></div>
+        </div>
+        <div id="aError"></div>
+        <button class="btn btn-azul btn-ancho" id="btnAlta" type="submit">Dar de alta</button>
+      </form>
+    </section>
+
+    <!-- Ficha -->
+    <section id="vistaFicha" hidden>
+      <button class="btn-texto volver" type="button" data-volver>← Empresas</button>
+      <div class="ficha-cab">
+        <div class="ficha-logo" id="fLogo"></div>
+        <div style="flex:1;min-width:0">
+          <h2 id="fNombre"></h2>
+          <div class="ayuda mono" id="fSlug" style="margin-top:2px"></div>
+        </div>
+        <span class="chip" id="fEstado"></span>
+      </div>
+
+      <div id="fRecienCreada" class="ok" hidden>✅ Empresa creada. Mándale al dueño el mensaje de bienvenida de abajo.</div>
+
+      <div class="cifras" id="fCifras"></div>
+
+      <div class="seccion">
+        <h3>Bienvenida para el dueño</h3>
+        <div class="tarjeta pila">
+          <div class="ayuda" id="fDuenos" style="margin:0"></div>
+          <div class="mensaje" id="fMensaje"></div>
+          <div class="botones">
+            <button class="btn btn-azul" id="btnEnviarBienvenida" type="button">💬 Enviar</button>
+            <button class="btn" id="btnCopiarBienvenida" type="button">Copiar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="seccion">
+        <h3>Enlaces</h3>
+        <div class="tarjeta" id="fEnlaces" style="padding:4px 16px"></div>
+      </div>
+
+      <div class="seccion">
+        <h3>Datos y aspecto</h3>
+        <form id="formDatos" class="tarjeta pila" novalidate>
+          <div><label for="dNombre">Nombre de la empresa</label><input id="dNombre" maxlength="60" required></div>
+          <div class="dos">
+            <div><label for="dTelefono">Teléfono</label><input id="dTelefono" type="tel" maxlength="30"></div>
+            <div><label for="dCorreo">Correo</label><input id="dCorreo" type="email" maxlength="254" autocapitalize="off"></div>
+          </div>
+          <div><label for="dWeb">Web (https://…)</label><input id="dWeb" type="url" maxlength="200" autocapitalize="off" placeholder="https://"></div>
+          <div><label for="dLogo">Logo (dirección https de la imagen)</label><input id="dLogo" type="url" maxlength="500" autocapitalize="off" placeholder="https://"></div>
+          <div>
+            <label>Color de la marca</label>
+            <div class="colores" id="dColores"></div>
+            <div class="ayuda">El mismo que el dueño puede cambiar en Ajustes de su panel.</div>
+          </div>
+          <div class="seccion" style="margin-top:8px"><h3 style="margin-bottom:0">Datos legales (página legal y PDF)</h3></div>
+          <div><label for="dTitular">Titular (persona o sociedad)</label><input id="dTitular" maxlength="120"></div>
+          <div><label for="dNif">NIF / NIE / CIF</label><input id="dNif" maxlength="20" autocapitalize="characters" class="mono"></div>
+          <div><label for="dDomicilio">Domicilio (con código postal)</label><input id="dDomicilio" maxlength="200"></div>
+          <div id="dMensaje"></div>
+          <button class="btn btn-azul btn-ancho" id="btnGuardarDatos" type="submit">Guardar cambios</button>
+        </form>
+      </div>
+
+      <div class="seccion">
+        <h3>Estado</h3>
+        <div class="tarjeta pila">
+          <div class="ayuda" id="fEstadoTexto" style="margin:0"></div>
+          <button class="btn btn-ancho" id="btnEstado" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.0 · [autonomIA <b>Lab</b>]</a></footer>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+  const SUPABASE_URL = 'https://dorunbacwnkwdatfscri.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_PK12CcvGBEZsFT9lsLpSIA_IsP-v8iS';
+  const CLAVE_SESION = 'suelopro_plataforma_sesion_v1';
+  const BASE = location.origin + location.pathname.replace(/plataforma\/(index\.html)?$/, '');
+  const COLORES = [
+    ['#C0932E', 'Ocre'], ['#D07A52', 'Terracota'], ['#8AA84F', 'Verde'],
+    ['#5B93C7', 'Azul'], ['#3FAEA5', 'Turquesa'], ['#A89D8E', 'Gris']
+  ];
+  const ERRORES = {
+    SESION_CADUCADA: 'Esta cuenta no es la de plataforma, o la sesión caducó. Vuelve a entrar.',
+    FALTAN_DATOS: 'Falta el nombre de la empresa (máximo 60 letras).',
+    SLUG_NO_VALIDO: 'El identificador no vale: usa minúsculas, números y guiones (de 2 a 40), sin palabras reservadas.',
+    SLUG_EN_USO: 'Ese identificador ya lo usa otra empresa. Prueba con otro.',
+    EMAIL_NO_VALIDO: 'El correo no es válido.',
+    EMAIL_EN_USO: 'Ese correo ya tiene una cuenta en autonomIA Lab. Cada cuenta es de una sola empresa: usa otro correo.',
+    WEB_NO_VALIDA: 'La web tiene que empezar por https://',
+    LOGO_NO_VALIDO: 'El logo tiene que ser una dirección que empiece por https://',
+    COLOR_NO_VALIDO: 'El color no es válido.',
+    NO_EXISTE: 'Esa empresa no existe.',
+    SIN_RED: 'Sin conexión. Inténtalo de nuevo.',
+    ERROR: 'No se pudo hacer. Inténtalo de nuevo.'
+  };
+
+  let sesion = null;
+  let empresas = [];
+  let fichaActual = null;
+  let colorElegido = '';
+  let renovando = null;
+
+  const $ = (id) => document.getElementById(id);
+  function escapeHtml(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+  function limpiarCorreo(t){ return String(t || '').replace(/\s+/g, '').replace(/[.,;:]+$/, '').toLowerCase(); }
+  function caja(tipo, texto){ return texto ? `<div class="${tipo}">${escapeHtml(texto)}</div>` : ''; }
+  function toast(texto){
+    const t = $('toast'); t.textContent = texto; t.hidden = false;
+    clearTimeout(toast.temp); toast.temp = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+  function fecha(iso){
+    if(!iso) return '—';
+    return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function haceDias(iso){
+    if(!iso) return 'sin leads';
+    const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+    return d <= 0 ? 'último lead hoy' : d === 1 ? 'último lead ayer' : `último lead hace ${d} días`;
+  }
+
+  // ---------- Sesión (login de Supabase) ----------
+  function guardarSesion(s){
+    sesion = s;
+    try{ s ? localStorage.setItem(CLAVE_SESION, JSON.stringify(s)) : localStorage.removeItem(CLAVE_SESION); } catch(e){}
+  }
+  function leerSesion(){
+    try{ return JSON.parse(localStorage.getItem(CLAVE_SESION) || 'null'); } catch(e){ return null; }
+  }
+  function sesionDe(data){
+    const expira = data.expires_at || (data.expires_in ? Math.floor(Date.now()/1000) + data.expires_in : 0);
+    return { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: expira };
+  }
+  async function auth(ruta, cuerpo, token){
+    const headers = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' };
+    if(token) headers.Authorization = 'Bearer ' + token;
+    const res = await fetch(SUPABASE_URL + '/auth/v1/' + ruta, { method: ruta === 'user' ? 'PUT' : 'POST', headers, body: JSON.stringify(cuerpo) });
+    let data = {}; try{ data = await res.json(); } catch(e){}
+    return { ok: res.ok, data };
+  }
+  function renovar(){
+    if(!sesion || !sesion.refresh_token) return Promise.resolve(false);
+    if(renovando) return renovando;
+    renovando = (async () => {
+      try{
+        const r = await auth('token?grant_type=refresh_token', { refresh_token: sesion.refresh_token });
+        if(!r.ok) return false;
+        guardarSesion(sesionDe(r.data)); return true;
+      } catch(e){ return false; } finally { renovando = null; }
+    })();
+    return renovando;
+  }
+  async function rpc(nombre, params){
+    if(sesion && sesion.expires_at && Date.now()/1000 > sesion.expires_at - 60) await renovar();
+    const llamar = () => fetch(SUPABASE_URL + '/rest/v1/rpc/' + nombre, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (sesion ? sesion.access_token : SUPABASE_KEY), 'Content-Type': 'application/json' },
+      body: JSON.stringify(params || {})
+    });
+    let res;
+    try{
+      res = await llamar();
+      if(res.status === 401 && await renovar()) res = await llamar();
+    } catch(e){ throw new Error('SIN_RED'); }
+    const texto = await res.text();
+    let data = null; try{ data = texto ? JSON.parse(texto) : null; } catch(e){}
+    if(!res.ok){
+      const m = data && typeof data.message === 'string' ? data.message : '';
+      throw new Error(/^[A-Z_]+$/.test(m) ? m : (res.status === 401 || res.status === 403 ? 'SESION_CADUCADA' : 'ERROR'));
+    }
+    return data;
+  }
+  function textoError(err){ return ERRORES[err && err.message] || ERRORES.ERROR; }
+
+  // ---------- Pantallas de entrar ----------
+  function mostrarAuth(formulario){
+    $('vistaApp').hidden = true; $('vistaAuth').hidden = false;
+    ['formEntrar', 'formRecuperar', 'formNuevaClave'].forEach(id => { $(id).hidden = id !== formulario; });
+  }
+  $('btnIrRecuperar').addEventListener('click', () => { $('rCorreo').value = $('eCorreo').value; $('rMensaje').innerHTML = ''; mostrarAuth('formRecuperar'); });
+  $('btnVolverEntrar').addEventListener('click', () => mostrarAuth('formEntrar'));
+
+  $('formEntrar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const correo = limpiarCorreo($('eCorreo').value); $('eCorreo').value = correo;
+    $('eError').innerHTML = ''; $('btnEntrar').disabled = true;
+    try{
+      const r = await auth('token?grant_type=password', { email: correo, password: $('eClave').value });
+      if(!r.ok){
+        $('eError').innerHTML = caja('error', r.data && (r.data.error_code === 'invalid_credentials' || r.data.error === 'invalid_grant') ? 'Correo o contraseña incorrectos.' : 'No se pudo entrar. Inténtalo de nuevo.');
+        return;
+      }
+      guardarSesion(sesionDe(r.data)); $('eClave').value = '';
+      await arrancar();
+    } catch(err){
+      $('eError').innerHTML = caja('error', ERRORES.SIN_RED);
+    } finally { $('btnEntrar').disabled = false; }
+  });
+
+  $('formRecuperar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const correo = limpiarCorreo($('rCorreo').value); $('rCorreo').value = correo;
+    $('btnRecuperar').disabled = true;
+    try{
+      const r = await auth('recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { email: correo });
+      $('rMensaje').innerHTML = r.ok ? caja('ok', 'Si el correo es de una cuenta, te llega un enlace para poner una contraseña nueva. Mira también en spam.') : caja('error', 'No se pudo enviar. Espera un minuto y prueba otra vez.');
+    } catch(err){ $('rMensaje').innerHTML = caja('error', ERRORES.SIN_RED); }
+    finally { $('btnRecuperar').disabled = false; }
+  });
+
+  let tokenNuevaClave = null;
+  $('formNuevaClave').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const clave = $('nClave').value;
+    if(clave.length < 8){ $('nError').innerHTML = caja('error', 'Mínimo 8 caracteres.'); return; }
+    $('btnNuevaClave').disabled = true;
+    try{
+      const r = await auth('user', { password: clave }, tokenNuevaClave);
+      if(!r.ok){ $('nError').innerHTML = caja('error', r.data.msg || r.data.error_description || 'No se pudo guardar. Pide otro enlace.'); return; }
+      toast('Contraseña guardada'); $('nClave').value = '';
+      await arrancar();
+    } catch(err){ $('nError').innerHTML = caja('error', ERRORES.SIN_RED); }
+    finally { $('btnNuevaClave').disabled = false; }
+  });
+
+  $('btnSalir').addEventListener('click', () => {
+    if(sesion) fetch(SUPABASE_URL + '/auth/v1/logout', { method: 'POST', headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + sesion.access_token } }).catch(() => {});
+    guardarSesion(null); empresas = []; fichaActual = null;
+    mostrarAuth('formEntrar');
+  });
+
+  // ---------- Arranque ----------
+  async function arrancar(){
+    if(!sesion){ mostrarAuth('formEntrar'); return; }
+    try{
+      const yo = await rpc('plataforma_yo_suelos');
+      $('saludo').textContent = 'Hola, ' + ((yo && yo.nombre) || 'Carlos') + '. Estas son las empresas de SueloPro.';
+      $('vistaAuth').hidden = true; $('vistaApp').hidden = false;
+      mostrarVista('vistaLista');
+      await cargarEmpresas();
+    } catch(err){
+      if(err.message === 'SIN_RED'){ mostrarAuth('formEntrar'); $('eError').innerHTML = caja('error', ERRORES.SIN_RED); return; }
+      guardarSesion(null);
+      mostrarAuth('formEntrar');
+      $('eError').innerHTML = caja('error', 'Esta cuenta no puede entrar aquí: es solo para la cuenta de plataforma de autonomIA Lab.');
+    }
+  }
+
+  function mostrarVista(id){
+    ['vistaLista', 'vistaAlta', 'vistaFicha'].forEach(v => { $(v).hidden = v !== id; });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', () => { mostrarVista('vistaLista'); pintarLista(); }));
+
+  // ---------- Lista ----------
+  async function cargarEmpresas(){
+    $('listaError').innerHTML = '';
+    try{
+      empresas = (await rpc('plataforma_empresas_suelos')) || [];
+      pintarLista();
+    } catch(err){
+      $('listaError').innerHTML = caja('error', textoError(err));
+      if(err.message === 'SESION_CADUCADA'){ guardarSesion(null); mostrarAuth('formEntrar'); }
+    }
+  }
+  $('btnRecargar').addEventListener('click', cargarEmpresas);
+
+  function pintarLista(){
+    const activas = empresas.filter(e => e.activo);
+    $('cActivas').textContent = activas.length;
+    $('cLeads').textContent = activas.reduce((s, e) => s + (e.leads_30d || 0), 0);
+    $('cObras').textContent = activas.reduce((s, e) => s + (e.obras || 0), 0);
+    if(!empresas.length){ $('lista').innerHTML = '<div class="vacio">Aún no hay empresas. Da de alta la primera con «Nueva empresa».</div>'; return; }
+    $('lista').innerHTML = empresas.map(e => {
+      const dueno = (e.duenos && e.duenos[0]) ? e.duenos[0].email : 'sin dueño';
+      return `<button class="empresa" type="button" data-id="${e.id}">
+        <div class="empresa-cab">
+          <span class="punto" style="background:${escapeHtml(e.color || '#C0932E')}"></span>
+          <h3>${escapeHtml(e.nombre)}</h3>
+          ${e.sin_rol ? `<span class="chip chip-aviso">${e.sin_rol} sin rol</span>` : ''}
+          <span class="chip ${e.activo ? 'chip-on' : 'chip-off'}">${e.activo ? 'Activa' : 'De baja'}</span>
+        </div>
+        <div class="empresa-sub mono">${escapeHtml(e.slug)} · ${escapeHtml(dueno)}</div>
+        <div class="empresa-cifras">
+          <span><b>${e.equipo || 0}</b> en el equipo</span>
+          <span><b>${e.leads_30d || 0}</b> leads en 30 días</span>
+          <span><b>${e.obras || 0}</b> obras</span>
+          <span>${escapeHtml(haceDias(e.ultimo_lead))}</span>
+        </div>
+      </button>`;
+    }).join('');
+  }
+  $('lista').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.empresa'); if(!b) return;
+    const e = empresas.find(x => String(x.id) === b.dataset.id);
+    if(e) abrirFicha(e, false);
+  });
+
+  // ---------- Alta ----------
+  function slugDe(texto){
+    return String(texto || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+  }
+  let slugTocado = false;
+  $('btnNueva').addEventListener('click', () => {
+    $('formAlta').reset(); $('aError').innerHTML = ''; slugTocado = false;
+    mostrarVista('vistaAlta'); $('aNombre').focus();
+  });
+  $('aNombre').addEventListener('input', () => { if(!slugTocado) $('aSlug').value = slugDe($('aNombre').value); });
+  $('aSlug').addEventListener('input', () => { slugTocado = true; });
+  $('aSlug').addEventListener('blur', () => { $('aSlug').value = slugDe($('aSlug').value); });
+
+  $('formAlta').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('aSlug').value = slugDe($('aSlug').value);
+    const correo = limpiarCorreo($('aEmail').value); $('aEmail').value = correo;
+    const datos = {
+      nombre: $('aNombre').value.trim(), slug: $('aSlug').value, email: correo,
+      dueno: $('aDueno').value.trim(), telefono: $('aTelefono').value.trim(), web: $('aWeb').value.trim()
+    };
+    $('aError').innerHTML = ''; $('btnAlta').disabled = true;
+    try{
+      const ficha = await rpc('plataforma_alta_empresa_suelos', { p_datos: datos });
+      empresas.push(ficha);
+      empresas.sort((a, b) => (b.activo - a.activo) || a.nombre.localeCompare(b.nombre, 'es'));
+      abrirFicha(ficha, true);
+    } catch(err){
+      $('aError').innerHTML = caja('error', textoError(err));
+    } finally { $('btnAlta').disabled = false; }
+  });
+
+  // ---------- Ficha ----------
+  function enlacesDe(e){
+    return [
+      ['Panel (para entrar)', BASE + 'panel.html'],
+      ['Invitación al equipo', BASE + 'panel.html?unirse=' + encodeURIComponent(e.slug)],
+      ['Simulador para sus clientes', BASE + 'simulador.html?empresa=' + encodeURIComponent(e.slug)],
+      ['Página legal', BASE + 'legal.html?empresa=' + encodeURIComponent(e.slug)]
+    ];
+  }
+  function mensajeBienvenida(e){
+    const d = (e.duenos && e.duenos[0]) || {};
+    const nombre = d.nombre && d.nombre !== 'Administrador' ? ' ' + d.nombre.split(' ')[0] : '';
+    return `¡Hola${nombre}! Ya tienes ${e.nombre} en SueloPro, tu panel para leads, presupuestos y obras.\n\n` +
+      `Para entrar la primera vez:\n` +
+      `1. Abre ${BASE}panel.html\n` +
+      `2. Toca «¿Olvidaste tu contraseña?» y escribe tu correo: ${d.email || ''}\n` +
+      `3. Te llega un correo para poner tu contraseña (mira también en spam).\n\n` +
+      `Dentro, en Ajustes, revisa tus precios y elige el color de tu marca. Para que tu equipo entre, usa «Invitar» en Equipo.\n\n` +
+      `Cualquier duda, me dices.`;
+  }
+  function abrirFicha(e, recien){
+    fichaActual = e;
+    $('fRecienCreada').hidden = !recien;
+    pintarFicha();
+    mostrarVista('vistaFicha');
+  }
+  function pintarFicha(){
+    const e = fichaActual;
+    const logo = $('fLogo');
+    logo.style.background = e.logo ? 'var(--tarjeta2)' : (e.color || '#C0932E');
+    logo.innerHTML = e.logo ? `<img src="${escapeHtml(e.logo)}" alt="" style="width:100%;height:100%;object-fit:contain">` : escapeHtml((e.nombre || '?').charAt(0).toUpperCase());
+    $('fNombre').textContent = e.nombre;
+    $('fSlug').textContent = e.slug + ' · alta ' + fecha(e.alta) + (e.activo ? '' : ' · baja ' + fecha(e.baja));
+    $('fEstado').className = 'chip ' + (e.activo ? 'chip-on' : 'chip-off');
+    $('fEstado').textContent = e.activo ? 'Activa' : 'De baja';
+    $('fCifras').innerHTML =
+      `<div class="cifra"><b>${e.equipo || 0}</b><span>En el equipo${e.sin_rol ? ` · ${e.sin_rol} sin rol` : ''}</span></div>` +
+      `<div class="cifra"><b>${e.leads_30d || 0}</b><span>Leads 30 días (${e.leads || 0} en total)</span></div>` +
+      `<div class="cifra"><b>${e.obras || 0}</b><span>Obras</span></div>`;
+    $('fDuenos').textContent = (e.duenos && e.duenos.length)
+      ? 'Dueño: ' + e.duenos.map(d => d.nombre + ' (' + d.email + ')').join(', ')
+      : 'Esta empresa no tiene dueño.';
+    $('fMensaje').textContent = mensajeBienvenida(e);
+    $('fEnlaces').innerHTML = enlacesDe(e).map(([t, u]) =>
+      `<div class="enlace"><div><strong>${escapeHtml(t)}</strong><code>${escapeHtml(u)}</code></div><button class="btn" type="button" data-copiar="${escapeHtml(u)}">Copiar</button></div>`).join('');
+
+    $('dNombre').value = e.nombre || ''; $('dTelefono').value = e.telefono || ''; $('dCorreo').value = e.correo || '';
+    $('dWeb').value = e.web || ''; $('dLogo').value = e.logo || ''; $('dTitular').value = e.titular || '';
+    $('dNif').value = e.nif || ''; $('dDomicilio').value = e.domicilio || '';
+    colorElegido = e.color || '';
+    pintarColores();
+    $('dMensaje').innerHTML = '';
+
+    $('fEstadoTexto').textContent = e.activo
+      ? 'Activa: su equipo entra en el panel y su simulador recibe clientes. Al darla de baja no se borra nada; su equipo deja de poder entrar hasta que la vuelvas a activar.'
+      : 'De baja desde el ' + fecha(e.baja) + ': su equipo no puede entrar. Sus datos siguen guardados.';
+    $('btnEstado').className = 'btn btn-ancho ' + (e.activo ? 'btn-rojo' : 'btn-verde');
+    $('btnEstado').textContent = e.activo ? 'Dar de baja' : 'Volver a activar';
+  }
+  function pintarColores(){
+    const lista = COLORES.slice();
+    if(colorElegido && !lista.some(([c]) => c.toLowerCase() === colorElegido.toLowerCase())) lista.push([colorElegido, 'El suyo']);
+    $('dColores').innerHTML = lista.map(([c, n]) =>
+      `<button type="button" class="color-btn${(colorElegido || '#C0932E').toLowerCase() === c.toLowerCase() ? ' activo' : ''}" data-color="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
+  }
+  $('dColores').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.color-btn'); if(!b) return;
+    colorElegido = b.dataset.color; pintarColores();
+  });
+
+  async function copiar(texto, aviso){
+    try{ await navigator.clipboard.writeText(texto); toast(aviso || 'Copiado'); }
+    catch(e){ prompt('Copia el texto:', texto); }
+  }
+  $('fEnlaces').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-copiar]'); if(b) copiar(b.dataset.copiar, 'Enlace copiado');
+  });
+  $('btnCopiarBienvenida').addEventListener('click', () => copiar(mensajeBienvenida(fichaActual), 'Mensaje copiado'));
+  $('btnEnviarBienvenida').addEventListener('click', async () => {
+    const texto = mensajeBienvenida(fichaActual);
+    if(navigator.share){
+      try{ await navigator.share({ text: texto }); return; } catch(e){ if(e && e.name === 'AbortError') return; }
+    }
+    const tel = String(fichaActual.telefono || '').replace(/\D/g, '');
+    const numero = tel.length === 9 ? '34' + tel : tel;
+    window.open('https://wa.me/' + (numero || '') + '?text=' + encodeURIComponent(texto), '_blank');
+  });
+
+  $('formDatos').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const e = fichaActual;
+    const correo = limpiarCorreo($('dCorreo').value); $('dCorreo').value = correo;
+    const nuevos = {
+      nombre: $('dNombre').value.trim(), telefono: $('dTelefono').value.trim(), correo,
+      web: $('dWeb').value.trim(), logo: $('dLogo').value.trim(), titular: $('dTitular').value.trim(),
+      nif: $('dNif').value.trim(), domicilio: $('dDomicilio').value.trim(), color: colorElegido
+    };
+    const cambios = {};
+    Object.keys(nuevos).forEach(k => { if((nuevos[k] || '') !== (e[k] || '')) cambios[k] = nuevos[k]; });
+    if(!Object.keys(cambios).length){ $('dMensaje').innerHTML = caja('ok', 'No hay cambios que guardar.'); return; }
+    $('btnGuardarDatos').disabled = true; $('dMensaje').innerHTML = '';
+    try{
+      const ficha = await rpc('plataforma_datos_empresa_suelos', { p_id: e.id, p_datos: cambios });
+      reemplazar(ficha); pintarFicha();
+      $('dMensaje').innerHTML = caja('ok', 'Guardado.');
+      toast('Cambios guardados');
+    } catch(err){
+      $('dMensaje').innerHTML = caja('error', textoError(err));
+    } finally { $('btnGuardarDatos').disabled = false; }
+  });
+
+  $('btnEstado').addEventListener('click', async () => {
+    const e = fichaActual;
+    const activar = !e.activo;
+    if(!activar && !confirm(`¿Dar de baja «${e.nombre}»? Su equipo dejará de poder entrar. No se borra nada.`)) return;
+    $('btnEstado').disabled = true;
+    try{
+      const ficha = await rpc('plataforma_estado_empresa_suelos', { p_id: e.id, p_activo: activar });
+      reemplazar(ficha); pintarFicha();
+      toast(activar ? 'Empresa activada' : 'Empresa dada de baja');
+    } catch(err){ toast(textoError(err)); }
+    finally { $('btnEstado').disabled = false; }
+  });
+
+  function reemplazar(ficha){
+    if(!ficha) return;
+    fichaActual = ficha;
+    const i = empresas.findIndex(x => x.id === ficha.id);
+    if(i >= 0) empresas[i] = ficha; else empresas.push(ficha);
+  }
+
+  // ---------- Inicio: enlace del correo de contraseña o sesión guardada ----------
+  (async function inicio(){
+    const q = new URLSearchParams(location.search);
+    const tokenHash = q.get('token_hash'), tipo = q.get('type');
+    if(tokenHash && (tipo === 'recovery' || tipo === 'signup')){
+      history.replaceState(null, '', location.pathname);
+      try{
+        const r = await auth('verify', { type: tipo, token_hash: tokenHash });
+        if(!r.ok) throw new Error('El enlace no es válido o ya caducó. Pide otro.');
+        guardarSesion(sesionDe(r.data));
+        if(tipo === 'recovery'){ tokenNuevaClave = r.data.access_token; mostrarAuth('formNuevaClave'); return; }
+        await arrancar(); return;
+      } catch(err){
+        mostrarAuth('formEntrar'); $('eError').innerHTML = caja('error', err.message || 'El enlace no es válido.'); return;
+      }
+    }
+    sesion = leerSesion();
+    await arrancar();
+  })();
+</script>
+</body>
+</html>
