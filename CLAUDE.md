@@ -63,7 +63,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 - Ver el mismo apartado en `Sueloslagiralda-web` (registro del producto SueloPro).
 
 ## Dónde lo dejamos (6 dic 2026)
-- v1.3 publicada (PR #5). v1.4 (tema Clásico con opciones; plataforma v1.2) en la rama `claude/tema-clasico`: falta aplicar la base `2026-12-06-tema-clasico.sql` con el «aplícalo» de Carlos y después fusionar. Siguiente en diseño: crear con Carlos el tema Minimalista. Pendiente: enlace a SueloPro en `autonomialab.es` (llevarlo desde la sesión de autonomialab).
+- v1.3 publicada (PR #5). v1.4 (tema Clásico con opciones; plataforma v1.2) publicada: base `2026-12-06-tema-clasico.sql` aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (columna y disparador puestos, ninguna empresa con tema todavía, Carlos guarda su tema y la web lo lee, la web sin acceso a la función de plataforma) y PR #8 fusionado. Siguiente en diseño: crear con Carlos el tema Minimalista. Pendiente: enlace a SueloPro en `autonomialab.es` (llevarlo desde la sesión de autonomialab).
 - Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
 - v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. GitHub Pages activado por Carlos.
 - Plataforma v1.0 (Fase 2): base aplicada el 6 dic con el «sí» de Carlos y comprobada; PR #4 fusionado. «Enforce HTTPS» marcado (6 dic).
