@@ -83,6 +83,7 @@
   .seccion{ margin-top:16px; }
   .seccion > h3{ font-size:15px; margin-bottom:10px; color:var(--suave); font-weight:500; text-transform:uppercase; letter-spacing:.06em; font-family:'IBM Plex Mono',monospace; font-size:12px; }
   .dos{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .dos > *{ min-width:0; }
   .colores{ display:flex; flex-wrap:wrap; gap:10px; }
   .muestra-tema{ border-radius:12px; overflow:hidden; border:1px solid var(--borde); }
   .muestra-tema-cab{ display:flex; align-items:center; gap:10px; padding:12px 14px; }
@@ -96,6 +97,13 @@
   .tema-datos i{ display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:4px; border:1px solid rgba(255,255,255,.2); }
   .color-btn{ width:40px; height:40px; border-radius:50%; border:2px solid transparent; outline:1px solid var(--borde); }
   .color-btn.activo{ border-color:#fff; }
+  .color-btn.otro{ position:relative; background:conic-gradient(#E0533D,#E8C547,#5DB55B,#4B8FD8,#9B5CC9,#E0533D); overflow:hidden; }
+  .color-btn.otro input{ position:absolute; inset:0; opacity:0; width:100%; height:100%; min-height:0; padding:0; border:none; cursor:pointer; }
+  .colores small{ display:block; width:100%; font-size:12px; color:var(--suave); margin-top:-4px; }
+  .casilla{ display:flex; gap:10px; align-items:flex-start; font-size:14px; color:var(--texto); line-height:1.4; }
+  .casilla input{ width:20px; min-height:20px; height:20px; flex:none; margin-top:1px; }
+  .muestra-tema.sombras-sin .muestra-tema-tarjeta{ box-shadow:none; }
+  .muestra-tema.sombras-marcadas .muestra-tema-tarjeta{ box-shadow:0 6px 18px rgba(0,0,0,.16), 0 1px 3px rgba(0,0,0,.1); }
   .enlace{ display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--borde); }
   .enlace:last-child{ border-bottom:none; }
   .enlace div{ flex:1; min-width:0; }
@@ -221,8 +229,25 @@
       </div>
 
       <div class="seccion">
-        <h3>Diseño a medida</h3>
-        <div class="tarjeta pila" id="fDiseno"></div>
+        <h3>Diseño · tema Clásico</h3>
+        <div class="tarjeta pila" id="fDiseno">
+          <div class="ayuda" style="margin:0">El diseño original con sus opciones. El dueño también puede cambiarlo desde Ajustes de su panel. La muestra cambia al momento; se guarda con «Guardar diseño».</div>
+          <div id="tMuestra"></div>
+          <div><label>Color principal</label><div class="colores" id="tAcento"></div></div>
+          <div><label>Barra de arriba y textos</label><div class="colores" id="tOscuro"></div></div>
+          <div><label>Fondo de las pantallas</label><div class="colores" id="tFondo"></div></div>
+          <div><label>Tarjetas</label><div class="colores" id="tTarjeta"></div></div>
+          <div><label for="tLetra">Tipo de letra</label><select id="tLetra"></select></div>
+          <div class="dos">
+            <div><label for="tEsquinas">Esquinas</label><select id="tEsquinas"><option value="rectas">Rectas (original)</option><option value="suaves">Suaves</option><option value="redondas">Redondas</option></select></div>
+            <div><label for="tSombras">Sombras</label><select id="tSombras"><option value="sin">Sin sombra</option><option value="suaves">Suaves (original)</option><option value="marcadas">Marcadas</option></select></div>
+          </div>
+          <div><label for="tPortada">Foto de portada (dirección https; vacío = sin portada)</label><input id="tPortada" type="url" maxlength="500" autocapitalize="off" placeholder="https://"></div>
+          <label class="casilla"><input type="checkbox" id="tApp"><span>App propia: icono y nombre de la empresa al instalar (solo si ya está hecha su carpeta <code>clientes/&lt;identificador&gt;/</code>)</span></label>
+          <div id="tMensaje"></div>
+          <button class="btn btn-azul btn-ancho" id="btnGuardarTema" type="button">Guardar diseño</button>
+          <button class="btn btn-ancho" id="btnTemaOriginal" type="button">Volver al diseño original</button>
+        </div>
       </div>
 
       <div class="seccion">
@@ -235,11 +260,6 @@
           </div>
           <div><label for="dWeb">Web (https://…)</label><input id="dWeb" type="url" maxlength="200" autocapitalize="off" placeholder="https://"></div>
           <div><label for="dLogo">Logo (dirección https de la imagen)</label><input id="dLogo" type="url" maxlength="500" autocapitalize="off" placeholder="https://"></div>
-          <div>
-            <label>Color de la marca</label>
-            <div class="colores" id="dColores"></div>
-            <div class="ayuda" id="dColoresAyuda">El mismo que el dueño puede cambiar en Ajustes de su panel.</div>
-          </div>
           <div class="seccion" style="margin-top:8px"><h3 style="margin-bottom:0">Datos legales (página legal y PDF)</h3></div>
           <div><label for="dTitular">Titular (persona o sociedad)</label><input id="dTitular" maxlength="120"></div>
           <div><label for="dNif">NIF / NIE / CIF</label><input id="dNif" maxlength="20" autocapitalize="characters" class="mono"></div>
@@ -258,7 +278,7 @@
       </div>
     </section>
 
-    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.1 · [autonomIA <b>Lab</b>]</a></footer>
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.2 · [autonomIA <b>Lab</b>]</a></footer>
   </main>
 </div>
 
@@ -291,7 +311,6 @@
   let sesion = null;
   let empresas = [];
   let fichaActual = null;
-  let colorElegido = '';
   let renovando = null;
 
   const $ = (id) => document.getElementById(id);
@@ -571,9 +590,7 @@
     $('dNombre').value = e.nombre || ''; $('dTelefono').value = e.telefono || ''; $('dCorreo').value = e.correo || '';
     $('dWeb').value = e.web || ''; $('dLogo').value = e.logo || ''; $('dTitular').value = e.titular || '';
     $('dNif').value = e.nif || ''; $('dDomicilio').value = e.domicilio || '';
-    colorElegido = e.color || '';
-    pintarColores();
-    pintarDiseno(e);
+    empezarTema(e);
     $('dMensaje').innerHTML = '';
 
     $('fEstadoTexto').textContent = e.activo
@@ -582,7 +599,8 @@
     $('btnEstado').className = 'btn btn-ancho ' + (e.activo ? 'btn-rojo' : 'btn-verde');
     $('btnEstado').textContent = e.activo ? 'Dar de baja' : 'Volver a activar';
   }
-  // Diseño a medida (tabla suelos.temas_suelos): muestra y «Quitar diseño». Se pone desde la sesión de Claude con el «sí» de Carlos.
+  // Diseño de la empresa: tema Clásico con opciones (ajustes_suelos.color_marca + ajustes_suelos.tema).
+  // Lo mismo que el dueño cambia en Ajustes de su panel; «app» (icono y nombre propios) solo desde aquí.
   const LETRAS_TEMA = {
     clasica: ["'Fraunces',serif", 'Clásica (Fraunces + Work Sans)', 'Fraunces:wght@600'],
     elegante: ["'Playfair Display',serif", 'Elegante (Playfair Display + Lato)', 'Playfair+Display:wght@600'],
@@ -593,65 +611,105 @@
     serena: ["'Cormorant Garamond',serif", 'Serena (Cormorant + Nunito Sans)', 'Cormorant+Garamond:wght@600'],
     tecnica: ["'Space Grotesk',sans-serif", 'Técnica (Space Grotesk + IBM Plex Sans)', null]
   };
-  const ESQUINAS_TEMA = { rectas: ['2px', 'Rectas'], suaves: ['8px', 'Suaves'], redondas: ['22px', 'Redondas'] };
-  const hexOk = v => /^#[0-9A-Fa-f]{6}$/.test(String(v || '')) ? v : null;
-  function pintarDiseno(e){
-    const t = (e.tema && typeof e.tema === 'object') ? e.tema : {};
-    $('dColoresAyuda').textContent = Object.keys(t).length
-      ? 'Esta empresa tiene diseño a medida: este color no se usa mientras lo tenga.'
-      : 'El mismo que el dueño puede cambiar en Ajustes de su panel.';
-    if(!Object.keys(t).length){
-      $('fDiseno').innerHTML = '<div class="ayuda" style="margin:0">Sin diseño a medida: usa el color sencillo de «Datos y aspecto». Para hacérselo, pásale a Claude su web, su logo y unas fotos de sus obras.</div>';
-      return;
-    }
-    const acento = hexOk(t.acento) || hexOk(e.color) || '#C0932E', oscuro = hexOk(t.oscuro) || '#2A2118';
-    const fondo = hexOk(t.fondo) || '#E7E0D2', tarjeta = hexOk(t.tarjeta) || '#FBF8F1';
-    const letra = LETRAS_TEMA[t.letra] || LETRAS_TEMA.clasica;
-    if(letra[2] && !document.getElementById('letra-' + t.letra)){
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'letra-' + t.letra;
+  const RADIOS = { rectas: '2px', suaves: '8px', redondas: '22px' };
+  const TONOS = { '#C0932E': '#2A2118', '#D07A52': '#3A1F17', '#8AA84F': '#1F2A1A', '#5B93C7': '#172434', '#3FAEA5': '#132B2C', '#A89D8E': '#232323' };
+  const OSCUROS = [[null, 'Automático'], ['#2A2118', 'Nogal'], ['#232323', 'Grafito'], ['#172434', 'Marino'], ['#1F2A1A', 'Bosque'], ['#132B2C', 'Petróleo'], ['#3A1F17', 'Vino']];
+  const FONDOS = [[null, 'Original'], ['#EFE9DD', 'Arena'], ['#F3F1EC', 'Blanco roto'], ['#E5E5E2', 'Perla'], ['#E2E7DD', 'Salvia'], ['#E1E7ED', 'Niebla']];
+  const TARJETAS = [[null, 'Original'], ['#FFFFFF', 'Blanco'], ['#FFFDF5', 'Marfil'], ['#F6F6F4', 'Gris claro']];
+  const hexOk = v => /^#[0-9A-Fa-f]{6}$/.test(String(v || '')) ? String(v).toUpperCase() : null;
+  const urlOk = v => /^https:\/\/[^\s"'()<>\\]+$/.test(String(v || '')) && String(v).length <= 500 ? String(v) : '';
+  const nombreColor = (lista, c) => (lista.find(([x]) => x === c) || [c, c ? 'El suyo' : ''])[1];
+  let temaEd = {}, colorEd = null;
+  $('tLetra').innerHTML = Object.keys(LETRAS_TEMA).map(k => `<option value="${k}">${escapeHtml(LETRAS_TEMA[k][1])}</option>`).join('');
+  function empezarTema(e){
+    temaEd = Object.assign({}, (e.tema && typeof e.tema === 'object') ? e.tema : {});
+    colorEd = hexOk(e.color);
+    $('tMensaje').innerHTML = '';
+    pintarTema();
+  }
+  function htmlColoresT(lista, actual, auto, clave){
+    const opciones = lista.slice();
+    if(actual && !opciones.some(([c]) => c === actual)) opciones.push([actual, 'El suyo']);
+    return opciones.map(([c, n]) => `<button type="button" class="color-btn${c === actual ? ' activo' : ''}" data-clave="${clave}" data-color="${c || ''}" title="${n}" aria-label="${n}" style="background:${c || auto}"></button>`).join('') +
+      `<span class="color-btn otro" title="Otro color"><input type="color" data-clave="${clave}" value="${actual || auto}" aria-label="Otro color"></span>` +
+      `<small>${escapeHtml(nombreColor(lista, actual) || lista[0][1])}${actual ? ' · ' + actual : ''}</small>`;
+  }
+  function pintarTema(){
+    const e = fichaActual;
+    const acento = colorEd || '#C0932E';
+    const autoOscuro = TONOS[acento] || '#2A2118';
+    $('tAcento').innerHTML = htmlColoresT(COLORES.map(([c, n]) => [c === '#C0932E' ? null : c, n]), colorEd, '#C0932E', 'acento');
+    $('tOscuro').innerHTML = htmlColoresT(OSCUROS, hexOk(temaEd.oscuro), autoOscuro, 'oscuro');
+    $('tFondo').innerHTML = htmlColoresT(FONDOS, hexOk(temaEd.fondo), '#E7E0D2', 'fondo');
+    $('tTarjeta').innerHTML = htmlColoresT(TARJETAS, hexOk(temaEd.tarjeta), '#FBF8F1', 'tarjeta');
+    $('tLetra').value = temaEd.letra || 'clasica';
+    $('tEsquinas').value = temaEd.esquinas || 'rectas';
+    $('tSombras').value = temaEd.sombras || 'suaves';
+    if(document.activeElement !== $('tPortada')) $('tPortada').value = temaEd.portada || '';
+    $('tApp').checked = temaEd.app === true;
+    // Muestra (el panel corrige además el contraste si un color no se lee)
+    const oscuro = hexOk(temaEd.oscuro) || autoOscuro, fondo = hexOk(temaEd.fondo) || '#E7E0D2', tarjeta = hexOk(temaEd.tarjeta) || '#FBF8F1';
+    const letra = LETRAS_TEMA[temaEd.letra] || LETRAS_TEMA.clasica;
+    if(letra[2] && !document.getElementById('letra-' + (temaEd.letra || 'clasica'))){
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'letra-' + (temaEd.letra || 'clasica');
       l.href = 'https://fonts.googleapis.com/css2?family=' + letra[2] + '&display=swap'; document.head.appendChild(l);
     }
-    const radio = (ESQUINAS_TEMA[t.esquinas] || ESQUINAS_TEMA.rectas)[0];
-    const portada = /^https:\/\/[^\s"'()<>\\]+$/.test(String(t.portada || '')) ? t.portada : '';
+    const portada = urlOk(temaEd.portada);
     const logo = /^https:\/\//.test(String(e.logo || '')) ? e.logo : '';
-    $('fDiseno').innerHTML =
-      `<div class="muestra-tema" style="background:${fondo}">
+    $('tMuestra').innerHTML =
+      `<div class="muestra-tema sombras-${escapeHtml(temaEd.sombras || 'suaves')}" style="background:${fondo}">
         <div class="muestra-tema-cab" style="background:${oscuro}">
           ${logo ? `<img src="${escapeHtml(logo)}" alt="">` : ''}
-          <b style="font-family:${letra[0]};color:${fondo}">${escapeHtml(e.nombre)}</b>
+          <b style="font-family:${letra[0]};color:#fff">${escapeHtml(e.nombre)}</b>
         </div>
         ${portada ? `<div class="muestra-tema-portada" style="background-image:url('${escapeHtml(portada)}')"></div>` : ''}
         <div class="muestra-tema-cuerpo">
           <div class="muestra-tema-tarjeta" style="background:${tarjeta};color:${oscuro}"><b style="font-family:${letra[0]}">Lo que toca hoy</b><br>2 leads nuevos · 1 obra</div>
-          <span class="muestra-tema-boton" style="background:${acento};color:${oscuro};border-radius:${radio}">Nuevo presupuesto</span>
+          <span class="muestra-tema-boton" style="background:${acento};color:${oscuro};border-radius:${RADIOS[temaEd.esquinas] || '2px'}">Nuevo presupuesto</span>
         </div>
-      </div>
-      <div class="tema-datos">
-        <span><i style="background:${acento}"></i>Acento ${acento}</span><span><i style="background:${oscuro}"></i>Oscuro ${oscuro}</span>
-        <span><i style="background:${fondo}"></i>Fondo ${fondo}</span><span>Letra: ${escapeHtml(letra[1])}</span>
-        <span>Esquinas: ${escapeHtml((ESQUINAS_TEMA[t.esquinas] || ESQUINAS_TEMA.rectas)[1])}</span>
-        <span>${t.app ? 'App con su icono y su nombre' : 'App con el icono de SueloPro'}</span>
-      </div>
-      <button class="btn btn-rojo btn-ancho" id="btnQuitarDiseno" type="button">Quitar diseño</button>`;
-    $('btnQuitarDiseno').addEventListener('click', async () => {
-      if(!confirm(`¿Quitar el diseño a medida de «${e.nombre}»? Volverá al color sencillo. Su carpeta (logo, fotos e iconos) no se borra.`)) return;
-      $('btnQuitarDiseno').disabled = true;
-      try{
-        const ficha = await rpc('plataforma_tema_empresa_suelos', { p_id: e.id, p_tema: {} });
-        reemplazar(ficha); pintarFicha();
-        toast('Diseño quitado');
-      } catch(err){ toast(textoError(err)); if($('btnQuitarDiseno')) $('btnQuitarDiseno').disabled = false; }
-    });
+      </div>`;
   }
-  function pintarColores(){
-    const lista = COLORES.slice();
-    if(colorElegido && !lista.some(([c]) => c.toLowerCase() === colorElegido.toLowerCase())) lista.push([colorElegido, 'El suyo']);
-    $('dColores').innerHTML = lista.map(([c, n]) =>
-      `<button type="button" class="color-btn${(colorElegido || '#C0932E').toLowerCase() === c.toLowerCase() ? ' activo' : ''}" data-color="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('');
+  function cambiarT(clave, valor){
+    if(clave === 'acento'){ colorEd = valor; }
+    else if(valor == null || valor === '' || valor === false){ delete temaEd[clave]; }
+    else temaEd[clave] = valor;
+    pintarTema();
   }
-  $('dColores').addEventListener('click', (ev) => {
-    const b = ev.target.closest('.color-btn'); if(!b) return;
-    colorElegido = b.dataset.color; pintarColores();
+  $('fDiseno').addEventListener('click', ev => {
+    const b = ev.target.closest('button.color-btn'); if(!b) return;
+    cambiarT(b.dataset.clave, b.dataset.color || null);
+  });
+  $('fDiseno').addEventListener('change', ev => {
+    const i = ev.target;
+    if(i.type === 'color') cambiarT(i.dataset.clave, hexOk(i.value));
+    else if(i.id === 'tLetra') cambiarT('letra', i.value === 'clasica' ? null : i.value);
+    else if(i.id === 'tEsquinas') cambiarT('esquinas', i.value === 'rectas' ? null : i.value);
+    else if(i.id === 'tSombras') cambiarT('sombras', i.value === 'suaves' ? null : i.value);
+    else if(i.id === 'tApp') cambiarT('app', i.checked);
+  });
+  $('tPortada').addEventListener('input', () => {
+    const v = $('tPortada').value.trim();
+    if(!v || urlOk(v)) cambiarT('portada', v || null);
+  });
+  $('btnTemaOriginal').addEventListener('click', () => {
+    colorEd = null; temaEd = temaEd.app ? { app: true } : {};
+    $('tPortada').value = '';
+    pintarTema();
+    $('tMensaje').innerHTML = caja('ok', 'Diseño original puesto en la muestra. Toca «Guardar diseño» para dejarlo.');
+  });
+  $('btnGuardarTema').addEventListener('click', async () => {
+    const e = fichaActual;
+    const portada = $('tPortada').value.trim();
+    if(portada && !urlOk(portada)){ $('tMensaje').innerHTML = caja('error', 'La foto de portada tiene que ser una dirección que empiece por https://'); return; }
+    $('btnGuardarTema').disabled = true; $('tMensaje').innerHTML = '';
+    try{
+      const ficha = await rpc('plataforma_tema_empresa_suelos', { p_id: e.id, p_color: colorEd, p_tema: Object.assign({ tema: 'clasico' }, temaEd) });
+      reemplazar(ficha); pintarFicha();
+      $('tMensaje').innerHTML = caja('ok', 'Diseño guardado. Su equipo lo verá al volver a abrir el panel.');
+      toast('Diseño guardado');
+    } catch(err){
+      $('tMensaje').innerHTML = caja('error', textoError(err));
+    } finally { $('btnGuardarTema').disabled = false; }
   });
 
   async function copiar(texto, aviso){
@@ -679,7 +737,7 @@
     const nuevos = {
       nombre: $('dNombre').value.trim(), telefono: $('dTelefono').value.trim(), correo,
       web: $('dWeb').value.trim(), logo: $('dLogo').value.trim(), titular: $('dTitular').value.trim(),
-      nif: $('dNif').value.trim(), domicilio: $('dDomicilio').value.trim(), color: colorElegido
+      nif: $('dNif').value.trim(), domicilio: $('dDomicilio').value.trim()
     };
     const cambios = {};
     Object.keys(nuevos).forEach(k => { if((nuevos[k] || '') !== (e[k] || '')) cambios[k] = nuevos[k]; });

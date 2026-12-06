@@ -71,8 +71,8 @@
       serena: ["'Cormorant Garamond',serif", "'Nunito Sans',sans-serif", 'Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700'],
       tecnica: ["'Space Grotesk',sans-serif", "'IBM Plex Sans',sans-serif", 'Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600;700']
     };
-    const conDiseno = Object.keys(t).length > 0;
-    const acentoBase = hex(t.acento) || hex(c);
+    const conDiseno = ['oscuro', 'fondo', 'tarjeta', 'letra', 'esquinas', 'portada'].some(k => t[k]); // tema Clásico con opciones
+    const acentoBase = hex(c);
     if(!acentoBase && !conDiseno) return;
     const base = acentoBase || '#C0932E';
     let oscuro = hex(t.oscuro) || (TONOS[base] || [mezclar('#101010', base, 0.16)])[0];
@@ -82,21 +82,21 @@
     for(let k = 1; k <= 10 && lum(tarjeta) < 0.8; k++) tarjeta = mezclar(tarjeta, '#FFFFFF', 0.15);
     oscuro = corregir(corregir(oscuro, fondo, 7, '#000000'), tarjeta, 7, '#000000');
     const acento = corregir(base, oscuro, 3, '#FFFFFF');
-    const suave = (!conDiseno && TONOS[base]) ? TONOS[base][1] : mezclar(oscuro, '#FFFFFF', 0.14);
+    const suave = (!t.oscuro && TONOS[base]) ? TONOS[base][1] : mezclar(oscuro, '#FFFFFF', 0.14);
     const raiz = document.documentElement.style;
     raiz.setProperty('--ocre', acento);
     raiz.setProperty('--walnut', oscuro);
     raiz.setProperty('--walnut-soft', suave);
-    if(base !== '#C0932E' || conDiseno){ // botones y títulos en cursiva: del color de la empresa (el ocre sin diseño conserva su roble)
+    if(base !== '#C0932E' || t.oscuro){ // botones y títulos en cursiva: del color de la empresa (el ocre sin diseño conserva su roble)
       raiz.setProperty('--oak', suave);
       raiz.setProperty('--oak-deep', suave);
     }
-    if(conDiseno){
+    if(t.fondo){
       raiz.setProperty('--stone', fondo);
       raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
-      raiz.setProperty('--card', tarjeta);
       raiz.setProperty('--line', 'rgba(' + rgb(oscuro).join(',') + ',0.14)');
     }
+    if(t.tarjeta) raiz.setProperty('--card', tarjeta);
     const letras = LETRAS[t.letra];
     if(letras){
       raiz.setProperty('--letra-titulo', letras[0]);

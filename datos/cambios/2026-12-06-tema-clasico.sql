@@ -1,21 +1,31 @@
--- SueloPro · diseño completo de cada empresa (6 dic 2026)
+-- SueloPro · tema Clásico con opciones de personalización (6 dic 2026)
 -- PASO OBLIGATORIO antes de publicar SueloPro v1.4.
--- Crea una tabla nueva (cerrada) y rehace funciones (sin borrar nada). Se puede pasar dos veces seguidas.
--- El diseño lo pone la plataforma (Carlos); la empresa no puede cambiarlo desde su panel
--- (por eso va en su propia tabla y no en ajustes_suelos, que el dueño puede editar).
+-- Añade una columna y rehace funciones (sin borrar nada). Se puede pasar dos veces seguidas.
+--
+-- Cada empresa tiene un tema (hoy solo «clasico»: el diseño original de Suelos La Giralda) y sus opciones.
+-- Lo cambian el dueño desde Ajustes (permiso editar_ajustes, como el resto de Ajustes) y la plataforma (Carlos).
+-- El acento sigue siendo ajustes_suelos.color_marca (v1.2). Lo demás va en ajustes_suelos.tema:
+--   tema      'clasico'
+--   oscuro    color #RRGGBB  (barra de arriba, textos y tarjetas oscuras)
+--   fondo     color #RRGGBB  (fondo de las pantallas)
+--   tarjeta   color #RRGGBB  (tarjetas)
+--   letra     clasica | elegante | moderna | geometrica | artesana | robusta | serena | tecnica
+--   esquinas  rectas | suaves | redondas
+--   sombras   sin | suaves | marcadas
+--   portada   foto https (Inicio, entrar, simulador)
+--   app       true = app propia con su icono y nombre (carpeta clientes/<slug>/): solo la pone la plataforma
+-- Lo que no está en la lista se descarta. Sin nada = el diseño original tal cual.
 
--- 1) Tabla del diseño: una fila por empresa.
-create table if not exists suelos.temas_suelos (
-  negocio_id integer primary key references comun.negocios(id),
-  tema jsonb not null default '{}'::jsonb check (jsonb_typeof(tema) = 'object' and pg_column_size(tema) < 4000),
-  updated_at timestamptz not null default now()
-);
-alter table suelos.temas_suelos enable row level security;
-revoke all on table suelos.temas_suelos from public, anon, authenticated;
+-- 1) Columna del tema.
+alter table suelos.ajustes_suelos add column if not exists tema jsonb not null default '{}'::jsonb;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'ajustes_suelos_tema_ok') then
+    alter table suelos.ajustes_suelos add constraint ajustes_suelos_tema_ok
+      check (jsonb_typeof(tema) = 'object' and pg_column_size(tema) < 4000);
+  end if;
+end $$;
 
--- 2) Limpia un diseño: solo las claves y los valores conocidos. Lo demás se descarta.
---    acento, oscuro, fondo, tarjeta: colores #RRGGBB · letra: pareja de letras de la lista
---    esquinas: rectas | suaves | redondas · portada: foto https · app: tiene icono y nombre propios.
+-- 2) Limpia un tema: solo las claves y los valores conocidos.
 create or replace function privado.tema_limpio_suelos(p jsonb)
 returns jsonb
 language plpgsql
@@ -25,7 +35,8 @@ as $function$
 declare r jsonb := '{}'::jsonb; k text;
 begin
   if p is null or jsonb_typeof(p) <> 'object' then return '{}'::jsonb; end if;
-  foreach k in array array['acento', 'oscuro', 'fondo', 'tarjeta'] loop
+  if p->>'tema' in ('clasico') then r := r || jsonb_build_object('tema', p->>'tema'); end if;
+  foreach k in array array['oscuro', 'fondo', 'tarjeta'] loop
     if coalesce(p->>k, '') ~ '^#[0-9A-Fa-f]{6}$' then r := r || jsonb_build_object(k, upper(p->>k)); end if;
   end loop;
   if p->>'letra' in ('clasica', 'elegante', 'moderna', 'geometrica', 'artesana', 'robusta', 'serena', 'tecnica') then
@@ -33,6 +44,9 @@ begin
   end if;
   if p->>'esquinas' in ('rectas', 'suaves', 'redondas') then
     r := r || jsonb_build_object('esquinas', p->>'esquinas');
+  end if;
+  if p->>'sombras' in ('sin', 'suaves', 'marcadas') then
+    r := r || jsonb_build_object('sombras', p->>'sombras');
   end if;
   if coalesce(p->>'portada', '') ~ '^https://[^[:space:]"''()<>\\]+$' and length(p->>'portada') <= 500 then
     r := r || jsonb_build_object('portada', p->>'portada');
@@ -44,7 +58,26 @@ begin
 end $function$;
 revoke all on function privado.tema_limpio_suelos(jsonb) from public, anon, authenticated;
 
--- 3) El diseño de una empresa (ayudante): {} si no tiene.
+-- 3) Al guardar Ajustes: el tema se limpia y «app» solo la cambia la plataforma (el dueño conserva la que tenga).
+create or replace function privado.ajustes_tema_suelos()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+begin
+  new.tema := privado.tema_limpio_suelos(new.tema);
+  if not coalesce(privado.es_plataforma(), false) then
+    new.tema := (new.tema - 'app')
+      || case when tg_op = 'UPDATE' and old.tema ? 'app' then jsonb_build_object('app', old.tema -> 'app') else '{}'::jsonb end;
+  end if;
+  return new;
+end $function$;
+revoke all on function privado.ajustes_tema_suelos() from public, anon, authenticated;
+create or replace trigger ajustes_tema before insert or update on suelos.ajustes_suelos
+  for each row execute function privado.ajustes_tema_suelos();
+
+-- 4) El tema de una empresa (ayudante): {} si no tiene.
 create or replace function privado.tema_suelos(p_negocio integer)
 returns jsonb
 language sql
@@ -52,11 +85,10 @@ stable
 security definer
 set search_path to ''
 as $function$
-  select coalesce((select t.tema from suelos.temas_suelos t where t.negocio_id = p_negocio), '{}'::jsonb);
+  select coalesce((select a.tema from suelos.ajustes_suelos a where a.negocio_id = p_negocio limit 1), '{}'::jsonb);
 $function$;
 revoke all on function privado.tema_suelos(integer) from public, anon, authenticated;
-
--- 4) yo_suelos: igual que antes y, dentro de «empresa», su «tema».
+-- 5) yo_suelos: igual que antes y, dentro de «empresa», su «tema».
 create or replace function public.yo_suelos()
 returns jsonb
 language plpgsql
@@ -88,7 +120,7 @@ begin
   return null;
 end $function$;
 
--- 5) Simulador, aviso legal, pantalla de entrar con enlace de invitación y página de la simulación: con su diseño.
+-- 6) Simulador, aviso legal, pantalla de entrar con enlace de invitación y página de la simulación: con su tema.
 create or replace function public.empresa_publica_suelos(p_slug text)
 returns jsonb
 language sql
@@ -137,7 +169,7 @@ as $function$
    limit 1;
 $function$;
 
--- 6) Ficha de la plataforma: igual que antes y con «tema».
+-- 7) Ficha de la plataforma: igual que antes y con «tema».
 create or replace function privado.ficha_empresa_suelos(p_id int)
 returns jsonb
 language sql
@@ -168,27 +200,27 @@ as $function$
 $function$;
 revoke all on function privado.ficha_empresa_suelos(int) from public, anon, authenticated;
 
--- 7) Poner o quitar el diseño de una empresa (solo la plataforma). {} o null = quitarlo.
-create or replace function public.plataforma_tema_empresa_suelos(p_id int, p_tema jsonb)
+-- 8) La plataforma cambia el color y el tema de una empresa. p_color null = ocre; p_tema {} = diseño original.
+create or replace function public.plataforma_tema_empresa_suelos(p_id int, p_color text, p_tema jsonb)
 returns jsonb
 language plpgsql
 security definer
 set search_path to ''
 as $function$
-declare v jsonb := privado.tema_limpio_suelos(p_tema);
+declare v_color text := upper(nullif(btrim(coalesce(p_color, '')), ''));
 begin
   perform privado.exigir_plataforma_suelos();
   if not exists (select 1 from comun.negocios where id = p_id and tipo = 'suelos') then
     raise exception 'NO_EXISTE';
   end if;
   if p_tema is not null and jsonb_typeof(p_tema) <> 'object' then raise exception 'FALTAN_DATOS'; end if;
-  if v = '{}'::jsonb then
-    update suelos.temas_suelos set tema = '{}'::jsonb, updated_at = now() where negocio_id = p_id;
-  else
-    insert into suelos.temas_suelos (negocio_id, tema) values (p_id, v)
-    on conflict (negocio_id) do update set tema = excluded.tema, updated_at = now();
-  end if;
+  if v_color is not null and v_color !~ '^#[0-9A-F]{6}$' then raise exception 'FALTAN_DATOS'; end if;
+  insert into suelos.ajustes_suelos (negocio_id) select p_id
+   where not exists (select 1 from suelos.ajustes_suelos where negocio_id = p_id);
+  update suelos.ajustes_suelos
+     set color_marca = v_color, tema = coalesce(p_tema, '{}'::jsonb)
+   where negocio_id = p_id;
   return privado.ficha_empresa_suelos(p_id);
 end $function$;
-revoke all on function public.plataforma_tema_empresa_suelos(int, jsonb) from public, anon;
-grant execute on function public.plataforma_tema_empresa_suelos(int, jsonb) to authenticated;
+revoke all on function public.plataforma_tema_empresa_suelos(int, text, jsonb) from public, anon;
+grant execute on function public.plataforma_tema_empresa_suelos(int, text, jsonb) to authenticated;

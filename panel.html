@@ -62,9 +62,24 @@
   .marca-logo{ width:38px; height:38px; border-radius:8px; object-fit:contain; background:#F4EFE4; flex:none; }
   .marca-logo.oculto{ display:none; }
   .color-marca-opciones{ display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
-  .diseno-empresa-aviso{ display:flex; gap:12px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; font-family:var(--letra-texto); font-size:0.84rem; color:var(--walnut-soft); line-height:1.4; }
-  .diseno-empresa-muestra{ display:flex; flex:none; border-radius:10px; overflow:hidden; box-shadow:0 0 0 1px var(--line); }
-  .diseno-empresa-muestra i{ display:block; width:16px; height:40px; }
+  .tema-opciones{ display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; }
+  .tema-color{ position:relative; }
+  .tema-color input[type=color]{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; border:none; padding:0; }
+  .tema-letras{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin-top:6px; }
+  .tema-letra{ text-align:left; border:1px solid var(--line); background:var(--card); border-radius:10px; padding:9px 11px; cursor:pointer; color:var(--walnut); min-width:0; }
+  .tema-letra b{ display:block; font-size:1.15rem; font-weight:700; line-height:1.2; }
+  .tema-letra span{ display:block; font-size:0.76rem; color:var(--walnut-soft); margin-top:2px; }
+  .tema-letra.activo{ border:2px solid var(--walnut); padding:8px 10px; }
+  .tema-segmento{ display:flex; gap:6px; margin-top:6px; }
+  .tema-segmento button{ flex:1; border:1px solid var(--line); background:var(--card); padding:10px 6px; cursor:pointer; font-family:var(--letra-texto); font-size:0.84rem; color:var(--walnut-soft); }
+  .tema-segmento button.activo{ background:var(--walnut); color:#fff; border-color:var(--walnut); font-weight:600; }
+  .tema-portada{ display:flex; gap:10px; align-items:center; margin-top:6px; flex-wrap:wrap; }
+  .tema-portada-foto{ width:110px; height:66px; border-radius:8px; background:var(--stone-light) center/cover no-repeat; border:1px solid var(--line); flex:none; }
+  .tema-portada button, .tema-original{ border:1px solid var(--line); background:var(--card); border-radius:var(--radio-boton); padding:9px 12px; cursor:pointer; font-family:var(--letra-texto); font-size:0.84rem; font-weight:600; color:var(--walnut); }
+  .tema-original{ margin:4px 0 8px; width:100%; }
+  /* Sombras de las tarjetas (tema → sombras): «suaves» es el original */
+  body.sombras-sin :is(.ini-tarjeta,.lead-card,.proy-card,.obra-hero,.cliente-seccion,.cobro-card,.inicio-card,.inicio-accion,.equipo-rol-card,.agenda-item){ box-shadow:none; }
+  body.sombras-marcadas :is(.ini-tarjeta,.lead-card,.proy-card,.obra-hero,.cliente-seccion,.cobro-card,.inicio-card,.inicio-accion,.equipo-rol-card,.agenda-item){ box-shadow:0 6px 18px rgba(0,0,0,0.13), 0 1px 3px rgba(0,0,0,0.08); }
   .color-marca-btn{ display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none; padding:0; cursor:pointer; font-family:var(--letra-texto); font-size:0.72rem; color:var(--walnut-soft); width:58px; }
   .color-marca-btn .muestra{ width:40px; height:40px; border-radius:50%; border:3px solid transparent; box-shadow:0 0 0 1px var(--line); }
   .color-marca-btn.activo .muestra{ border-color:var(--walnut); }
@@ -2130,16 +2145,22 @@
         <label>Enlace para pedir reseñas en Google <span class="opt">(Google Business → «Pedir reseñas»)</span></label>
         <input type="url" id="aEnlaceResenas" placeholder="https://g.page/r/.../review">
       </div>
-      <div class="presu-group oculto" id="aDisenoEmpresa">
-        <label>Diseño de tu empresa</label>
-        <div class="diseno-empresa-aviso">
-          <span class="diseno-empresa-muestra"><i style="background:var(--walnut)"></i><i style="background:var(--ocre)"></i><i style="background:var(--stone)"></i></span>
-          <span>Tu panel, tus presupuestos y tu simulador llevan un diseño hecho a medida con tu marca. Si quieres cambiarlo, escríbenos.</span>
+      <div class="oculto" id="aTemaBloque">
+        <div class="presu-divider">Diseño — tema Clásico</div>
+        <p class="presu-hint">El diseño original de SueloPro. Cambia lo que quieras: se ve al momento en todo el panel y se guarda con «Guardar ajustes». También sale en tus presupuestos en PDF y en tu simulador.</p>
+        <div class="presu-group"><label>Color principal <span class="opt">(botones y detalles)</span></label><div class="tema-opciones" id="temaAcento"></div></div>
+        <div class="presu-group"><label>Barra de arriba y textos</label><div class="tema-opciones" id="temaOscuro"></div></div>
+        <div class="presu-group"><label>Fondo de las pantallas</label><div class="tema-opciones" id="temaFondo"></div></div>
+        <div class="presu-group"><label>Tarjetas</label><div class="tema-opciones" id="temaTarjeta"></div></div>
+        <div class="presu-group"><label>Tipo de letra</label><div class="tema-letras" id="temaLetra"></div></div>
+        <div class="presu-group"><label>Esquinas de los botones</label><div class="tema-segmento" id="temaEsquinas"></div></div>
+        <div class="presu-group"><label>Sombras de las tarjetas</label><div class="tema-segmento" id="temaSombras"></div></div>
+        <div class="presu-group">
+          <label>Foto de portada <span class="opt">(Inicio, pantalla de entrar y simulador)</span></label>
+          <div class="tema-portada" id="temaPortada"></div>
+          <input type="file" id="temaPortadaArchivo" accept="image/*" hidden>
         </div>
-      </div>
-      <div class="presu-group oculto" id="aColorMarcaGrupo">
-        <label>Color de tu marca <span class="opt">(panel, PDF y simulador)</span></label>
-        <div class="color-marca-opciones" id="aColorMarca"></div>
+        <button type="button" class="tema-original" id="temaVolverOriginal">↺ Volver al diseño original</button>
       </div>
 
       <div class="presu-divider">Agenda — para proponer fechas</div>
@@ -4433,7 +4454,7 @@
     if(nombre === 'urgente' && typeof cargarLoQueTocaHoy === 'function') cargarLoQueTocaHoy();
     if(nombre === 'agenda' && typeof cargarAgenda === 'function') cargarAgenda();
     if(nombre === 'proyectos-todos' && typeof cargarProyectosTodos === 'function') cargarProyectosTodos();
-    if(nombre !== 'ajustes' && colorMarcaElegido){ colorMarcaElegido = null; aplicarColorMarca(colorMarcaGuardado()); } // color probado sin guardar
+    if(nombre !== 'ajustes') deshacerTemaSinGuardar(); // diseño probado sin guardar
     if(nombre === 'ajustes' && typeof poblarFormularioAjustes === 'function') poblarFormularioAjustes();
     if(nombre === 'equipo' && typeof cargarVistaEquipo === 'function') cargarVistaEquipo();
     if(nombre === 'clientes' && typeof cargarClientes === 'function') cargarClientes();
@@ -11578,19 +11599,20 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
   const RADIOS_TEMA = { rectas: '2px', suaves: '8px', redondas: '22px' };
   const CLAVE_MARCA = 'sueloproMarca'; // la marca de la última empresa que entró en este móvil (para pintar antes de entrar)
   function urlSegura(u){ return /^https:\/\/[^\s"'()<>\\]+$/.test(String(u || '')) && String(u).length <= 500 ? String(u) : ''; }
+  // El tema guardado de la empresa (Ajustes → «Diseño»; ajustes_suelos.tema). {} = diseño original.
   function temaEmpresa(){
-    const t = empresaActual().tema;
+    const t = (ajustesConfig && ajustesConfig.tema && typeof ajustesConfig.tema === 'object') ? ajustesConfig.tema : empresaActual().tema;
     return (t && typeof t === 'object' && !Array.isArray(t)) ? t : {};
   }
-  function tieneDiseno(t){ return !!(t && Object.keys(t).length); }
-  // Pinta el diseño: acento, tono oscuro, fondo, tarjetas, letras, esquinas y barra del móvil.
-  // Sin diseño, el color sencillo de Ajustes (acento + su tono oscuro de la lista) y lo demás como siempre.
+  const FONDO_ORIGINAL = '#E7E0D2', TARJETA_ORIGINAL = '#FBF8F1';
+  // Pinta el tema Clásico con sus opciones: acento (color de la marca), tono oscuro, fondo, tarjetas,
+  // letras, esquinas, sombras, portada y barra del móvil. Lo que no se elige queda como el original.
   function aplicarTema(t, colorSencillo){
     t = t || {};
-    const acentoBase = colorMarcaValido(t.acento) || colorMarcaValido(colorSencillo) || COLOR_MARCA_DEFECTO;
+    const acentoBase = colorMarcaValido(colorSencillo) || COLOR_MARCA_DEFECTO;
     let oscuro = colorMarcaValido(t.oscuro) || (TONOS_OSCUROS[acentoBase] || [tonoOscuroDe(acentoBase, 0.16)])[0];
-    let fondo = colorMarcaValido(t.fondo) || '#E7E0D2';
-    let tarjeta = colorMarcaValido(t.tarjeta) || '#FBF8F1';
+    let fondo = colorMarcaValido(t.fondo) || FONDO_ORIGINAL;
+    let tarjeta = colorMarcaValido(t.tarjeta) || TARJETA_ORIGINAL;
     // Comprobaciones para que todo se lea: fondo y tarjetas claros, tono oscuro bien oscuro sobre ellos,
     // y el acento visible sobre la barra oscura.
     for(let k = 1; k <= 10 && luminancia(fondo) < 0.6; k++) fondo = mezclar(fondo, '#FFFFFF', 0.15);
@@ -11598,36 +11620,38 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     oscuro = corregirContraste(oscuro, fondo, 7, '#000000');
     oscuro = corregirContraste(oscuro, tarjeta, 7, '#000000');
     const acento = corregirContraste(acentoBase, oscuro, 3, '#FFFFFF');
-    const suave = (!tieneDiseno(t) && TONOS_OSCUROS[acentoBase]) ? TONOS_OSCUROS[acentoBase][1] : mezclar(oscuro, '#FFFFFF', 0.14);
+    const suave = (!t.oscuro && TONOS_OSCUROS[acentoBase]) ? TONOS_OSCUROS[acentoBase][1] : mezclar(oscuro, '#FFFFFF', 0.14);
     colorMarcaActual = acento;
     colorOscuroActual = oscuro;
     const raiz = document.documentElement.style;
     raiz.setProperty('--ocre', acento);
     raiz.setProperty('--walnut', oscuro);
     raiz.setProperty('--walnut-soft', suave);
-    if(tieneDiseno(t)){
+    if(t.fondo){
       raiz.setProperty('--stone', fondo);
       raiz.setProperty('--stone-light', mezclar(fondo, '#FFFFFF', 0.5));
-      raiz.setProperty('--card', tarjeta);
       raiz.setProperty('--line', mezclar(fondo, oscuro, 0.12));
-    } else {
-      ['--stone', '--stone-light', '--card', '--line'].forEach(v => raiz.removeProperty(v));
-    }
+    } else ['--stone', '--stone-light', '--line'].forEach(v => raiz.removeProperty(v));
+    if(t.tarjeta) raiz.setProperty('--card', tarjeta); else raiz.removeProperty('--card');
     const letras = LETRAS_TEMA[t.letra] || LETRAS_TEMA.clasica;
     raiz.setProperty('--letra-titulo', letras[0]);
     raiz.setProperty('--letra-texto', letras[1]);
-    if(letras[2] && !document.getElementById('letrasTema-' + t.letra)){
-      const l = document.createElement('link');
-      l.rel = 'stylesheet'; l.id = 'letrasTema-' + t.letra;
-      l.href = 'https://fonts.googleapis.com/css2?family=' + letras[2] + '&display=swap';
-      document.head.appendChild(l);
-    }
+    if(letras[2]) cargarLetras(t.letra, letras[2]);
     raiz.setProperty('--radio-boton', RADIOS_TEMA[t.esquinas] || '2px');
+    document.body.classList.toggle('sombras-sin', t.sombras === 'sin');
+    document.body.classList.toggle('sombras-marcadas', t.sombras === 'marcadas');
     const portada = urlSegura(t.portada);
     if(portada) raiz.setProperty('--portada', 'url("' + portada + '")'); else raiz.removeProperty('--portada');
     document.body.classList.toggle('con-portada', !!portada);
     const meta = document.querySelector('meta[name="theme-color"]');
     if(meta) meta.setAttribute('content', oscuro); // barra del móvil
+  }
+  function cargarLetras(id, familias){
+    if(document.getElementById('letrasTema-' + id)) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.id = 'letrasTema-' + id;
+    l.href = 'https://fonts.googleapis.com/css2?family=' + familias + '&display=swap';
+    document.head.appendChild(l);
   }
   function aplicarColorMarca(c){ aplicarTema(temaEmpresa(), c); }
   function colorMarcaRGB(){ return hexARGB(colorMarcaActual); }
@@ -11695,34 +11719,127 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       return (m && typeof m === 'object' && m.slug) ? m : null;
     } catch(err){ return null; }
   }
-  let colorMarcaElegido = null;
+  // ---------- Editor del tema (Ajustes → «Diseño — tema Clásico») ----------
+  // Lo que se toca se ve al momento; se guarda con «Guardar ajustes». Al salir de Ajustes sin guardar, vuelve lo guardado.
+  const OSCUROS_TEMA = [[null, 'Automático'], ['#2A2118', 'Nogal'], ['#232323', 'Grafito'], ['#172434', 'Marino'], ['#1F2A1A', 'Bosque'], ['#132B2C', 'Petróleo'], ['#3A1F17', 'Vino']];
+  const FONDOS_TEMA = [[null, 'Original'], ['#EFE9DD', 'Arena'], ['#F3F1EC', 'Blanco roto'], ['#E5E5E2', 'Perla'], ['#E2E7DD', 'Salvia'], ['#E1E7ED', 'Niebla']];
+  const TARJETAS_TEMA = [[null, 'Original'], ['#FFFFFF', 'Blanco'], ['#FFFDF5', 'Marfil'], ['#F6F6F4', 'Gris claro']];
+  const NOMBRES_LETRA = { clasica: 'Clásica', elegante: 'Elegante', moderna: 'Moderna', geometrica: 'Geométrica', artesana: 'Artesana', robusta: 'Robusta', serena: 'Serena', tecnica: 'Técnica' };
+  let colorMarcaElegido = null; // acento probado sin guardar
+  let temaEditado = null;       // tema probado sin guardar
   function colorMarcaGuardado(){
     if(ajustesConfig && 'color_marca' in ajustesConfig) return ajustesConfig.color_marca;
     return empresaActual().color;
   }
-  function pintarColoresMarca(){
-    const grupo = document.getElementById('aColorMarcaGrupo');
-    const caja = document.getElementById('aColorMarca');
-    if(!grupo || !caja) return;
-    // Solo si la base ya tiene la columna (datos/cambios/2026-12-06-marca-empresa.sql)
-    const hay = !!(ajustesConfig && 'color_marca' in ajustesConfig);
-    // Con diseño a medida no se elige color: se enseña el diseño.
-    const conDiseno = tieneDiseno(temaEmpresa());
-    const aviso = document.getElementById('aDisenoEmpresa');
-    if(aviso) aviso.classList.toggle('oculto', !conDiseno);
-    grupo.classList.toggle('oculto', !hay || conDiseno);
-    if(!hay || conDiseno) return;
-    const actual = colorMarcaElegido || colorMarcaValido(ajustesConfig.color_marca) || COLOR_MARCA_DEFECTO;
-    const lista = COLORES_MARCA.some(([c]) => c === actual) ? COLORES_MARCA : COLORES_MARCA.concat([[actual, 'El tuyo']]);
-    caja.innerHTML = lista.map(([c, n]) =>
-      '<button type="button" class="color-marca-btn' + (c === actual ? ' activo' : '') + '" data-color="' + c + '" aria-pressed="' + (c === actual) + '">' +
-      '<span class="muestra" style="background:linear-gradient(135deg,' + (TONOS_OSCUROS[c] ? TONOS_OSCUROS[c][0] : tonoOscuroDe(c, 0.16)) + ' 50%,' + c + ' 50%)"></span>' + escapeHtml(n) + '</button>').join('');
-    caja.querySelectorAll('.color-marca-btn').forEach(b => b.addEventListener('click', () => {
-      colorMarcaElegido = b.dataset.color;
-      aplicarColorMarca(colorMarcaElegido); // se ve al momento; se guarda con «Guardar ajustes»
-      pintarColoresMarca();
-    }));
+  function hayCambiosDeTema(){ return !!(colorMarcaElegido || temaEditado); }
+  function deshacerTemaSinGuardar(){
+    if(!hayCambiosDeTema()) return;
+    colorMarcaElegido = null; temaEditado = null;
+    aplicarColorMarca(colorMarcaGuardado());
   }
+  function temaEnEdicion(){ return temaEditado || Object.assign({}, temaEmpresa()); }
+  function acentoEnEdicion(){ return colorMarcaElegido || colorMarcaValido(colorMarcaGuardado()) || COLOR_MARCA_DEFECTO; }
+  function cambiarTema(clave, valor){
+    const t = temaEnEdicion();
+    if(valor == null || valor === '') delete t[clave]; else t[clave] = valor;
+    t.tema = 'clasico';
+    temaEditado = t;
+    aplicarTema(temaEditado, acentoEnEdicion());
+    pintarColoresMarca();
+  }
+  // Botones de colores: los de la lista, el elegido a mano (si no está en la lista) y «Otro» con el selector del móvil.
+  function htmlColoresTema(lista, actual, auto){
+    const opciones = lista.slice();
+    if(actual && !opciones.some(([c]) => c === actual)) opciones.push([actual, 'El tuyo']);
+    return opciones.map(([c, n]) => {
+      const muestra = c || auto;
+      return '<button type="button" class="color-marca-btn' + (c === actual ? ' activo' : '') + '" data-color="' + (c || '') + '" aria-pressed="' + (c === actual) + '">' +
+        '<span class="muestra" style="background:' + muestra + '"></span>' + escapeHtml(n) + '</button>';
+    }).join('') +
+      '<span class="color-marca-btn tema-color"><span class="muestra" style="background:conic-gradient(#E0533D,#E8C547,#5DB55B,#4B8FD8,#9B5CC9,#E0533D)"></span>Otro' +
+      '<input type="color" value="' + (actual || auto) + '" aria-label="Elegir otro color"></span>';
+  }
+  function enlazarColoresTema(caja, alElegir){
+    caja.querySelectorAll('button.color-marca-btn').forEach(b => b.addEventListener('click', () => alElegir(b.dataset.color || null)));
+    const sel = caja.querySelector('input[type=color]');
+    sel.addEventListener('change', () => alElegir(colorMarcaValido(sel.value)));
+  }
+  function pintarColoresMarca(){
+    const bloque = document.getElementById('aTemaBloque');
+    if(!bloque) return;
+    // Solo si la base ya tiene la columna del tema (datos/cambios/2026-12-06-tema-clasico.sql)
+    const hay = !!(ajustesConfig && 'tema' in ajustesConfig && 'color_marca' in ajustesConfig);
+    bloque.classList.toggle('oculto', !hay);
+    if(!hay) return;
+    const t = temaEnEdicion();
+    const acento = acentoEnEdicion();
+    const cajaAcento = document.getElementById('temaAcento');
+    cajaAcento.innerHTML = htmlColoresTema(COLORES_MARCA, acento, acento)
+      .replace(/<span class="muestra" style="background:(#[0-9A-F]{6})"><\/span>/g,
+        (m, c) => '<span class="muestra" style="background:linear-gradient(135deg,' + (TONOS_OSCUROS[c] ? TONOS_OSCUROS[c][0] : tonoOscuroDe(c, 0.16)) + ' 50%,' + c + ' 50%)"></span>');
+    enlazarColoresTema(cajaAcento, c => { colorMarcaElegido = c || COLOR_MARCA_DEFECTO; aplicarTema(temaEnEdicion(), colorMarcaElegido); pintarColoresMarca(); });
+    const autoOscuro = (TONOS_OSCUROS[acento] || [tonoOscuroDe(acento, 0.16)])[0];
+    const cajas = [['temaOscuro', OSCUROS_TEMA, 'oscuro', autoOscuro], ['temaFondo', FONDOS_TEMA, 'fondo', FONDO_ORIGINAL], ['temaTarjeta', TARJETAS_TEMA, 'tarjeta', TARJETA_ORIGINAL]];
+    cajas.forEach(([id, lista, clave, auto]) => {
+      const caja = document.getElementById(id);
+      caja.innerHTML = htmlColoresTema(lista, colorMarcaValido(t[clave]), auto);
+      enlazarColoresTema(caja, c => cambiarTema(clave, c));
+    });
+    // Letras: cada botón escrito con su letra
+    Object.keys(LETRAS_TEMA).forEach(k => { if(LETRAS_TEMA[k][2]) cargarLetras(k, LETRAS_TEMA[k][2]); });
+    const letraActual = t.letra || 'clasica';
+    const cajaLetra = document.getElementById('temaLetra');
+    cajaLetra.innerHTML = Object.keys(LETRAS_TEMA).map(k =>
+      '<button type="button" class="tema-letra' + (k === letraActual ? ' activo' : '') + '" data-letra="' + k + '" aria-pressed="' + (k === letraActual) + '">' +
+      '<b style="font-family:' + escapeHtml(LETRAS_TEMA[k][0]) + '">' + NOMBRES_LETRA[k] + '</b>' +
+      '<span style="font-family:' + escapeHtml(LETRAS_TEMA[k][1]) + '">Presupuesto 1.250 €</span></button>').join('');
+    cajaLetra.querySelectorAll('.tema-letra').forEach(b => b.addEventListener('click', () => cambiarTema('letra', b.dataset.letra === 'clasica' ? null : b.dataset.letra)));
+    const segmento = (id, clave, opciones, porDefecto) => {
+      const caja = document.getElementById(id);
+      const actual = t[clave] || porDefecto;
+      caja.innerHTML = opciones.map(([v, n]) => '<button type="button" data-v="' + v + '" class="' + (v === actual ? 'activo' : '') + '" aria-pressed="' + (v === actual) + '">' + n + '</button>').join('');
+      caja.querySelectorAll('button').forEach(b => b.addEventListener('click', () => cambiarTema(clave, b.dataset.v === porDefecto ? null : b.dataset.v)));
+    };
+    segmento('temaEsquinas', 'esquinas', [['rectas', 'Rectas'], ['suaves', 'Suaves'], ['redondas', 'Redondas']], 'rectas');
+    segmento('temaSombras', 'sombras', [['sin', 'Sin sombra'], ['suaves', 'Suaves'], ['marcadas', 'Marcadas']], 'suaves');
+    const portada = urlSegura(t.portada);
+    document.getElementById('temaPortada').innerHTML = portada
+      ? '<span class="tema-portada-foto" style="background-image:url(&quot;' + escapeHtml(portada) + '&quot;)"></span>' +
+        '<button type="button" id="temaPortadaCambiar">📷 Cambiar</button><button type="button" id="temaPortadaQuitar">Quitar</button>'
+      : '<button type="button" id="temaPortadaCambiar">📷 Elegir foto</button>';
+    document.getElementById('temaPortadaCambiar').addEventListener('click', () => document.getElementById('temaPortadaArchivo').click());
+    const quitar = document.getElementById('temaPortadaQuitar');
+    if(quitar) quitar.addEventListener('click', () => cambiarTema('portada', null));
+    const puede = tienePermiso('editar_ajustes');
+    document.querySelectorAll('#aTemaBloque button, #aTemaBloque input').forEach(el => { el.disabled = !puede; });
+  }
+  document.getElementById('temaPortadaArchivo').addEventListener('change', async ev => {
+    const archivo = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if(!archivo) return;
+    toast('Subiendo la foto de portada…');
+    try{
+      const foto = await reducirFoto(archivo, { max: 1600, calidad: 0.85 });
+      // Se guarda en el almacén de fotos de la empresa (sin ficha de obra); solo su dirección va al tema.
+      const url = await subirArchivo('foto_obra', foto, 'image/jpeg');
+      cambiarTema('portada', url);
+      toast('Foto puesta. Toca «Guardar ajustes» para dejarla.');
+    } catch(err){
+      toast('No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo.');
+    }
+  });
+  document.getElementById('temaVolverOriginal').addEventListener('click', () => {
+    const antes = { color: acentoEnEdicion(), tema: temaEnEdicion() };
+    colorMarcaElegido = COLOR_MARCA_DEFECTO;
+    temaEditado = antes.tema.app ? { tema: 'clasico', app: true } : { tema: 'clasico' };
+    aplicarTema(temaEditado, colorMarcaElegido);
+    pintarColoresMarca();
+    ofrecerDeshacer('Diseño original puesto (falta «Guardar ajustes»)', () => {
+      colorMarcaElegido = antes.color; temaEditado = antes.tema;
+      aplicarTema(temaEditado, colorMarcaElegido);
+      pintarColoresMarca();
+    });
+  });
 
   // Enlace de invitación de la empresa (Equipo → «Invitar»)
   document.getElementById('btnInvitarEquipo').addEventListener('click', () => invitarAlEquipo());
@@ -11884,7 +12001,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
 
   function poblarFormularioAjustes(){
     if(!ajustesConfig) return;
-    colorMarcaElegido = null;
+    colorMarcaElegido = null; temaEditado = null;
     pintarColoresMarca();
     document.getElementById('aNombre').value = ajustesConfig.negocio_nombre || '';
     document.getElementById('aResponsable').value = ajustesConfig.responsable || '';
@@ -11999,6 +12116,8 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       const c = colorMarcaElegido || colorMarcaValido(ajustesConfig.color_marca);
       payload.color_marca = (c && c !== COLOR_MARCA_DEFECTO) ? c : null;
     }
+    // Tema: solo si la base ya tiene la columna (datos/cambios/2026-12-06-tema-clasico.sql)
+    if(ajustesConfig && 'tema' in ajustesConfig && temaEditado) payload.tema = temaEditado;
     try{
       const res = await dbFetch('/rest/v1/ajustes?id=eq.1', {
         method: 'PATCH',
@@ -12011,11 +12130,15 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       if(!res.ok) throw new Error();
       const filas = await res.json();
       ajustesConfig = filas[0] || { id: 1, ...payload };
-      if('color_marca' in payload){
-        colorMarcaElegido = null;
-        if(perfilActual && perfilActual.empresa) perfilActual.empresa.color = payload.color_marca;
-        aplicarColorMarca(payload.color_marca);
+      if('color_marca' in payload || 'tema' in payload){
+        colorMarcaElegido = null; temaEditado = null;
+        if(perfilActual && perfilActual.empresa){
+          perfilActual.empresa.color = ajustesConfig.color_marca;
+          if('tema' in ajustesConfig) perfilActual.empresa.tema = ajustesConfig.tema;
+        }
+        aplicarColorMarca(ajustesConfig.color_marca);
         pintarColoresMarca();
+        guardarMarcaEnMovil();
       }
       aplicarAjustesAPresupuestador();
       actualizarEtiquetasDificultad();
