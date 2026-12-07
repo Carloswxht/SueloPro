@@ -437,7 +437,7 @@
   .alm-recuento-fila{ display:flex; gap:8px; }
   .alm-recuento-fila input{ flex:1; min-width:0; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-size:0.95rem; color:var(--walnut); }
   .alm-recuento-fila .avisos-push-activar{ flex:none; }
-  .alm-foto-fila{ display:flex; align-items:center; gap:8px; }
+  .alm-foto-fila{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .alm-foto-fila .btn-dictar{ padding:9px 12px; border-radius:8px; font-family:var(--letra-texto); font-size:0.84rem; cursor:pointer; }
   .alm-foto-mini{ width:46px; height:46px; border-radius:9px; background:var(--stone-light); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:1.3rem; overflow:hidden; flex:none; }
   .alm-foto-mini img{ width:100%; height:100%; object-fit:cover; }
@@ -1888,7 +1888,7 @@
         <button type="button" class="ini-tarjeta" data-tarjeta="clientes"><span class="ini-globo" hidden></span><span class="ini-icono">👥</span><span><span class="ini-nombre">Clientes</span><span class="ini-sub"></span></span></button>
         <button type="button" class="ini-tarjeta" data-tarjeta="finanzas"><span class="ini-globo" hidden></span><span class="ini-icono">💶</span><span><span class="ini-nombre">Finanzas</span><span class="ini-sub"></span></span></button>
         <button type="button" class="ini-tarjeta" data-tarjeta="fotos"><span class="ini-globo" hidden></span><span class="ini-icono">📷</span><span><span class="ini-nombre">Fotos de obra</span><span class="ini-sub"></span></span></button>
-        <button type="button" class="ini-tarjeta" data-tarjeta="almacen" hidden><span class="ini-globo" hidden></span><span class="ini-icono">🏬</span><span><span class="ini-nombre">Almacén</span><span class="ini-sub"></span></span></button>
+        <button type="button" class="ini-tarjeta" data-tarjeta="almacen" hidden><span class="ini-globo" hidden></span><span class="ini-icono">🏬</span><span><span class="ini-nombre">Inventario</span><span class="ini-sub"></span></span></button>
       </div>
     </div>
 
@@ -1896,7 +1896,7 @@
       <button type="button" class="ini-atajo" data-tarjeta="agenda">📅<span>Agenda</span></button>
       <button type="button" class="ini-atajo" data-tarjeta="fotos">📷<span>Fotos</span></button>
       <button type="button" class="ini-atajo" data-tarjeta="hoy">✅<span>Pendientes</span></button>
-      <button type="button" class="ini-atajo" data-tarjeta="almacen" hidden>🏬<span>Almacén</span></button>
+      <button type="button" class="ini-atajo" data-tarjeta="almacen" hidden>🏬<span>Inventario</span></button>
     </div>
 
     <div class="agenda-hoy" id="inicioHoy" hidden></div>
@@ -2708,7 +2708,7 @@
 <section class="view" id="view-almacen">
   <div class="presu-wrap">
     <div class="presu-header">
-      <h2>🏬 Almacén</h2>
+      <h2>🏬 Inventario</h2>
       <p>Lo que tienes guardado. Las compras suman y lo que sale a las obras resta.</p>
     </div>
     <button type="button" class="presu-btn-generar alm-btn-compra" id="btnAlmCompra" hidden>🧾 Nueva compra</button>
@@ -3090,8 +3090,9 @@
     </div>
     <div class="presu-group">
       <label>Foto del ticket o la factura <span class="opt">(opcional)</span></label>
-      <div class="alm-foto-fila"><span class="alm-foto-mini" id="almTicketMini">🧾</span><button type="button" class="btn-dictar" id="btnAlmTicket">📷 Foto del ticket</button><button type="button" class="btn-dictar oculto" id="btnAlmTicketQuitar">Quitar</button></div>
+      <div class="alm-foto-fila"><span class="alm-foto-mini" id="almTicketMini">🧾</span><button type="button" class="btn-dictar" id="btnAlmTicketCamara">📷 Cámara</button><button type="button" class="btn-dictar" id="btnAlmTicket">🖼️ Galería</button><button type="button" class="btn-dictar oculto" id="btnAlmTicketQuitar">Quitar</button></div>
       <input type="file" id="almTicketInput" accept="image/*" hidden>
+      <input type="file" id="almTicketCamara" accept="image/*" capture="environment" hidden>
     </div>
     <div class="presu-group"><label for="almCompraObra">¿Para dónde es?</label><select id="almCompraObra"></select></div>
     <div class="presu-divider">Qué compraste</div>
@@ -3153,7 +3154,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.25 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.26 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -14411,8 +14412,10 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     catch(err){ toast('No se pudo leer la foto.'); return; }
     pintarLineasCompra();
   });
+  // v1.26: «📷 Cámara» abre la cámara del móvil; «🖼️ Galería» elige una foto que ya tienes.
   document.getElementById('btnAlmTicket').addEventListener('click', ()=> document.getElementById('almTicketInput').click());
-  document.getElementById('almTicketInput').addEventListener('change', async ev => {
+  document.getElementById('btnAlmTicketCamara').addEventListener('click', ()=> document.getElementById('almTicketCamara').click());
+  const alElegirTicket = async ev => {
     const archivo = ev.target.files && ev.target.files[0];
     ev.target.value = '';
     if(!archivo) return;
@@ -14420,7 +14423,9 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     catch(err){ toast('No se pudo leer la foto.'); return; }
     pintarFotoMini(document.getElementById('almTicketMini'), almTicketBlob, null, '🧾');
     document.getElementById('btnAlmTicketQuitar').classList.remove('oculto');
-  });
+  };
+  document.getElementById('almTicketInput').addEventListener('change', alElegirTicket);
+  document.getElementById('almTicketCamara').addEventListener('change', alElegirTicket);
   document.getElementById('btnAlmTicketQuitar').addEventListener('click', ()=>{
     almTicketBlob = null;
     pintarFotoMini(document.getElementById('almTicketMini'), null, null, '🧾');
