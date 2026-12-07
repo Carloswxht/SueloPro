@@ -78,7 +78,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Dónde lo dejamos (7 dic 2026, tarde)
 - **Fases 3 y 4 hechas.** La Giralda trabaja ya en `suelos.autonomialab.es` (app reinstalada, avisos funcionando). `Sueloslagiralda-web` se archiva (Carlos). `es_dueno_giralda` y `marca_correo_giralda` ya estaban retiradas.
-- Publicado: SueloPro v1.8 (casita y ＋ Nuevo, PR #15) y v1.9 («Siguiente paso» en los leads, PR #16). v1.10 (tarjetas de lead recogidas, PR #17). v1.11 (el historial se desplaza sin mover la tarjeta, PR #18). **SueloPro v1.12 (Almacén)** en el PR de la rama `ccr-8c032c49-ckflen`: primero Carlos dice «aplícalo» a `datos/cambios/2026-12-07-almacen.sql` y después «fusiónalo» (si se fusiona antes, el almacén simplemente no sale).
+- Publicado: SueloPro v1.8 (casita y ＋ Nuevo, PR #15) y v1.9 («Siguiente paso» en los leads, PR #16). v1.10 (tarjetas de lead recogidas, PR #17). v1.11 (el historial se desplaza sin mover la tarjeta, PR #18). **SueloPro v1.12 (Almacén) publicada el 7 dic:** base `2026-12-07-almacen.sql` aplicada con el «aplícalo» de Carlos y comprobada (tablas cerradas, disparador `gasto_compra_anulada` puesto, funciones solo para cuentas con sesión, ningún almacén encendido todavía; compra y anulación probadas como dueño en una transacción deshecha) y PR #19 fusionado. Para usarlo: Ajustes → «🏬 Almacén» → Encender.
 - Empresas: La Giralda = negocio 17 (`suelos-la-giralda`, dueño usuario 34); «Suelos El Roble [Prueba]» = 21 (`suelos-el-roble-prueba`, dueño usuario 41, obra de prueba 18, leads 22 y 23); cuenta de plataforma = usuario 4. Ninguna tiene logo subido.
 - Siguiente: Fase 5 (plan Pro, copias, contrato y precio). Tema Minimalista cuando Carlos quiera.
 
