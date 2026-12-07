@@ -3146,7 +3146,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.20 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.21 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -9915,7 +9915,7 @@
     }
     // 7) Material del almacén sin precio
     if(o.finanzas && o.costeAlmacen && articulosSinPrecio(o.costeAlmacen).length){
-      items.push(fila('🏬 Salió material del almacén sin precio: no cuenta en la ganancia.', '<button type="button" class="ahora-btn" data-ir="dinero">Poner precio</button>'));
+      items.push(fila('🏬 Salió material del almacén sin precio: no cuenta en la ganancia.', '<button type="button" class="ahora-btn" data-poner-precio-ahora>Poner precio</button>'));
     }
     return items;
   }
@@ -10327,6 +10327,15 @@
     };
     contenedor.querySelectorAll('.ficha-tab').forEach(b => b.addEventListener('click', ()=> irPestana(b.dataset.tab)));
     contenedor.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', ()=> irPestana(b.dataset.ir)));
+    // v1.21: «Poner precio» de «Ahora toca»: va a Dinero y abre ya el cajón del precio del primer material sin precio.
+    contenedor.querySelectorAll('[data-poner-precio-ahora]').forEach(b => b.addEventListener('click', ()=>{
+      irPestana('dinero');
+      const btnPrecio = contenedor.querySelector('.ficha-panel[data-panel="dinero"] .dinero-poner-precio');
+      if(!btnPrecio){ toast('No se encontró el material sin precio.'); return; }
+      const fila = btnPrecio.closest('.dinero-sin-precio');
+      btnPrecio.click();
+      if(fila && fila.scrollIntoView) fila.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }));
     const cardObra = contenedor.querySelector('.obra-hero');
     limitarFilasObra(cardObra);
     const verMasObra = contenedor.querySelector('.obra-ver-mas');
