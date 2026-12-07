@@ -1311,6 +1311,16 @@
   }
   .lead-sig-btn.secundario{ background:var(--card); color:var(--walnut); border:1px solid var(--line); }
   .lead-sig-btn:active{ opacity:0.8; }
+  .lead-desplegar{
+    display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:8px; padding:9px 12px;
+    background:none; border:1px dashed var(--line); border-radius:10px; cursor:pointer;
+    font-family:var(--letra-texto); font-size:0.84rem; font-weight:600; color:var(--walnut-soft);
+  }
+  .lead-desplegar-flecha{ transition:transform .2s; display:inline-block; }
+  .lead-desplegar.abierto .lead-desplegar-flecha{ transform:rotate(180deg); }
+  .lead-desplegar:active{ background:var(--stone); }
+  .lead-mas[hidden]{ display:none; }
+  .lead-mas{ margin-top:4px; }
 
   /* ---------- BARRA DE ABAJO (v1.8: 🏠 Inicio en el centro y ＋ Nuevo a la derecha) ---------- */
   nav.bottom-nav{
@@ -2897,7 +2907,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.9 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.10 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -4823,6 +4833,16 @@
   // Carlos, 7 dic: en la tarjeta se ve en qué paso va el lead y qué toca ahora, con su botón.
   // Se calcula cada vez con lo que ya hay (fechas de envío, estado y citas): no se guarda nada aparte.
   let citasLeads = [];
+  const leadsAbiertos = new Set(); // tarjetas desplegadas (se mantienen al repintar la lista)
+  function abrirLeadCard(card, abrir){
+    const mas = card.querySelector('.lead-mas');
+    const btn = card.querySelector('.lead-desplegar');
+    if(!mas || !btn) return;
+    mas.hidden = !abrir;
+    btn.classList.toggle('abierto', abrir);
+    btn.setAttribute('aria-expanded', String(abrir));
+    if(abrir) leadsAbiertos.add(String(card.dataset.id)); else leadsAbiertos.delete(String(card.dataset.id));
+  }
   function siguientePasoLead(l){
     const f = l.formulario;
     const ganado = l.estado === 'Ganado', perdido = l.estado === 'Perdido';
@@ -4904,6 +4924,7 @@
       return true;
     };
     if(accion === 'hacer_sim'){
+      abrirLeadCard(card, true);
       const gem = card.querySelector('.lead-simulacion-compartir');
       if(gem){ gem.click(); return; }
       const subir = card.querySelector('.lead-simulacion-subir-btn');
@@ -5287,8 +5308,11 @@
 
           ${htmlSiguientePasoLead(l)}
 
+          <!-- v1.10: la tarjeta se ve pequeña (nombre, estado y siguiente paso); lo demás se despliega con «Historial» -->
+          <button type="button" class="lead-desplegar${leadsAbiertos.has(String(l.id)) ? ' abierto' : ''}" aria-expanded="${leadsAbiertos.has(String(l.id))}">🕐 Historial <span class="lead-desplegar-flecha">▾</span></button>
+          <div class="lead-mas"${leadsAbiertos.has(String(l.id)) ? '' : ' hidden'}>
           ${l.cliente_id ? `
-            <button type="button" class="lead-historial-btn" data-cliente-id="${l.cliente_id}" data-nombre="${escapeHtml(l.nombre)}">🕐 Historial</button>
+            <button type="button" class="lead-historial-btn" data-cliente-id="${l.cliente_id}" data-nombre="${escapeHtml(l.nombre)}">📋 Historial completo del cliente</button>
           ` : ''}
 
           ${tambienHizoHtml}
@@ -5320,11 +5344,14 @@
 
           ${puedeAgendar() ? `<button type="button" class="lead-crear-presupuesto lead-agendar" data-id="${l.id}">📅 Agendar visita</button>` : ''}
           <button type="button" class="lead-crear-presupuesto" data-id="${l.id}">Crear presupuesto desde este lead</button>
+          </div>
         </div>
       `;
     }).join('');
 
     listEl.querySelectorAll('.lead-card').forEach(card=>{
+      const desplegar = card.querySelector('.lead-desplegar');
+      if(desplegar) desplegar.addEventListener('click', ()=> abrirLeadCard(card, !desplegar.classList.contains('abierto')));
       card.querySelectorAll('.lead-sig-btn').forEach(b => b.addEventListener('click', ()=>{
         const lead = leads.find(x => String(x.id) === String(card.dataset.id));
         if(lead) accionSiguienteLead(lead, b.dataset.sig, card);
@@ -12941,6 +12968,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     const buscar = () => {
       const card = document.querySelector('.lead-card[data-id="' + id + '"]');
       if(card){
+        abrirLeadCard(card, true);
         card.scrollIntoView({ behavior: 'smooth', block: 'center' });
         card.style.outline = '2px solid var(--ocre)';
         setTimeout(() => { card.style.outline = ''; }, 2500);
