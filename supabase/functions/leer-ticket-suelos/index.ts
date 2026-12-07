@@ -26,8 +26,8 @@
 // Desplegar con verify_jwt = false: la sesión se comprueba aquí mismo.
 // =====================================================================
 
-import Anthropic from 'npm:@anthropic-ai/sdk';
-import { encodeBase64 } from 'jsr:@std/encoding/base64';
+import Anthropic from 'npm:@anthropic-ai/sdk@1.18.0';
+import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
