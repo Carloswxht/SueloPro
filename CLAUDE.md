@@ -67,6 +67,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Pendiente
 - **Almacén, siguientes entregas** (Carlos, 7 dic): 2) coste real y ganancia de cada obra (gastos de la obra + material que salió del almacén a su precio, sin contar dos veces las compras directas: movimientos con `compra` y `proyecto_id`); 3) previsión según las obras que vienen; y **foto del ticket leída por IA**: rellena artículos, unidades y precio solo (confirmar con un toque); el ticket y la foto de cada producto quedan ligados a cada artículo (ya se guardan así a mano en la v1.12). Necesita una llave de IA guardada en Supabase (pasos guiados para Carlos) y cuesta ~1 céntimo por ticket (tenerlo en cuenta en la cuota).
+- Enviar PDF directo al chat del cliente (Carlos, 7 dic: aparcado «por el momento»): una web no puede adjuntar el archivo a un chat concreto de WhatsApp; se propuso botón principal con `wa.me/<teléfono>` y mensaje con enlace al PDF, más «o mandar el archivo PDF» (lo de ahora). Hoy sigue con «Compartir» (v1.14).
 - Pendientes personales de cada usuario (Carlos, 7 dic: idea aparcada «por el momento»): lista privada de cada persona en «Lo que toca hoy», desde ＋ Nuevo, con fecha opcional.
 - Diseño: crear con Carlos, paso a paso, el tema Minimalista (no hacerlo Claude solo).
 - Enlace a SueloPro en `autonomialab.es` (desde la sesión de autonomialab).
