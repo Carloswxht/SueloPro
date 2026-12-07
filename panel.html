@@ -1187,6 +1187,8 @@
   }
 
   .fin-resumen{ display:flex; gap:10px; padding:0 18px 16px; }
+  #finPorCobrar.fin-por-cobrar{ margin:-6px 18px 16px; padding:0; font-size:0.84rem; }
+  .fin-por-cobrar b{ color:var(--walnut); }
   /* Cobros pendientes (v2.50) */
   .cobros-wrap{ padding:0 18px 18px; }
   .cobros-titulo{ font-family:var(--letra-texto); font-size:0.8rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--walnut-soft); margin:4px 0 8px; }
@@ -2271,7 +2273,7 @@
   </div>
   <div class="fin-resumen">
     <div class="fin-resumen-item">
-      <span class="fin-resumen-label">Ingresos</span>
+      <span class="fin-resumen-label">Cobrado</span>
       <span class="fin-resumen-valor positiva" id="finTotalIngresos">0,00 €</span>
     </div>
     <div class="fin-resumen-item">
@@ -2279,10 +2281,11 @@
       <span class="fin-resumen-valor negativa" id="finTotalGastos">0,00 €</span>
     </div>
     <div class="fin-resumen-item">
-      <span class="fin-resumen-label">Utilidad</span>
+      <span class="fin-resumen-label">Vas en</span>
       <span class="fin-resumen-valor" id="finUtilidadNeta">0,00 €</span>
     </div>
   </div>
+  <p class="presu-hint fin-por-cobrar" id="finPorCobrar" hidden></p>
   <div id="movimientosList" style="padding:0 18px;">
     <div class="loading">Cargando movimientos…</div>
   </div>
@@ -3146,7 +3149,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.21 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.22 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -11306,26 +11309,45 @@
     }
   }
 
-  /* ---------- MOVIMIENTOS (ingresos + gastos por fecha) ---------- */
+  /* ---------- MOVIMIENTOS (cobros + gastos por fecha) ---------- */
+  // v1.22 (Carlos): el resumen cuenta el dinero real: lo cobrado (abonos), los gastos apuntados y «Vas en»
+  // (cobrado − gastos). Lo que valen las obras aceptadas y aún no se ha cobrado sale aparte: «Por cobrar».
+  // El material del almacén no se suma aquí: su compra ya es un gasto (se contaría dos veces); sí cuenta en cada obra.
+  async function datosDineroEmpresa(){
+    const [proyectosTodos, gastosTodos, abonosTodos] = await Promise.all([
+      fetchProyectos(),
+      dbFetch('/rest/v1/gastos?select=*', {
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
+      }).then(r => r.ok ? r.json() : []),
+      db.listar('abonos', {}, 'fecha.desc').catch(() => [])
+    ]);
+    const obraDe = a => proyectosTodos.find(p => (a.proyecto_id != null && String(p.id) === String(a.proyecto_id)) || (a.proyecto_id == null && a.proyecto && p.nombre === a.proyecto)) || null;
+    const cobradoObra = {};
+    abonosTodos.forEach(a => { const o = obraDe(a); if(o) cobradoObra[o.id] = (cobradoObra[o.id] || 0) + (parseFloat(a.monto) || 0); });
+    const activas = proyectosTodos.filter(p => ESTADOS_QUE_CUENTAN_INGRESO.includes(p.estado));
+    const vendido = activas.reduce((acc, p) => acc + (parseFloat(p.ingreso) || 0), 0);
+    const porCobrar = activas.reduce((acc, p) => acc + Math.max(0, (parseFloat(p.ingreso) || 0) - (cobradoObra[p.id] || 0)), 0);
+    const totalCobrado = abonosTodos.reduce((acc, a) => acc + (parseFloat(a.monto) || 0), 0);
+    const totalGastos = gastosTodos.reduce((acc, g) => acc + (parseFloat(g.importe) || 0), 0);
+    return { proyectosTodos, gastosTodos, abonosTodos, obraDe, activas, vendido, porCobrar,
+      totalCobrado: Math.round(totalCobrado * 100) / 100, totalGastos: Math.round(totalGastos * 100) / 100,
+      vasEn: Math.round((totalCobrado - totalGastos) * 100) / 100 };
+  }
   async function cargarMovimientos(){
     const el = document.getElementById('movimientosList');
     el.innerHTML = '<div class="loading">Cargando movimientos…</div>';
     try{
-      const [proyectosTodos, gastosTodos] = await Promise.all([
-        fetchProyectos(),
-        dbFetch('/rest/v1/gastos?select=*', {
-          headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-        }).then(r => r.ok ? r.json() : [])
-      ]);
-
+      const d = await datosDineroEmpresa();
       const movimientos = [];
-      proyectosTodos.filter(p => ESTADOS_QUE_CUENTAN_INGRESO.includes(p.estado)).forEach(p=>{
+      d.abonosTodos.forEach(a=>{
+        const o = d.obraDe(a);
         movimientos.push({
-          tipo: 'ingreso', fecha: p.created_at ? p.created_at.slice(0,10) : '',
-          concepto: `Proyecto aprobado: ${p.nombre}`, importe: parseFloat(p.ingreso) || 0
+          tipo: 'ingreso', fecha: a.fecha || (a.created_at ? a.created_at.slice(0,10) : ''),
+          concepto: 'Cobro' + (o ? ' · ' + o.nombre : (a.proyecto ? ' · ' + a.proyecto : '')) + (a.forma_pago ? ' · ' + a.forma_pago : '') + (a.nota ? ' — ' + a.nota : ''),
+          importe: parseFloat(a.monto) || 0
         });
       });
-      gastosTodos.forEach(g=>{
+      d.gastosTodos.forEach(g=>{
         movimientos.push({
           tipo: 'gasto', fecha: g.fecha || (g.created_at ? g.created_at.slice(0,10) : ''),
           concepto: `${g.concepto || '(sin concepto)'}${g.proyecto ? ' — ' + g.proyecto : ''}`, importe: parseFloat(g.importe) || 0
@@ -11333,23 +11355,25 @@
       });
       movimientos.sort((a,b) => (b.fecha || '').localeCompare(a.fecha || ''));
 
-      const totalIngresos = movimientos.filter(m=>m.tipo==='ingreso').reduce((acc,m)=>acc+m.importe,0);
-      const totalGastos = movimientos.filter(m=>m.tipo==='gasto').reduce((acc,m)=>acc+m.importe,0);
-      document.getElementById('finTotalIngresos').textContent = euros(totalIngresos);
-      document.getElementById('finTotalGastos').textContent = euros(totalGastos);
+      document.getElementById('finTotalIngresos').textContent = euros(d.totalCobrado);
+      document.getElementById('finTotalGastos').textContent = menosEuros(d.totalGastos);
       const utilEl = document.getElementById('finUtilidadNeta');
-      const utilidadNeta = totalIngresos - totalGastos;
-      utilEl.textContent = euros(utilidadNeta);
-      utilEl.className = 'fin-resumen-valor ' + (utilidadNeta >= 0 ? 'positiva' : 'negativa');
+      utilEl.textContent = euros(d.vasEn);
+      utilEl.className = 'fin-resumen-valor ' + (d.vasEn < 0 ? 'negativa' : d.vasEn > 0 ? 'positiva' : '');
+      const porCobrarEl = document.getElementById('finPorCobrar');
+      if(porCobrarEl){
+        porCobrarEl.hidden = !(d.porCobrar > 0);
+        porCobrarEl.innerHTML = 'Por cobrar de las obras aceptadas: <b>' + euros(d.porCobrar) + '</b> (valen ' + euros(d.vendido) + ' en total).';
+      }
 
       if(movimientos.length === 0){
-        el.innerHTML = '<div class="empty"><h3>Sin movimientos todavía</h3><p>Aquí verás tus ingresos (proyectos aprobados) y gastos, ordenados por fecha.</p></div>';
+        el.innerHTML = '<div class="empty"><h3>Sin movimientos todavía</h3><p>Aquí verás lo que te pagan (los cobros de cada obra) y los gastos, ordenados por fecha.</p></div>';
         return;
       }
       el.innerHTML = movimientos.map(m => `
         <div class="mov-linea">
           <div class="mov-izq">
-            <span class="mov-concepto"><span class="mov-tag ${m.tipo}">${m.tipo === 'ingreso' ? 'Ingreso' : 'Gasto'}</span>${escapeHtml(m.concepto)}</span>
+            <span class="mov-concepto"><span class="mov-tag ${m.tipo}">${m.tipo === 'ingreso' ? 'Cobro' : 'Gasto'}</span>${escapeHtml(m.concepto.replace(/^Cobro · /, ''))}</span>
             <span class="mov-meta">${m.fecha ? new Date(m.fecha + 'T00:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'short', year:'numeric'}) : 'Sin fecha'}</span>
           </div>
           <span class="mov-valor ${m.tipo === 'ingreso' ? 'positiva' : 'negativa'}">${m.tipo === 'ingreso' ? '+' : '-'}${euros(m.importe)}</span>
@@ -11367,16 +11391,11 @@
     const btnCopiar = document.getElementById('btnCopiarInforme');
     btn.textContent = 'Generando…';
     try{
-      const [proyectosTodos, gastosTodos] = await Promise.all([
-        fetchProyectos(),
-        dbFetch('/rest/v1/gastos?select=*', {
-          headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
-        }).then(r => r.ok ? r.json() : [])
-      ]);
-      const activos = proyectosTodos.filter(p => ESTADOS_QUE_CUENTAN_INGRESO.includes(p.estado));
-      const totalIngresos = activos.reduce((acc,p)=> acc + (parseFloat(p.ingreso)||0), 0);
-      const totalGastos = gastosTodos.reduce((acc,g)=> acc + (parseFloat(g.importe)||0), 0);
-      const utilidadNeta = totalIngresos - totalGastos;
+      const dd = await datosDineroEmpresa();
+      const proyectosTodos = dd.proyectosTodos;
+      const activos = dd.activas;
+      const totalGastos = dd.totalGastos;
+      const utilidadNeta = dd.vasEn;
       const nFinalizados = proyectosTodos.filter(p=>p.estado==='finalizado').length;
       const nEnProceso = proyectosTodos.filter(p=>p.estado==='en_proceso').length;
       const nEspera = proyectosTodos.filter(p=>p.estado==='presupuesto').length;
@@ -11387,13 +11406,14 @@
 
 Tienes ${activos.length} proyecto${activos.length===1?'':'s'} en marcha o terminado (${nEnProceso} en obra, ${nFinalizados} terminada${nFinalizados===1?'':'s'}), y ${nEspera} presupuesto${nEspera===1?'':'s'} más esperando respuesta.
 
-Ingresos totales: ${euros(totalIngresos)}
-Gastos totales: ${euros(totalGastos)}
-Utilidad neta: ${euros(utilidadNeta)}
+Cobrado: ${euros(dd.totalCobrado)}
+Gastos: ${euros(totalGastos)}
+Vas en: ${euros(utilidadNeta)} (lo cobrado menos los gastos)
+Por cobrar de las obras aceptadas: ${euros(dd.porCobrar)} (valen ${euros(dd.vendido)} en total)
 
 En promedio, cada proyecto te ha costado ${euros(gastoPromedio)} en gastos.
 
-${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gastos registrados.' : 'Ojo: los gastos registrados están por encima de lo que has facturado. Revisa tus proyectos con pérdida.'}`;
+${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' : 'Ojo: has gastado más de lo que has cobrado hasta ahora. Revisa lo que falta por cobrar y las obras con pérdida.'}`;
 
       box.textContent = texto;
       box.style.display = 'block';
