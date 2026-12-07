@@ -277,6 +277,15 @@
         </form>
       </div>
 
+      <div class="seccion" id="fOpcionesIA" hidden>
+        <h3>✨ Leer tickets con IA</h3>
+        <div class="tarjeta pila">
+          <div class="ayuda" id="fIATexto" style="margin:0"></div>
+          <div class="ayuda mono" id="fIAGasto" style="margin:0"></div>
+          <button class="btn btn-ancho" id="btnLeerTickets" type="button"></button>
+        </div>
+      </div>
+
       <div class="seccion">
         <h3>Estado</h3>
         <div class="tarjeta pila">
@@ -286,7 +295,7 @@
       </div>
     </section>
 
-    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.4 · [autonomIA <b>Lab</b>]</a></footer>
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.5 · [autonomIA <b>Lab</b>]</a></footer>
   </main>
 </div>
 
@@ -606,7 +615,41 @@
       : 'De baja desde el ' + fecha(e.baja) + ': su equipo no puede entrar. Sus datos siguen guardados.';
     $('btnEstado').className = 'btn btn-ancho ' + (e.activo ? 'btn-rojo' : 'btn-verde');
     $('btnEstado').textContent = e.activo ? 'Dar de baja' : 'Volver a activar';
+    cargarOpcionesIA(e.id);
   }
+  // v1.5: «✨ Leer tickets con IA» (opción de pago, apagada por defecto). Cada lectura se paga con
+  // la llave de IA de autonomIA Lab: aquí se enciende y se ve lo gastado este mes.
+  let opcionesIA = null;
+  async function cargarOpcionesIA(id){
+    $('fOpcionesIA').hidden = true;
+    try{ opcionesIA = await rpc('plataforma_opciones_empresa_suelos', { p_id: id }); }
+    catch(err){ opcionesIA = null; return; } // sin la base aplicada, no sale
+    if(!fichaActual || fichaActual.id !== id || !opcionesIA) return;
+    pintarOpcionesIA();
+  }
+  function pintarOpcionesIA(){
+    const o = opcionesIA;
+    $('fOpcionesIA').hidden = false;
+    $('fIATexto').textContent = (o.leer_tickets
+      ? 'Encendida: en «🧾 Nueva compra», tras la foto del ticket sale «✨ Leer ticket» y se rellenan tienda, fecha y artículos. '
+      : 'Apagada. Al encenderla, en «🧾 Nueva compra» saldrá «✨ Leer ticket» (la IA rellena tienda, fecha y artículos). ') +
+      'Cada ticket cuesta unos 2 céntimos de tu llave de IA. Tope: 30 al día y 300 al mes.' +
+      (o.almacen ? '' : ' Ojo: esta empresa tiene el almacén apagado; hasta que lo encienda el dueño no lo verá.');
+    const gasto = (Number(o.tokens_entrada_mes) * 4 + Number(o.tokens_salida_mes) * 20) / 1e6;
+    $('fIAGasto').textContent = `Este mes: ${o.lecturas_mes || 0} tickets leídos · unos ${gasto.toFixed(2).replace('.', ',')} $`;
+    $('btnLeerTickets').className = 'btn btn-ancho ' + (o.leer_tickets ? 'btn-rojo' : 'btn-verde');
+    $('btnLeerTickets').textContent = o.leer_tickets ? 'Apagar la lectura de tickets' : 'Encender la lectura de tickets';
+  }
+  $('btnLeerTickets').addEventListener('click', async () => {
+    const e = fichaActual; if(!e || !opcionesIA) return;
+    $('btnLeerTickets').disabled = true;
+    try{
+      opcionesIA = await rpc('plataforma_leer_tickets_suelos', { p_id: e.id, p_activo: !opcionesIA.leer_tickets });
+      pintarOpcionesIA();
+      toast(opcionesIA.leer_tickets ? 'Lectura de tickets encendida' : 'Lectura de tickets apagada');
+    } catch(err){ toast(textoError(err)); }
+    finally { $('btnLeerTickets').disabled = false; }
+  });
   // Diseño de la empresa: tema Clásico con opciones (ajustes_suelos.color_marca + ajustes_suelos.tema).
   // Lo mismo que el dueño cambia en Ajustes de su panel; «app» (icono y nombre propios) solo desde aquí.
   const LETRAS_TEMA = {
