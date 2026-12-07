@@ -3066,7 +3066,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.14 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.15 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -6080,6 +6080,7 @@
       const filas = await db.actualizar('proyectos', { id: proyecto.id }, { presupuesto_enviado_at: ahora });
       if(!Array.isArray(filas) || !filas.length) throw new Error();
       proyecto.presupuesto_enviado_at = ahora;
+      refrescarEtiquetaObra(proyecto);
       await registrarHistorial(proyecto, 'pdf_enviado', aMano ? 'Presupuesto marcado como enviado' : 'PDF enviado al cliente');
       if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
       toast(aMano ? '✓ Apuntado: presupuesto enviado.' : 'PDF enviado al cliente.');
@@ -7243,6 +7244,21 @@
   // v2.73: estados sencillos: Presupuesto → Aceptada → En obra → Terminada (o No aceptada / Cancelada).
   const ESTADO_PROYECTO_LABEL = { presupuesto:'Presupuesto', aceptado:'Aceptada', en_proceso:'En obra', finalizado:'Terminada', rechazado:'No aceptada', cancelado:'Cancelada',
     enviar_pdf:'Presupuesto', urgente:'Presupuesto', creado:'Presupuesto', espera:'Presupuesto' };
+  // v1.15: la etiqueta de un presupuesto dice si ya se mandó (igual que el lead: «Presupuesto enviado»).
+  // Solo cambia el texto: el estado en la base sigue siendo «presupuesto».
+  function etiquetaEstadoObra(p){
+    if(!p) return '';
+    const base = ESTADO_PROYECTO_LABEL[p.estado] || p.estado || '';
+    if(base !== 'Presupuesto') return base;
+    return p.presupuesto_enviado_at ? 'Presupuesto enviado' : 'Presupuesto sin enviar';
+  }
+  // Repinta las etiquetas de una obra que ya están en pantalla (al marcarla como enviada).
+  function refrescarEtiquetaObra(p){
+    if(!p || p.id == null) return;
+    document.querySelectorAll('[data-etiqueta-obra="' + p.id + '"]').forEach(el => {
+      el.textContent = etiquetaEstadoObra(p) + (el.dataset.flecha ? ' ▾' : '');
+    });
+  }
   const ESTADOS_QUE_CUENTAN_INGRESO = ['aceptado','en_proceso','finalizado'];
   const ESTADOS_ESPERANDO_RESPUESTA = ['presupuesto']; // v2.64: presupuestos que aún no son obra
   let proyectosVista = [];
@@ -8210,7 +8226,7 @@
             <span class="inicio-card-nombre">${escapeHtml(p.nombre)}</span>
             <span class="inicio-card-detalle">${escapeHtml(p.direccion) || p.tipo_suelo || 'Ver detalle'}</span>
           </div>
-          <span class="inicio-card-tag" style="${estiloEstadoProyecto(p.estado)}">${ESTADO_PROYECTO_LABEL[p.estado] || p.estado}</span>
+          <span class="inicio-card-tag" data-etiqueta-obra="${p.id}" style="${estiloEstadoProyecto(p.estado)}">${etiquetaEstadoObra(p)}</span>
         </div>
         <div class="inicio-obra-pendientes" id="inicioPendientes-${p.id}"><div class="loading" style="padding:8px 4px;">Cargando pendientes…</div></div>
         <div class="dinero-panel-row">
@@ -8962,7 +8978,7 @@
           nombre = p.cliente || p.nombre;
           const motivo = motivoEstadoObra(p);
           detalle = motivo ? motivo.texto : (p.tipo_suelo || p.nombre);
-          etiqueta = ESTADO_PROYECTO_LABEL[p.estado] || p.estado;
+          etiqueta = etiquetaEstadoObra(p);
           estilo = estiloEstadoProyecto(p.estado);
         }
         // v2.68: sin presupuesto real (solo el rápido, que es orientativo) no se puede «aceptar»: hay que hacerlo.
@@ -9335,7 +9351,7 @@
             <h3 class="proy-card-nombre">${escapeHtml(p.nombre)}</h3>
             <div class="proy-card-top-derecha">
               <div class="proy-estado-wrap">
-                <span class="proy-badge proy-badge-click ${p.estado}">${ESTADO_PROYECTO_LABEL[p.estado] || p.estado} ▾</span>
+                <span class="proy-badge proy-badge-click ${p.estado}" data-etiqueta-obra="${p.id}" data-flecha="1">${etiquetaEstadoObra(p)} ▾</span>
                 <div class="proy-estado-menu">
                   ${ESTADOS_OBRA_MENU.map(([e, ico]) => `<button type="button" class="proy-estado-menu-item ${p.estado === e ? 'active' : ''}" data-estado="${e}">${ico} ${ESTADO_PROYECTO_LABEL[e]}</button>`).join('')}
                 </div>
@@ -9490,7 +9506,7 @@
               if(nuevoEstado === 'finalizado') proyecto.finalizado_en = patchBody.finalizado_en;
               await registrarHistorial(proyecto, 'cambio_estado', `Estado cambiado a "${nuevoLabel}"`);
               const promesaLeads = trasCambioEstadoObra(proyecto, nuevoEstado);
-              badge.textContent = nuevoLabel + ' ▾';
+              badge.textContent = etiquetaEstadoObra(proyecto) + ' ▾';
               badge.className = 'proy-badge proy-badge-click ' + nuevoEstado;
               estadoMenu.querySelectorAll('.proy-estado-menu-item').forEach(b=> b.classList.toggle('active', b === item));
               if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
@@ -9631,7 +9647,7 @@
     document.getElementById('proyectoDetalleSubtitulo').innerHTML = `
       ${escapeHtml(proyecto.tipo_suelo) || 'Sin especificar'} · ${proyecto.metros_cuadrados ? proyecto.metros_cuadrados + ' m²' : '— m²'}
       <span class="proyecto-detalle-badges">
-        <span class="proy-badge ${proyecto.estado}">${ESTADO_PROYECTO_LABEL[proyecto.estado] || proyecto.estado}</span>
+        <span class="proy-badge ${proyecto.estado}" data-etiqueta-obra="${proyecto.id}">${etiquetaEstadoObra(proyecto)}</span>
         <span class="proy-badge instalador">👷 ${escapeHtml(instaladoresTexto)}</span>
       </span>
     `;
@@ -9705,8 +9721,8 @@
           <div class="obra-hero-fila">
             <span class="obra-hero-eyebrow">Obra${proyecto.id ? ' · nº ' + proyecto.id : ''}</span>
             ${puedeCambiarEstadoObra()
-              ? `<button type="button" class="obra-hero-estado" data-cambiar-estado style="${estiloEstadoProyecto(proyecto.estado)}">${escapeHtml(ESTADO_PROYECTO_LABEL[proyecto.estado] || proyecto.estado || '')} ▾</button>`
-              : `<span class="obra-hero-estado" style="${estiloEstadoProyecto(proyecto.estado)}">${escapeHtml(ESTADO_PROYECTO_LABEL[proyecto.estado] || proyecto.estado || '')}</span>`}
+              ? `<button type="button" class="obra-hero-estado" data-cambiar-estado data-etiqueta-obra="${proyecto.id}" data-flecha="1" style="${estiloEstadoProyecto(proyecto.estado)}">${escapeHtml(etiquetaEstadoObra(proyecto))} ▾</button>`
+              : `<span class="obra-hero-estado" data-etiqueta-obra="${proyecto.id}" style="${estiloEstadoProyecto(proyecto.estado)}">${escapeHtml(etiquetaEstadoObra(proyecto))}</span>`}
           </div>
           ${puedeCliente
             ? `<button type="button" class="obra-hero-titulo obra-hero-titulo-btn" id="btnHeroCliente" aria-label="Ver ficha del cliente">${escapeHtml(titulo)} <span class="obra-hero-titulo-flecha">›</span></button>`
@@ -10523,7 +10539,7 @@
               <span class="inicio-card-nombre">${escapeHtml(p.nombre)}</span>
               <span class="inicio-card-detalle">${escapeHtml(textoFechasObra(p))}${p.tipo_suelo ? ' · ' + escapeHtml(p.tipo_suelo) : ''}</span>
             </div>
-            <span class="inicio-card-tag" style="${estiloEstadoProyecto(p.estado)}">${ESTADO_PROYECTO_LABEL[p.estado] || escapeHtml(p.estado)}</span>
+            <span class="inicio-card-tag" data-etiqueta-obra="${p.id}" style="${estiloEstadoProyecto(p.estado)}">${escapeHtml(etiquetaEstadoObra(p))}</span>
           </div>`).join('');
     }
     const bloque = document.createElement('div');
@@ -10685,7 +10701,7 @@
         const wa = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(textoRecordatorioPago(d.p, d.falta))}` : '#';
         return `<div class="cobro-card" data-i="${i}">
           <button type="button" class="cobro-nombre" data-i="${i}">${escapeHtml(d.p.cliente || d.p.nombre)} <span class="flecha">›</span></button>
-          ${d.p.cliente ? `<div class="cobro-obra">${escapeHtml(d.p.direccion || d.p.nombre)} · ${ESTADO_PROYECTO_LABEL[d.p.estado] || d.p.estado}</div>` : `<div class="cobro-obra">${ESTADO_PROYECTO_LABEL[d.p.estado] || d.p.estado}</div>`}
+          ${d.p.cliente ? `<div class="cobro-obra">${escapeHtml(d.p.direccion || d.p.nombre)} · ${etiquetaEstadoObra(d.p)}</div>` : `<div class="cobro-obra">${etiquetaEstadoObra(d.p)}</div>`}
           <div class="cobro-lineas">
             <div class="proyecto-gasto-linea"><span class="proyecto-gasto-nombre">Valor del proyecto</span><span class="proyecto-gasto-valor">${euros(d.valor)}</span></div>
             <div class="proyecto-gasto-linea"><span class="proyecto-gasto-nombre">Cobrado</span><span class="proyecto-gasto-valor positiva">${euros(d.cobrado)}</span></div>
@@ -10727,7 +10743,7 @@
       const todos = await fetchProyectos();
       const elegibles = todos.filter(p => ESTADOS_ELEGIBLES_DINERO.includes(p.estado));
       const filas = ['<button type="button" class="dinero-proyecto-item general" data-nombre="">General / Sin proyecto</button>']
-        .concat(elegibles.map(p => `<button type="button" class="dinero-proyecto-item" data-nombre="${escapeHtml(p.nombre)}" data-id="${p.id}">${escapeHtml(p.nombre)}<span class="proy-badge ${p.estado}">${ESTADO_PROYECTO_LABEL[p.estado] || p.estado}</span></button>`));
+        .concat(elegibles.map(p => `<button type="button" class="dinero-proyecto-item" data-nombre="${escapeHtml(p.nombre)}" data-id="${p.id}">${escapeHtml(p.nombre)}<span class="proy-badge ${p.estado}">${etiquetaEstadoObra(p)}</span></button>`));
       dineroSheetList.innerHTML = filas.join('');
       dineroSheetList.querySelectorAll('.dinero-proyecto-item').forEach(btn=>{
         btn.addEventListener('click', ()=>{
@@ -12979,7 +12995,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       return `
       <div class="cliente-fila">
         <div class="cliente-fila-texto">
-          <div>${escapeHtml(p.nombre || 'Obra')} · <b>${escapeHtml(ESTADO_PROYECTO_LABEL[p.estado] || p.estado || '')}</b></div>
+          <div>${escapeHtml(p.nombre || 'Obra')} · <b>${escapeHtml(etiquetaEstadoObra(p))}</b></div>
           <div class="cliente-fila-sub">${escapeHtml(p.tipo_suelo || '')}${p.metros_cuadrados ? ' · ' + p.metros_cuadrados + ' m²' : ''}${dinero ? ' · ' + euros(parseFloat(p.ingreso) || 0) + ' (cobrado ' + euros(cobradoP) + ')' : ''} · ${fotosP} fotos · ${pendP} pendientes</div>
         </div>
         <button type="button" class="cliente-fila-ir" data-proyecto="${p.id}">Abrir</button>
