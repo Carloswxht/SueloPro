@@ -3153,7 +3153,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.24 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.25 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -13927,17 +13927,21 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   function articulosPorComprar(){ return articulosAlmacen().filter(articuloBajo); }
   function quitarTildes(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   // El artículo del almacén que más se parece a un texto («Cola / adhesivo», «Pegante», «falta rodapié»…)
-  const SINONIMOS_ALMACEN = { cola: 'pegante', adhesivo: 'pegante', pegamento: 'pegante', remate: 'perfiles', perfil: 'perfiles',
-    platina: 'platinas', zocalo: 'rodapie', autonivelante: 'autonivelante', nivelante: 'autonivelante', primer: 'imprimacion', espuma: 'manta', base: 'manta' };
+  // v1.25: se busca por la palabra escrita y por su sinónimo («pegante» encuentra «Cola de madera» y el antiguo «Pegante»).
+  const SINONIMOS_ALMACEN = { cola: 'pegante', adhesivo: 'pegante', pegamento: 'cola', pegante: 'cola', remate: 'perfiles', perfil: 'perfiles',
+    platina: 'platinas', zocalo: 'rodapie', autonivelante: 'autonivelante', nivelante: 'autonivelante', primer: 'imprimacion', espuma: 'manta', base: 'manta',
+    silicona: 'sellador', sellante: 'sellador', acrilico: 'sellador', pasta: 'masilla' };
   function articuloParecido(texto){
     const t = quitarTildes(texto);
     if(!t.trim()) return null;
-    const palabrasTexto = t.split(/[^a-z0-9ñ]+/).filter(Boolean).map(w => SINONIMOS_ALMACEN[w] || w);
+    const palabrasTexto = t.split(/[^a-z0-9ñ]+/).filter(Boolean).flatMap(w => SINONIMOS_ALMACEN[w] ? [w, SINONIMOS_ALMACEN[w]] : [w]);
     let mejor = null, puntos = 0;
     articulosAlmacen().forEach(a => {
       const claves = quitarTildes(a.nombre).split(/[^a-z0-9ñ]+/).filter(w => w.length >= 4);
       const n = claves.filter(c => palabrasTexto.some(w => w === c || w.startsWith(c) || c.startsWith(w) && w.length >= 4)).length;
-      if(n > puntos){ puntos = n; mejor = a; }
+      // Con empate, el de nombre más corto («falta rodapié» → «Rodapié», no «Adhesivo de rodapié»).
+      const nota = n ? n - claves.length / 100 : 0;
+      if(nota > puntos){ puntos = nota; mejor = a; }
     });
     return mejor;
   }
