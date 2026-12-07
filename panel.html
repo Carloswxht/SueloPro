@@ -2850,7 +2850,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.6 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.7 · 6 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -11713,6 +11713,21 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     const e = empresaActual();
     if(!e.slug) return;
     try{ localStorage.setItem(CLAVE_MARCA, JSON.stringify({ slug: e.slug, nombre: e.nombre || '', logo: urlSegura(e.logo), color: e.color || null, tema: temaEmpresa() })); } catch(err){}
+    avisarIconoAlServiceWorker();
+  }
+  // Icono de los avisos al móvil: el de la app propia de la empresa, si no su logo, y si no tiene, el de SueloPro.
+  function iconoDeAvisos(){
+    const e = empresaActual();
+    const t = temaEmpresa();
+    if(/^[a-z0-9][a-z0-9-]{1,39}$/.test(e.slug || '') && t.app === true) return 'clientes/' + e.slug + '/icon-192.png';
+    return urlSegura(e.logo) || '';
+  }
+  function avisarIconoAlServiceWorker(){
+    if(!('serviceWorker' in navigator)) return;
+    const icono = iconoDeAvisos();
+    navigator.serviceWorker.ready.then(reg => {
+      if(reg.active) reg.active.postMessage({ tipo: 'icono-avisos', icono });
+    }).catch(() => {});
   }
   // Marca para la pantalla de entrar: la de la invitación (si se abrió con su enlace) o la última de este móvil.
   let marcaEntrar = null;
