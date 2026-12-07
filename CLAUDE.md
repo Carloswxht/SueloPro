@@ -41,8 +41,8 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 ## Plan (aprobado el 6 dic 2026)
 - Fase 0 hecha (marca comprobada en TMview, repositorio, DNS, Redirect URL).
 - **Fase 1 (hecha):** panel para cualquier empresa de suelos. Parte 1 (sin base): copia del panel v2.76 sin nada fijo de La Giralda, entrada por enlace de invitación. Parte 2 (con base, v1.2): que todo el equipo vea el nombre y el logo de su empresa (hoy el nombre solo llega a quien puede ver Ajustes), enlace de invitación desde Equipo y colores por empresa.
-- **Fase 2 (en curso):** panel de plataforma `/plataforma/` (alta y baja de empresas, sus datos y su aspecto).
-- Fase 3: pruebas con dos empresas.
+- **Fase 2 (hecha):** panel de plataforma `/plataforma/` (alta y baja de empresas, sus datos y su aspecto).
+- **Fase 3 (casi hecha):** pruebas con dos empresas. Parte automática hecha en la base real (El Roble no ve nada de La Giralda ni puede tocarlo). Parte de Carlos en el móvil: simulador de El Roble y aviso hechos (lead 23); falta crear una obra de prueba en El Roble y mirar desde La Giralda que no ve ni esa obra ni los leads de El Roble.
 - Fase 4: La Giralda pasa a `suelos.autonomialab.es` (su `panel.html` viejo redirige; reinstalar la app y volver a activar los avisos).
 - Fase 5: plan Pro, copias, contrato y precio.
 
@@ -59,13 +59,24 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 - 6 dic: Fase 2, plataforma v1.0 (`plataforma/index.html`): entra solo la cuenta de plataforma de Carlos (`carloswxht+plataforma@gmail.com`, login de Supabase; recuperar contraseña vuelve a `/plataforma/`). Lista de empresas con cifras (equipo, sin rol, leads 30 días, obras, último lead), «Nueva empresa» (nombre, identificador que sale solo del nombre, correo y nombre del dueño, teléfono, web), ficha con mensaje de bienvenida para el dueño (Enviar / Copiar: entra con «¿Olvidaste tu contraseña?»), enlaces (panel, invitación, simulador, legal), datos y aspecto (nombre, teléfono, correo, web, logo https, color, titular, NIF, domicilio) y dar de baja / volver a activar (no borra nada). Base: `datos/cambios/2026-12-06-plataforma-suelopro.sql` (solo funciones nuevas `plataforma_*_suelos` y `privado.exigir_plataforma_suelos`/`ficha_empresa_suelos`; probada en la base real en una transacción deshecha: alta con usuario de Supabase y dueño, cambios, baja, errores, la cuenta de dueño de Carlos y la web sin sesión rechazadas).
 
 ## Pendiente
+- Terminar la Fase 3 en el móvil de Carlos (ver Plan) y comprobarlo en la base.
+- Diseño: crear con Carlos, paso a paso, el tema Minimalista (no hacerlo Claude solo).
+- Enlace a SueloPro en `autonomialab.es` (desde la sesión de autonomialab).
+- Fase 4: `comun.negocios.datos_extra.web` de La Giralda está vacío; poner el CP 41013 en `legal.html` de `Sueloslagiralda-web`.
 - Edge Function de avisos (`aviso-lead-suelos`) abre `panel.html#leads` en el origen del aviso: revisar en la Fase 4.
 - `public.marca_correo_suelos` y `public.es_dueno_suelos` ya existen (de La Giralda).
 
 ## Para llevar a las bases (desde `autonomialab`)
 - Ver el mismo apartado en `Sueloslagiralda-web` (registro del producto SueloPro).
 
-## Dónde lo dejamos (6 dic 2026)
+## Dónde lo dejamos (7 dic 2026)
+- **Último publicado: SueloPro v1.7** (PR #12 fusionado el 7 dic). Antes, el 6 dic: v1.5 combinaciones (PR #10), v1.6 combinación de la empresa (PR #11; base `2026-12-06-combinacion-empresa.sql` aplicada con el «aplícalo» de Carlos y comprobada).
+- Diseño de cada empresa en Ajustes → Diseño: «Original» (de SueloPro) y la de la empresa con su nombre (`tema.marca`), las dos fijas para el dueño (solo la plataforma cambia la de la empresa); el dueño diseña a partir de cualquiera y lo guarda como combinación nueva (hasta 8). La Giralda: café y crema; El Roble: «Roble y salvia».
+- Avisos al móvil: icono de la app propia, si no el logo, si no el de SueloPro. Título sin nombre de empresa: cada cliente tiene una sola empresa (Carlos).
+- Empresas: La Giralda = negocio 17 (`suelos-la-giralda`, dueño usuario 34); «Suelos El Roble [Prueba]» = 21 (`suelos-el-roble-prueba`, dueño usuario 41); cuenta de plataforma = usuario 4. Ni La Giralda ni El Roble tienen logo subido.
+- Siguiente: terminar la Fase 3 (ver Plan) → Fase 4 (La Giralda pasa a SueloPro) → Fase 5. Tema Minimalista cuando Carlos quiera.
+
+## Antes (6 dic 2026)
 - v1.3 publicada (PR #5). v1.4 (tema Clásico con opciones; plataforma v1.2) publicada: base `2026-12-06-tema-clasico.sql` aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (columna y disparador puestos, ninguna empresa con tema todavía, Carlos guarda su tema y la web lo lee, la web sin acceso a la función de plataforma) y PR #8 fusionado. v1.5 (combinaciones: Original SueloPro, Café y crema y guardadas; plataforma v1.3) publicada: base `2026-12-06-combinaciones.sql` aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (La Giralda con su café y crema escrito, la limpieza acepta combinaciones guardadas, la web sin acceso a la función nueva) y PR #10 fusionado. Siguiente en diseño: crear con Carlos el tema Minimalista. Pendiente: enlace a SueloPro en `autonomialab.es` (llevarlo desde la sesión de autonomialab).
 - Simulador (v1.1): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada (empresa como anon, otro gremio null, simulación con su empresa, Ajustes de Carlos con el slug) y PR #2 fusionado. Domicilio de La Giralda con CP 41013 (confirmado por Carlos).
 - v1.2 (marca, Invitar, color): base aplicada el 6 dic con el «aplícalo» de Carlos y comprobada; PR #3 fusionado. GitHub Pages activado por Carlos.
