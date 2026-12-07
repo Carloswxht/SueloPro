@@ -11149,7 +11149,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
           <span class="proyecto-gasto-derecha">
             <span class="proyecto-gasto-fecha">${g.fecha ? new Date(g.fecha + 'T00:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'short'}) : ''}</span>
             <span class="proyecto-gasto-valor">${euros(parseFloat(g.importe) || 0)}</span>
-            <button class="proyecto-gasto-borrar" data-id="${g.id}" title="Borrar">✕</button>
+            <button class="proyecto-gasto-borrar" data-id="${g.id}" title="${esGastoDeCompra(g) ? 'Anular la compra (también sale del almacén)' : 'Borrar'}">✕</button>
           </span>
         </div>
       `).join('');
@@ -11184,8 +11184,44 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     });
   }
 
+  // v1.12: un gasto «🏬» es una compra del almacén. Al borrarlo se anula la compra: la base quita
+  // también lo que entró al almacén. Se va ya y se borra de verdad a los 5 s si no se toca «Deshacer».
+  function esGastoDeCompra(g){ return !!(g && typeof g.concepto === 'string' && g.concepto.startsWith('🏬 ')); }
+  function anularCompraDesdeGasto(g){
+    const anterior = gastos.slice();
+    gastos = gastos.filter(x => x.id !== g.id);
+    renderGastos();
+    const nombre = g.concepto.replace(/^🏬\s*/, '').split(' · ').slice(0, 2).join(' · ');
+    ofrecerDeshacer('Compra anulada: ' + nombre, ()=>{
+      gastos = anterior;
+      renderGastos();
+    }, { alTerminar: async ()=>{
+      try{
+        const res = await dbFetch('/rest/v1/gastos?id=eq.' + g.id, {
+          method: 'DELETE',
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer': 'return=minimal' }
+        });
+        if(!res.ok) throw new Error();
+        if(g.proyecto){
+          if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[g.proyecto];
+          await registrarHistorial({ nombre: g.proyecto, id: g.proyecto_id }, 'gasto_borrado', `Compra anulada: ${g.concepto} — ${euros(g.importe)}`);
+        }
+        await cargarAlmacenEstado(true);
+        pintarAlmacenEnInicio();
+        const vAlm = document.getElementById('view-almacen');
+        if(vAlm && vAlm.classList.contains('active')) cargarVistaAlmacen();
+      } catch(err){
+        gastos = anterior;
+        renderGastos();
+        toast('No se pudo anular la compra. Intenta de nuevo.');
+      }
+    } });
+  }
+
   async function borrarGasto(id){
     if(!tienePermiso('borrar_gasto')){ toast('No tienes permiso para borrar gastos.'); return; }
+    const gastoCompra = gastos.find(g => g.id === id);
+    if(esGastoDeCompra(gastoCompra)){ anularCompraDesdeGasto(gastoCompra); return; }
     if(!confirm('¿Borrar este gasto? No se puede deshacer.')) return;
     const anterior = gastos.slice();
     const gastoBorrado = gastos.find(g => g.id === id);
@@ -13498,7 +13534,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     }).join('');
     lista.querySelectorAll('.alm-art').forEach(b => b.addEventListener('click', ()=> abrirArticuloAlmacen(b.dataset.id)));
   }
-  const ICONO_MOV = { compra: '🧾', salida: '📤', devolucion: '↩️', recuento: '🔢' };
+  const ICONO_MOV = { compra: '🧾', salida: '📤', devolucion: '↩️', recuento: '🔢', anulacion: '🚫' };
   function textoMovimiento(m, conArticulo){
     const cant = Math.abs(Number(m.cantidad) || 0);
     const art = conArticulo ? (m.articulo || '') + ' · ' : '';
@@ -13506,6 +13542,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     if(m.tipo === 'compra') return art + 'Compra de ' + numAlm(cant) + ' ' + u + (m.proveedor ? ' en ' + m.proveedor : '');
     if(m.tipo === 'salida') return art + 'Salen ' + numAlm(cant) + ' ' + u + (m.proyecto ? ' a ' + m.proyecto : '');
     if(m.tipo === 'devolucion') return art + 'Vuelven ' + numAlm(cant) + ' ' + u + (m.proyecto ? ' de ' + m.proyecto : '');
+    if(m.tipo === 'anulacion') return art + 'Compra anulada' + (m.proveedor ? ' (' + m.proveedor + ')' : '') + (cant ? ': salen ' + numAlm(cant) + ' ' + u : (m.proyecto ? ': era para ' + m.proyecto : ''));
     const d = Number(m.cantidad) || 0;
     return art + 'Recuento: hay ' + numAlm(m.stock_despues) + ' ' + u + (d ? ' (' + (d > 0 ? '+' : '−') + numAlm(Math.abs(d)) + ')' : ' (cuadraba)');
   }

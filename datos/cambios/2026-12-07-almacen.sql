@@ -33,7 +33,7 @@ create table if not exists suelos.movimientos_almacen_suelos (
   negocio_id integer not null references comun.negocios(id),
   created_at timestamptz not null default now(),
   articulo_id bigint not null references suelos.articulos_suelos(id),
-  tipo text not null check (tipo in ('compra', 'salida', 'devolucion', 'recuento')),
+  tipo text not null check (tipo in ('compra', 'salida', 'devolucion', 'recuento', 'anulacion')),
   cantidad numeric not null,              -- con signo: + entra al almacén, - sale
   stock_despues numeric not null,
   importe numeric check (importe is null or importe >= 0),   -- solo compras: lo pagado por esta línea
@@ -351,6 +351,41 @@ begin
        limit least(greatest(coalesce(p_limite, 60), 1), 200)) x), '[]'::jsonb);
 end $$;
 
+-- 12) Si se borra en Finanzas el gasto de una compra, la compra se anula sola: el almacén quita lo que
+--     entró (si fue directa a una obra, lo que entró ya había salido: la cantidad no cambia) y queda
+--     apuntado «Compra anulada» en el historial del artículo. Va antes del borrado (el gasto aún existe).
+create or replace function privado.anular_compra_gasto_suelos()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  m suelos.movimientos_almacen_suelos;
+  a suelos.articulos_suelos;
+  v_salio numeric;
+  v_cambio numeric;
+  v_usu integer; v_nom text;
+begin
+  select u.id, u.name into v_usu, v_nom from comun.usuarios u where u.auth_id = auth.uid();
+  for m in select * from suelos.movimientos_almacen_suelos
+            where gasto_id = old.id and negocio_id = old.negocio_id and tipo = 'compra' loop
+    select coalesce(sum(-s.cantidad), 0) into v_salio from suelos.movimientos_almacen_suelos s
+     where s.compra = m.compra and s.articulo_id = m.articulo_id and s.tipo = 'salida' and s.negocio_id = m.negocio_id;
+    v_cambio := -m.cantidad + least(v_salio, m.cantidad);
+    update suelos.articulos_suelos set stock = stock + v_cambio where id = m.articulo_id returning * into a;
+    insert into suelos.movimientos_almacen_suelos
+      (negocio_id, articulo_id, tipo, cantidad, stock_despues, importe, fecha, proveedor, compra,
+       proyecto_id, proyecto, nota, autor_id, autor_nombre)
+    values
+      (m.negocio_id, m.articulo_id, 'anulacion', v_cambio, a.stock, m.importe, current_date, m.proveedor, m.compra,
+       m.proyecto_id, m.proyecto, 'Se borró su gasto en Finanzas', v_usu, v_nom);
+  end loop;
+  return old;
+end $$;
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'gasto_compra_anulada' and tgrelid = 'suelos.gastos_suelos'::regclass) then
+    create trigger gasto_compra_anulada before delete on suelos.gastos_suelos
+      for each row execute function privado.anular_compra_gasto_suelos();
+  end if;
+end $$;
+
 -- Permisos: solo la web con sesión; las ayudas, nadie de fuera.
 revoke all on function privado.puede_comprar_suelos(suelos.yo_suelos) from public, anon, authenticated;
 revoke all on function privado.ve_precios_almacen_suelos(suelos.yo_suelos) from public, anon, authenticated;
@@ -359,6 +394,7 @@ revoke all on function privado.obra_visible_suelos(suelos.yo_suelos, bigint) fro
 revoke all on function privado.num_texto_suelos(numeric) from public, anon, authenticated;
 revoke all on function privado.articulo_json_suelos(suelos.articulos_suelos, boolean) from public, anon, authenticated;
 revoke all on function privado.mover_articulo_suelos(suelos.yo_suelos, bigint, text, numeric, jsonb) from public, anon, authenticated;
+revoke all on function privado.anular_compra_gasto_suelos() from public, anon, authenticated;
 revoke all on function public.almacen_suelos() from public, anon;
 revoke all on function public.activar_almacen_suelos(boolean) from public, anon;
 revoke all on function public.guardar_articulo_suelos(jsonb) from public, anon;
