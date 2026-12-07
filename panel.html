@@ -1187,6 +1187,8 @@
   }
 
   .fin-resumen{ display:flex; gap:10px; padding:0 18px 16px; }
+  .gastos-total-almacen{ display:block; margin-top:6px; font-size:0.82rem; color:#F4EFE4; opacity:0.85; }
+  .gastos-total-almacen[hidden]{ display:none; }
   #finPorCobrar.fin-por-cobrar{ margin:-6px 18px 16px; padding:0; font-size:0.84rem; }
   .fin-por-cobrar b{ color:var(--walnut); }
   /* Cobros pendientes (v2.50) */
@@ -2304,6 +2306,7 @@
   <div class="gastos-total-card">
     <span class="gastos-total-label">Total gastado</span>
     <span class="gastos-total-valor" id="gastosTotalValor">0,00 €</span>
+    <span class="gastos-total-almacen" id="gastosTotalAlmacen" hidden></span>
   </div>
   <div class="search-bar">
     <input type="text" id="gastoSearchInput" placeholder="Filtrar por proyecto…">
@@ -3149,7 +3152,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.22 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.23 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -11533,8 +11536,17 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
 
     const total = filtrados.reduce((acc, g) => acc + (parseFloat(g.importe) || 0), 0);
     document.getElementById('gastosTotalValor').textContent = euros(total);
+    // v1.23: el material del almacén que se llevó cada obra también sale aquí (aunque la obra no tenga gastos).
+    // No se suma al total gastado: su compra ya es un gasto (se contaría dos veces); va en una línea aparte.
+    const almacenFiltrado = (costeAlmacenInformes || []).filter(l => l.proyecto && (!filtroGastoTexto || l.proyecto.toLowerCase().includes(filtroGastoTexto.toLowerCase())));
+    const totalAlmacenTodo = resumenCosteAlmacen(almacenFiltrado).total;
+    const almacenTotalEl = document.getElementById('gastosTotalAlmacen');
+    if(almacenTotalEl){
+      almacenTotalEl.hidden = !almacenFiltrado.length;
+      almacenTotalEl.textContent = 'Material del almacén llevado a obras: ' + menosEuros(totalAlmacenTodo) + (articulosSinPrecio(almacenFiltrado).length ? ' (falta algún precio)' : '');
+    }
 
-    if(filtrados.length === 0){
+    if(filtrados.length === 0 && !almacenFiltrado.length){
       gastosListEl.innerHTML = `<div class="empty"><h3>Sin gastos</h3><p>${gastos.length === 0 ? 'Aún no has registrado ningún gasto. Añade el primero arriba.' : 'No hay gastos que coincidan con ese proyecto.'}</p></div>`;
       return;
     }
@@ -11547,6 +11559,10 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
       if(!grupos[key]){ grupos[key] = []; orden.push(key); }
       grupos[key].push(g);
     });
+    almacenFiltrado.forEach(l=>{
+      const key = l.proyecto.trim();
+      if(!grupos[key]){ grupos[key] = []; orden.push(key); }
+    });
 
     gastosListEl.innerHTML = orden.map(nombreProyecto=>{
       const items = grupos[nombreProyecto];
@@ -11558,7 +11574,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
       const totalAlmacen = resumenCosteAlmacen(lineasAlmacen).total;
       const utilidad = tieneIngreso ? Math.round((parseFloat(info.ingreso) - totalProyecto - totalAlmacen) * 100) / 100 : null;
 
-      const lineasHtml = items.map(g => `
+      const lineasHtml = (items.length ? '' : '<p class="presu-hint" style="padding:8px 15px 0;">Sin gastos apuntados.</p>') + items.map(g => `
         <div class="proyecto-gasto-linea">
           <span class="proyecto-gasto-nombre">${escapeHtml(g.concepto) || '(sin concepto)'}<span class="gasto-tag">${escapeHtml(g.categoria) || 'Otros'}</span></span>
           <span class="proyecto-gasto-derecha">
@@ -11581,13 +11597,13 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
 
       return `
         <div class="proyecto-grupo">
-          <div class="proyecto-header"><h3 class="proyecto-nombre">${nombreProyecto}</h3></div>
+          <div class="proyecto-header"><h3 class="proyecto-nombre">${escapeHtml(nombreProyecto)}</h3></div>
           ${lineasHtml}
           ${lineasAlmacen.length ? htmlMaterialAlmacenDinero(lineasAlmacen) : ''}
           <div class="proyecto-footer">
             <div class="proyecto-footer-item">
-              <span class="proyecto-footer-label">Total gastos</span>
-              <span class="proyecto-footer-valor">${euros(totalProyecto)}</span>
+              <span class="proyecto-footer-label">${lineasAlmacen.length ? 'Gastos + almacén' : 'Total gastos'}</span>
+              <span class="proyecto-footer-valor">${menosEuros(Math.round((totalProyecto + totalAlmacen) * 100) / 100)}</span>
             </div>
             ${utilidadHtml}
           </div>
