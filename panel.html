@@ -577,6 +577,25 @@
   .proyecto-footer .proyecto-footer-valor.positiva{ color:#2C6B3F; }
   .proyecto-footer .proyecto-footer-valor.negativa{ color:var(--red); }
   .proyecto-sin-ingreso{ font-size:0.72rem; color:#9B8D77; font-style:italic; }
+  /* v1.16: material del almacén y ganancia de cada obra */
+  .ganancia-obra{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:11px 13px; margin-bottom:8px; font:inherit; color:var(--walnut); cursor:pointer; }
+  .ganancia-obra-pos{ font-family:'IBM Plex Mono',monospace; font-size:0.72rem; color:#9B8D77; min-width:16px; }
+  .ganancia-obra-texto{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .ganancia-obra-texto b{ font-size:0.88rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ganancia-obra-texto span{ font-size:0.7rem; color:#9B8D77; }
+  .ganancia-obra-valor{ font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:0.86rem; text-align:right; display:flex; flex-direction:column; white-space:nowrap; }
+  .ganancia-obra-valor small{ font-size:0.68rem; font-weight:500; opacity:0.8; }
+  .ganancia-obra-valor.positiva{ color:#2C6B3F; }
+  .ganancia-obra-valor.negativa{ color:var(--red); }
+  .dinero-almacen > summary{ list-style:none; cursor:pointer; }
+  .dinero-almacen > summary::-webkit-details-marker{ display:none; }
+  .dinero-almacen-ver{ font-family:'IBM Plex Mono',monospace; font-size:0.66rem; color:var(--ocre); margin-left:4px; }
+  .dinero-almacen[open] .dinero-almacen-ver{ visibility:hidden; }
+  .dinero-almacen-linea{ background:var(--stone); font-size:0.78rem; padding-left:22px; }
+  .dinero-almacen-linea .proyecto-gasto-nombre i{ color:#9B8D77; font-style:italic; }
+  .dinero-almacen-nota{ margin:0; padding:6px 15px 8px; font-size:0.72rem; background:var(--stone); }
+  .dinero-ganancia-nota{ margin:0; padding:7px 15px 10px; font-size:0.74rem; }
 
   .obra-grupo{
     background:var(--card); border:1px solid var(--line); border-radius:12px;
@@ -2215,6 +2234,14 @@
     <div class="loading">Cargando movimientos…</div>
   </div>
 
+  <div id="gananciaObrasWrap" hidden>
+    <div class="presu-wrap" style="padding-top:8px; padding-bottom:0;">
+      <div class="presu-divider">Ganancia por obra</div>
+      <p class="presu-hint">De la que más deja a la que menos: lo que vale cada obra menos sus gastos y el material del almacén que se llevó.</p>
+    </div>
+    <div id="gananciaObrasList" style="padding:4px 18px 8px;"></div>
+  </div>
+
   <div class="presu-wrap" style="padding-top:8px; padding-bottom:0;">
     <div class="presu-divider">Gastos por proyecto</div>
   </div>
@@ -3066,7 +3093,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.15 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.16 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3171,7 +3198,7 @@
     };
   })();
 
-  const RPC_LECTURA = ['listar_suelos', 'yo_suelos', 'equipo_suelos', 'almacen_suelos', 'movimientos_almacen_suelos'];
+  const RPC_LECTURA = ['listar_suelos', 'yo_suelos', 'equipo_suelos', 'almacen_suelos', 'movimientos_almacen_suelos', 'coste_almacen_obras_suelos'];
   // Lo que se puede guardar sin cobertura y mandar después.
   const COLA_CREAR = ['proyecto_historial', 'pendientes', 'materiales_obra', 'notas_cliente', 'abonos', 'gastos', 'fotos_obra', 'citas'];
   const COLA_ACTUALIZAR = ['pendientes', 'materiales_obra', 'citas'];
@@ -4677,6 +4704,7 @@
     if(nombre === 'leads') cargarLeads(); // siempre: así salen los leads que han entrado mientras el panel estaba abierto
     if(nombre === 'informes' && typeof gastosCargados !== 'undefined' && !gastosCargados) cargarGastos();
     if(nombre === 'informes' && typeof cargarMovimientos === 'function') cargarMovimientos();
+    if(nombre === 'informes' && typeof cargarGananciaObras === 'function') cargarGananciaObras();
     if(nombre === 'facturacion' && typeof cargarCobrosPendientes === 'function') cargarCobrosPendientes();
     if(nombre === 'fotos'){
       if(typeof fotosObraCargadas !== 'undefined' && !fotosObraCargadas) cargarFotosObra();
@@ -9666,6 +9694,7 @@
     const contenedor = document.getElementById('proyectoDetalleContenido');
     contenedor.innerHTML = htmlCabeceraObra(proyecto, null) + '<div class="loading">Cargando…</div>';
     try{
+      const costePromesa = cargarCosteAlmacen(proyecto.id);
       let datos = detalleProyectoCache[proyecto.nombre];
       if(!datos){
         // Todo lo de la obra se pide por su número de proyecto (ya no por el nombre).
@@ -9686,6 +9715,7 @@
         };
         detalleProyectoCache[proyecto.nombre] = datos;
       }
+      datos.costeAlmacen = await costePromesa;
       renderProyectoDetalleContenido(contenedor, datos, proyecto);
     } catch(err){
       contenedor.innerHTML = '<div class="empty"><h3>No se pudo cargar</h3></div>';
@@ -9819,11 +9849,74 @@
     }
   }
 
+  // v1.16: material del almacén que se llevó cada obra, a su precio (solo quien ve el dinero).
+  // null = no se puede saber (sin permiso, o la base aún no tiene la función): entonces no se enseña.
+  async function cargarCosteAlmacen(proyectoId){
+    if(!((perfilActual && perfilActual.es_dueno) || puedeVerFinanzasMenu())) return null;
+    try{
+      const filas = await rpc('coste_almacen_obras_suelos', { p_proyecto: proyectoId == null ? null : proyectoId });
+      return Array.isArray(filas) ? filas : null;
+    } catch(err){ return null; }
+  }
+  function resumenCosteAlmacen(lineas){
+    const r = { total: 0, aprox: false, sinPrecio: false, n: 0 };
+    (lineas || []).forEach(l => {
+      r.n++;
+      if(l.coste == null) r.sinPrecio = true; else r.total += parseFloat(l.coste) || 0;
+      if(l.aprox && l.coste != null) r.aprox = true;
+    });
+    r.total = Math.round(r.total * 100) / 100;
+    return r;
+  }
+  function costeAlmacenPorObra(lineas){
+    const m = {};
+    (lineas || []).forEach(l => { (m[l.proyecto_id] = m[l.proyecto_id] || []).push(l); });
+    return m;
+  }
+  // Ganancia de una obra: lo que vale menos lo que costó (gastos + material del almacén).
+  // Sin valor apuntado, se calcula con lo cobrado.
+  function calcularGanancia(valor, cobrado, costes){
+    const base = valor > 0 ? valor : cobrado;
+    const ganancia = Math.round((base - costes) * 100) / 100;
+    return { ganancia, base, pct: base > 0 ? Math.round(ganancia / base * 100) : null, conCobrado: !(valor > 0) };
+  }
+  function textoPct(pct){ return pct == null ? '' : ' · ' + pct + ' %'; }
+  function htmlMaterialAlmacenDinero(lineas){
+    const r = resumenCosteAlmacen(lineas);
+    if(!r.n) return `
+        <div class="proyecto-gasto-linea">
+          <span class="proyecto-gasto-nombre">🏬 Material del almacén</span>
+          <span class="proyecto-gasto-valor negativa">${euros(0)}</span>
+        </div>`;
+    const fecha = l => l.fecha ? new Date(l.fecha + 'T00:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'short'}) : '';
+    return `
+        <details class="dinero-almacen">
+          <summary class="proyecto-gasto-linea">
+            <span class="proyecto-gasto-nombre">🏬 Material del almacén <span class="dinero-almacen-ver">ver ▾</span>${r.aprox ? '<span class="gasto-tag">aprox.</span>' : ''}</span>
+            <span class="proyecto-gasto-valor negativa">${euros(r.total)}</span>
+          </summary>
+          ${lineas.map(l => `
+          <div class="proyecto-gasto-linea dinero-almacen-linea">
+            <span class="proyecto-gasto-nombre">${l.tipo === 'devolucion' ? '↩️ Vuelve' : '📤 Sale'} · ${escapeHtml(l.articulo)} · ${numAlm(Math.abs(parseFloat(l.cantidad) || 0))} ${escapeHtml(l.unidad)}${l.coste_unitario != null ? ' × ' + euros(l.coste_unitario) : ''}${l.coste != null && l.aprox ? ' <i>(precio de hoy)</i>' : ''}${l.coste == null ? ' <i>(sin precio)</i>' : ''}</span>
+            <span class="proyecto-gasto-derecha">
+              <span class="proyecto-gasto-fecha">${fecha(l)}</span>
+              <span class="proyecto-gasto-valor">${l.coste == null ? '—' : euros(l.coste)}</span>
+            </span>
+          </div>`).join('')}
+          ${r.sinPrecio ? '<p class="presu-hint dinero-almacen-nota">Algún artículo no tiene precio: cuando lo compres (🧾 Comprar) contará aquí.</p>' : ''}
+          ${r.aprox ? '<p class="presu-hint dinero-almacen-nota">«aprox.»: salió antes de guardar su precio; se cuenta al precio de la última compra.</p>' : ''}
+        </details>`;
+  }
+
   function renderProyectoDetalleContenido(contenedor, datos, proyecto){
     const puedeVerFinanzas = (perfilActual && perfilActual.es_dueno) || tienePermiso('ver_finanzas');
     const totalAbonos = datos.abonos.reduce((acc,a)=> acc + (parseFloat(a.monto)||0), 0);
     const totalGastos = datos.gastos.reduce((acc,g)=> acc + (parseFloat(g.importe)||0), 0);
-    const utilidad = totalAbonos - totalGastos;
+    const costeAlmacen = Array.isArray(datos.costeAlmacen) ? datos.costeAlmacen : null;
+    const totalAlmacen = costeAlmacen ? resumenCosteAlmacen(costeAlmacen).total : 0;
+    const valorObra = parseFloat(proyecto.ingreso) || 0;
+    const gan = calcularGanancia(valorObra, totalAbonos, totalGastos + totalAlmacen);
+    const utilidad = gan.ganancia;
 
     const abonosHtml = datos.abonos.length ? datos.abonos.map(a => `
       <div class="proyecto-gasto-linea">
@@ -9928,15 +10021,17 @@
           <span class="proyecto-gasto-valor pendiente">${euros(Math.max(0, (parseFloat(proyecto.ingreso) || 0) - totalAbonos))}</span>
         </div>
         <div class="proyecto-gasto-linea">
-          <span class="proyecto-gasto-nombre">Gastos</span>
+          <span class="proyecto-gasto-nombre">Gastos de la obra</span>
           <span class="proyecto-gasto-valor negativa">${euros(totalGastos)}</span>
         </div>
+        ${costeAlmacen ? htmlMaterialAlmacenDinero(costeAlmacen) : ''}
         <div class="proyecto-footer">
           <div class="proyecto-footer-item">
-            <span class="proyecto-footer-label">Utilidad</span>
-            <span class="proyecto-footer-valor ${utilidad >= 0 ? 'positiva' : 'negativa'}">${euros(utilidad)}</span>
+            <span class="proyecto-footer-label">Ganancia${gan.conCobrado ? ' (con lo cobrado)' : ''}</span>
+            <span class="proyecto-footer-valor ${utilidad >= 0 ? 'positiva' : 'negativa'}" id="fichaGanancia">${euros(utilidad)}${textoPct(gan.pct)}</span>
           </div>
         </div>
+        ${!gan.conCobrado && totalAbonos < valorObra ? `<p class="presu-hint dinero-ganancia-nota">Si cobras todo. Hoy, con lo que ya cobraste, vas en <b>${euros(Math.round((totalAbonos - totalGastos - totalAlmacen) * 100) / 100)}</b>.</p>` : ''}
       </div>
       
 
@@ -9958,10 +10053,6 @@
           <div class="proyecto-footer-item">
             <span class="proyecto-footer-label">Total gastos</span>
             <span class="proyecto-footer-valor negativa">${euros(totalGastos)}</span>
-          </div>
-          <div class="proyecto-footer-item">
-            <span class="proyecto-footer-label">Utilidad</span>
-            <span class="proyecto-footer-valor ${utilidad >= 0 ? 'positiva':'negativa'}">${euros(utilidad)}</span>
           </div>
         </div>
       </div>
@@ -11104,11 +11195,62 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
   });
 
 
+  /* ---------- v1.16: GANANCIA POR OBRA (de la que más deja a la que menos) ---------- */
+  async function cargarGananciaObras(){
+    const wrap = document.getElementById('gananciaObrasWrap');
+    const el = document.getElementById('gananciaObrasList');
+    if(!wrap || !el) return;
+    if(!((perfilActual && perfilActual.es_dueno) || puedeVerFinanzasMenu())){ wrap.hidden = true; return; }
+    wrap.hidden = false;
+    el.innerHTML = '<div class="loading">Calculando…</div>';
+    try{
+      const [obras, gastosTodos, abonosTodos, coste] = await Promise.all([
+        fetchProyectos(),
+        dbFetch('/rest/v1/gastos?select=*', { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } }).then(r => r.ok ? r.json() : []),
+        db.listar('abonos', {}, 'fecha.desc').catch(() => []),
+        cargarCosteAlmacen(null)
+      ]);
+      const almacenPorObra = costeAlmacenPorObra(coste || []);
+      const filas = obras
+        .filter(p => ESTADOS_QUE_CUENTAN_INGRESO.includes(p.estado))
+        .map(p => {
+          const deLaObra = x => (x.proyecto_id != null ? String(x.proyecto_id) === String(p.id) : (x.proyecto || '').trim() === (p.nombre || '').trim());
+          const gastosObra = gastosTodos.filter(deLaObra).reduce((a, g) => a + (parseFloat(g.importe) || 0), 0);
+          const cobrado = (abonosTodos || []).filter(deLaObra).reduce((a, x) => a + (parseFloat(x.monto) || 0), 0);
+          const material = resumenCosteAlmacen(almacenPorObra[p.id]).total;
+          const gan = calcularGanancia(parseFloat(p.ingreso) || 0, cobrado, gastosObra + material);
+          return { p, gastosObra, material, gan };
+        })
+        .filter(f => f.gan.base > 0 || f.gastosObra > 0 || f.material > 0)
+        .sort((a, b) => b.gan.ganancia - a.gan.ganancia);
+      if(!filas.length){
+        el.innerHTML = '<div class="empty"><h3>Sin obras todavía</h3><p>Cuando aceptes presupuestos, aquí verás cuánto te deja cada obra.</p></div>';
+        return;
+      }
+      el.innerHTML = filas.map((f, i) => `
+        <button type="button" class="ganancia-obra" data-id="${f.p.id}">
+          <span class="ganancia-obra-pos">${i + 1}</span>
+          <span class="ganancia-obra-texto">
+            <b>${escapeHtml(f.p.nombre)}</b>
+            <span>${f.gan.conCobrado ? 'Cobrado' : 'Vale'} ${euros(f.gan.base)} · gastos ${euros(f.gastosObra)}${coste ? ' · almacén ' + euros(f.material) : ''}</span>
+          </span>
+          <span class="ganancia-obra-valor ${f.gan.ganancia >= 0 ? 'positiva' : 'negativa'}">${euros(f.gan.ganancia)}<small>${f.gan.pct == null ? '' : f.gan.pct + ' %'}</small></span>
+        </button>`).join('');
+      el.querySelectorAll('.ganancia-obra').forEach(b => b.addEventListener('click', ()=>{
+        const f = filas.find(x => String(x.p.id) === b.dataset.id);
+        if(f) abrirProyectoDetalle(f.p);
+      }));
+    } catch(err){
+      el.innerHTML = '<div class="empty"><h3>No se pudo calcular</h3><p>Revisa tu conexión e inténtalo de nuevo.</p></div>';
+    }
+  }
+
   /* ---------- GASTOS ---------- */
   let gastos = [];
   let gastosCargados = false;
   let filtroGastoTexto = '';
   let proyectosIngreso = {}; // nombre -> { ingreso, estado }
+  let costeAlmacenInformes = null; // v1.16: material del almacén de cada obra (null = no se enseña)
   const gastosListEl = document.getElementById('gastosList');
 
   async function cargarProyectosIngreso(){
@@ -11130,7 +11272,9 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
   async function cargarGastos(){
     gastosListEl.innerHTML = '<div class="loading">Cargando gastos…</div>';
     try{
+      const costePromesa = cargarCosteAlmacen(null);
       await cargarProyectosIngreso();
+      costeAlmacenInformes = await costePromesa;
       const res = await dbFetch('/rest/v1/gastos?select=*&order=fecha.desc,created_at.desc', {
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
       });
@@ -11172,7 +11316,10 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
       const totalProyecto = items.reduce((acc,g)=> acc + (parseFloat(g.importe)||0), 0);
       const info = proyectosIngreso[nombreProyecto];
       const tieneIngreso = info && info.ingreso != null;
-      const utilidad = tieneIngreso ? (parseFloat(info.ingreso) - totalProyecto) : null;
+      const lineasAlmacen = costeAlmacenInformes && nombreProyecto !== 'Sin proyecto asignado'
+        ? costeAlmacenInformes.filter(l => (l.proyecto || '').trim() === nombreProyecto) : [];
+      const totalAlmacen = resumenCosteAlmacen(lineasAlmacen).total;
+      const utilidad = tieneIngreso ? Math.round((parseFloat(info.ingreso) - totalProyecto - totalAlmacen) * 100) / 100 : null;
 
       const lineasHtml = items.map(g => `
         <div class="proyecto-gasto-linea">
@@ -11187,7 +11334,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
 
       const utilidadHtml = tieneIngreso
         ? `<div class="proyecto-footer-item">
-             <span class="proyecto-footer-label">Utilidad</span>
+             <span class="proyecto-footer-label">${lineasAlmacen.length ? 'Ganancia (con almacén)' : 'Utilidad'}</span>
              <span class="proyecto-footer-valor ${utilidad >= 0 ? 'positiva' : 'negativa'}">${euros(utilidad)}</span>
            </div>`
         : `<div class="proyecto-footer-item">
@@ -11199,6 +11346,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
         <div class="proyecto-grupo">
           <div class="proyecto-header"><h3 class="proyecto-nombre">${nombreProyecto}</h3></div>
           ${lineasHtml}
+          ${lineasAlmacen.length ? htmlMaterialAlmacenDinero(lineasAlmacen) : ''}
           <div class="proyecto-footer">
             <div class="proyecto-footer-item">
               <span class="proyecto-footer-label">Total gastos</span>
