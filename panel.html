@@ -397,6 +397,64 @@
   .foto-gasto-row .foto-gasto-btn{ width:auto; flex:1; margin:0; }
   .foto-gasto-icon{ font-size:1.3rem; }
 
+  /* ---------- v1.12: ALMACÉN ---------- */
+  .ini-atajo[hidden], .alm-btn-compra[hidden], .alm-btn-nuevo[hidden]{ display:none; }
+  .alm-btn-compra{ margin:0 0 14px; }
+  .alm-lista{ display:flex; flex-direction:column; gap:8px; }
+  .alm-art{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left; cursor:pointer;
+    padding:10px 14px 10px 10px; border-radius:12px; border:1px solid var(--line); border-left:4px solid var(--line);
+    background:var(--card); font-family:var(--letra-texto); color:var(--walnut);
+  }
+  .alm-art:active{ background:var(--stone); }
+  .alm-art.bajo{ border-left-color:var(--red); }
+  .alm-art-foto{ width:46px; height:46px; border-radius:9px; object-fit:cover; flex:none; background:var(--stone-light); }
+  .alm-art-foto.sin-foto, .alm-ficha-foto.sin-foto{ display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
+  .alm-art-cuerpo{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .alm-art-nombre{ font-weight:600; font-size:0.92rem; overflow-wrap:anywhere; }
+  .alm-art-sub{ font-size:0.74rem; color:var(--walnut-soft); }
+  .alm-etiqueta{ display:inline-block; margin-left:6px; padding:2px 7px; border-radius:10px; background:#F5DBD8; color:var(--red); font-size:0.66rem; font-weight:700; vertical-align:1px; }
+  .alm-art-stock{ display:flex; flex-direction:column; align-items:flex-end; flex:none; min-width:52px; }
+  .alm-art-stock b{ font-family:var(--letra-titulo); font-size:1.3rem; line-height:1.1; }
+  .alm-art.bajo .alm-art-stock b, .alm-art.negativo .alm-art-stock b{ color:var(--red); }
+  .alm-art-stock small{ font-size:0.7rem; color:var(--walnut-soft); }
+  .alm-btn-nuevo{ width:100%; margin:12px 0 6px; }
+  .alm-movs-caja{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:2px 14px; }
+  .alm-mov-fotos{ display:flex; gap:8px; margin-top:6px; }
+  .alm-mov-foto{ display:flex; flex-direction:column; align-items:center; gap:2px; text-decoration:none; color:var(--walnut-soft); font-size:0.66rem; }
+  .alm-mov-foto img{ width:52px; height:52px; border-radius:8px; object-fit:cover; border:1px solid var(--line); }
+  .alm-ficha-cabeza{ display:flex; gap:14px; align-items:flex-start; margin-bottom:14px; padding-right:40px; }
+  .alm-ficha-foto{ width:76px; height:76px; border-radius:12px; object-fit:cover; flex:none; background:var(--stone-light); }
+  .alm-ficha-stock{ font-family:var(--letra-texto); font-size:0.9rem; color:var(--walnut-soft); margin-bottom:3px; }
+  .alm-ficha-stock b{ font-family:var(--letra-titulo); font-size:1.7rem; color:var(--walnut); }
+  .alm-ficha-stock.bajo b{ color:var(--red); }
+  .alm-ficha-aviso{ margin-top:6px; font-size:0.78rem; font-weight:600; color:var(--red); }
+  .alm-acciones{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .alm-acciones button{ padding:11px 6px; border-radius:9px; font-family:var(--letra-texto); font-size:0.84rem; font-weight:600; cursor:pointer; }
+  .alm-accion-ancha{ grid-column:1 / -1; }
+  .alm-recuento{ background:var(--stone-light); border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:0.8rem; color:var(--walnut-soft); }
+  .alm-recuento label{ display:block; margin-bottom:6px; font-weight:600; }
+  .alm-recuento-fila{ display:flex; gap:8px; }
+  .alm-recuento-fila input{ flex:1; min-width:0; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-size:0.95rem; color:var(--walnut); }
+  .alm-recuento-fila .avisos-push-activar{ flex:none; }
+  .alm-foto-fila{ display:flex; align-items:center; gap:8px; }
+  .alm-foto-fila .btn-dictar{ padding:9px 12px; border-radius:8px; font-family:var(--letra-texto); font-size:0.84rem; cursor:pointer; }
+  .alm-foto-mini{ width:46px; height:46px; border-radius:9px; background:var(--stone-light); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:1.3rem; overflow:hidden; flex:none; }
+  .alm-foto-mini img{ width:100%; height:100%; object-fit:cover; }
+  .alm-linea{ border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; background:var(--stone-light); display:flex; flex-direction:column; gap:8px; }
+  .alm-linea-fila{ display:flex; gap:8px; align-items:flex-end; }
+  .alm-linea select{ flex:1; min-width:0; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:var(--letra-texto); font-size:0.92rem; color:var(--walnut); }
+  .alm-linea-quitar{ flex:none; width:38px; height:38px; border-radius:50%; border:none; background:var(--card); color:var(--walnut-soft); cursor:pointer; }
+  .alm-linea-campo{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; font-size:0.72rem; font-weight:600; color:var(--walnut-soft); }
+  .alm-linea-campo input{ width:100%; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:var(--letra-texto); font-size:0.92rem; color:var(--walnut); }
+  .alm-linea-foto{ flex:none; width:44px; height:42px; border-radius:8px; border:1px dashed var(--line); background:var(--card); font-size:1.1rem; cursor:pointer; padding:0; overflow:hidden; }
+  .alm-linea-foto img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .alm-btn-linea{ width:100%; margin:0 0 12px; }
+  .alm-compra-total{ display:flex; justify-content:space-between; align-items:baseline; padding:10px 2px 0; border-top:1px solid var(--line); font-family:var(--letra-texto); color:var(--walnut-soft); }
+  .alm-compra-total b{ font-family:var(--letra-titulo); font-size:1.2rem; color:var(--walnut); }
+  .alm-hoy{ flex-wrap:nowrap; }
+  .alm-hoy-btn{ flex:none; padding:9px 12px; border-radius:9px; border:1px solid var(--line); background:#fff; color:var(--walnut); font-family:var(--letra-texto); font-size:0.82rem; font-weight:600; cursor:pointer; }
+  .presu-row input[type="date"]{ width:100%; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--stone-light); font-family:var(--letra-texto); font-size:0.92rem; color:var(--walnut); }
   .foto-modal{
     position:fixed; inset:0; background:rgba(46,38,30,0.55); display:none;
     align-items:flex-end; justify-content:center; z-index:200;
@@ -1753,6 +1811,7 @@
         <button type="button" class="ini-tarjeta" data-tarjeta="clientes"><span class="ini-globo" hidden></span><span class="ini-icono">👥</span><span><span class="ini-nombre">Clientes</span><span class="ini-sub"></span></span></button>
         <button type="button" class="ini-tarjeta" data-tarjeta="finanzas"><span class="ini-globo" hidden></span><span class="ini-icono">💶</span><span><span class="ini-nombre">Finanzas</span><span class="ini-sub"></span></span></button>
         <button type="button" class="ini-tarjeta" data-tarjeta="fotos"><span class="ini-globo" hidden></span><span class="ini-icono">📷</span><span><span class="ini-nombre">Fotos de obra</span><span class="ini-sub"></span></span></button>
+        <button type="button" class="ini-tarjeta" data-tarjeta="almacen" hidden><span class="ini-globo" hidden></span><span class="ini-icono">🏬</span><span><span class="ini-nombre">Almacén</span><span class="ini-sub"></span></span></button>
       </div>
     </div>
 
@@ -1760,6 +1819,7 @@
       <button type="button" class="ini-atajo" data-tarjeta="agenda">📅<span>Agenda</span></button>
       <button type="button" class="ini-atajo" data-tarjeta="fotos">📷<span>Fotos</span></button>
       <button type="button" class="ini-atajo" data-tarjeta="hoy">✅<span>Pendientes</span></button>
+      <button type="button" class="ini-atajo" data-tarjeta="almacen" hidden>🏬<span>Almacén</span></button>
     </div>
 
     <div class="agenda-hoy" id="inicioHoy" hidden></div>
@@ -2196,6 +2256,11 @@
       <button type="button" class="avisos-push-activar" id="btnAvisosPushAjustes">Activar</button>
     </div>
 
+    <div class="avisos-push-ajustes" id="almAjustes" hidden>
+      <div class="avisos-push-texto"><b>🏬 Almacén</b><span id="almAjustesEstado">…</span></div>
+      <button type="button" class="avisos-push-activar" id="btnAlmAjustes">Encender</button>
+    </div>
+
     <div class="presu-form">
       <div class="presu-divider">Tu negocio</div>
       <div class="presu-group">
@@ -2539,12 +2604,31 @@
       <div class="hoy-bloque-titulo">📅 Hoy en la agenda</div>
       <div class="agenda-hoy" id="hoyAgendaLista"></div>
     </div>
+    <div class="hoy-bloque" id="hoyAlmWrap" hidden>
+      <div class="hoy-bloque-titulo rojo">🏬 Material por comprar</div>
+      <div class="inicio-feed" id="hoyAlmLista"></div>
+    </div>
     <div class="hoy-bloque" id="hoyPendWrap">
       <div class="hoy-bloque-titulo">📝 Pendientes de las obras</div>
       <div id="pendientesListaGeneral">
         <div class="loading">Cargando…</div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- v1.12: ALMACÉN. Las compras suman, lo que sale a las obras resta. -->
+<section class="view" id="view-almacen">
+  <div class="presu-wrap">
+    <div class="presu-header">
+      <h2>🏬 Almacén</h2>
+      <p>Lo que tienes guardado. Las compras suman y lo que sale a las obras resta.</p>
+    </div>
+    <button type="button" class="presu-btn-generar alm-btn-compra" id="btnAlmCompra" hidden>🧾 Nueva compra</button>
+    <div class="alm-lista" id="almLista"><div class="loading">Cargando…</div></div>
+    <button type="button" class="btn-anotar-pendiente alm-btn-nuevo" id="btnAlmNuevoArticulo" hidden>＋ Añadir otro artículo</button>
+    <div class="inicio-feed-titulo">Últimos movimientos</div>
+    <div class="alm-movs" id="almMovs"></div>
   </div>
 </section>
 
@@ -2861,8 +2945,76 @@
   <button type="button" class="nav-more-item" data-nuevo="pendiente"><span class="nav-more-ico">📌</span><span>Nuevo pendiente<small>Algo que falta en una obra</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="foto"><span class="nav-more-ico">📷</span><span>Nueva foto<small>De una obra</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="gasto"><span class="nav-more-ico">➖</span><span>Nuevo gasto<small>Material, gasolina…</small></span></button>
+  <button type="button" class="nav-more-item" data-nuevo="compra"><span class="nav-more-ico">🧾</span><span>Nueva compra<small>Material para el almacén</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="ingreso"><span class="nav-more-ico">➕</span><span>Nuevo ingreso<small>Un cobro de un cliente</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="simulacion"><span class="nav-more-ico">✨</span><span>Nueva simulación<small>Manda tu enlace: el cliente sube su foto</small></span></button>
+</div>
+
+<!-- v1.12: ALMACÉN · ficha de un artículo -->
+<div class="foto-modal" id="almArticuloSheet">
+  <div class="foto-modal-box">
+    <div id="almArticuloCuerpo"></div>
+    <button type="button" class="foto-modal-cancelar" id="btnCerrarAlmArticulo">Cerrar</button>
+  </div>
+</div>
+
+<!-- v1.12: ALMACÉN · crear o cambiar un artículo -->
+<div class="foto-modal" id="almEditarSheet">
+  <div class="foto-modal-box">
+    <h3 id="almEditarTitulo">Nuevo artículo</h3>
+    <div class="presu-group"><label for="almEdNombre">Nombre</label><input type="text" id="almEdNombre" maxlength="60" placeholder="Ej.: Cinta de carrocero"></div>
+    <div class="presu-row">
+      <div class="presu-group"><label for="almEdUnidad">Unidad</label><select id="almEdUnidad"></select></div>
+      <div class="presu-group"><label for="almEdMinimo">Avísame si bajo de <span class="opt">(opcional)</span></label><input type="number" id="almEdMinimo" min="0" step="any" inputmode="decimal" placeholder="Ej.: 5"></div>
+    </div>
+    <div class="presu-group"><label for="almEdCategoria">En Finanzas, sus compras van como</label><select id="almEdCategoria"></select></div>
+    <div class="presu-group">
+      <label>Foto del artículo <span class="opt">(opcional)</span></label>
+      <div class="alm-foto-fila"><span class="alm-foto-mini" id="almEdFotoMini">📦</span><button type="button" class="btn-dictar" id="btnAlmEdFoto">📷 Foto</button><button type="button" class="btn-dictar oculto" id="btnAlmEdQuitarFoto">Quitar</button></div>
+      <input type="file" id="almEdFotoInput" accept="image/*" hidden>
+    </div>
+    <button type="button" class="presu-btn-generar" id="btnAlmEdGuardar">Guardar</button>
+    <button type="button" class="presu-btn-secundario oculto" id="btnAlmEdOcultar">Quitar del almacén</button>
+    <button type="button" class="foto-modal-cancelar" id="btnCancelarAlmEditar">Cancelar</button>
+  </div>
+</div>
+
+<!-- v1.12: ALMACÉN · sacar a una obra / devolver lo que sobró -->
+<div class="foto-modal" id="almSalidaSheet">
+  <div class="foto-modal-box">
+    <h3 id="almSalidaTitulo">Sacar del almacén</h3>
+    <p class="pendiente-sheet-proyecto" id="almSalidaAyuda"></p>
+    <div class="presu-group"><label for="almSalidaArticulo">Artículo</label><select id="almSalidaArticulo"></select></div>
+    <div class="presu-group"><label for="almSalidaCantidad" id="almSalidaCantidadLabel">¿Cuánto?</label><input type="number" id="almSalidaCantidad" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+    <div class="presu-group"><label for="almSalidaObra">Obra</label><select id="almSalidaObra"></select></div>
+    <div class="presu-group"><label for="almSalidaNota">Nota <span class="opt">(opcional)</span></label><input type="text" id="almSalidaNota" maxlength="300" placeholder="Ej.: para el salón"></div>
+    <button type="button" class="presu-btn-generar" id="btnAlmSalidaGuardar">Guardar</button>
+    <button type="button" class="foto-modal-cancelar" id="btnCancelarAlmSalida">No sale del almacén</button>
+  </div>
+</div>
+
+<!-- v1.12: ALMACÉN · compra a mano (con foto del ticket y de cada artículo) -->
+<div class="foto-modal" id="almCompraSheet">
+  <div class="foto-modal-box">
+    <h3>🧾 Nueva compra</h3>
+    <div class="presu-row">
+      <div class="presu-group"><label for="almCompraFecha">Fecha</label><input type="date" id="almCompraFecha"></div>
+      <div class="presu-group"><label for="almCompraTienda">Tienda <span class="opt">(opcional)</span></label><input type="text" id="almCompraTienda" maxlength="80" placeholder="Ej.: Leroy Merlin"></div>
+    </div>
+    <div class="presu-group">
+      <label>Foto del ticket o la factura <span class="opt">(opcional)</span></label>
+      <div class="alm-foto-fila"><span class="alm-foto-mini" id="almTicketMini">🧾</span><button type="button" class="btn-dictar" id="btnAlmTicket">📷 Foto del ticket</button><button type="button" class="btn-dictar oculto" id="btnAlmTicketQuitar">Quitar</button></div>
+      <input type="file" id="almTicketInput" accept="image/*" hidden>
+    </div>
+    <div class="presu-group"><label for="almCompraObra">¿Para dónde es?</label><select id="almCompraObra"></select></div>
+    <div class="presu-divider">Qué compraste</div>
+    <div id="almCompraLineas"></div>
+    <button type="button" class="btn-anotar-pendiente alm-btn-linea" id="btnAlmCompraLinea">＋ Otro artículo</button>
+    <div class="alm-compra-total"><span>Total</span><b id="almCompraTotal">0,00 €</b></div>
+    <input type="file" id="almLineaFotoInput" accept="image/*" hidden>
+    <button type="button" class="presu-btn-generar" id="btnAlmCompraGuardar">Guardar compra</button>
+    <button type="button" class="foto-modal-cancelar" id="btnCancelarAlmCompra">Cancelar</button>
+  </div>
 </div>
 
 <!-- v1.8: elegir la obra (para «Nuevo pendiente» desde el ＋) -->
@@ -2914,7 +3066,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.11 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.12 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3019,7 +3171,7 @@
     };
   })();
 
-  const RPC_LECTURA = ['listar_suelos', 'yo_suelos', 'equipo_suelos'];
+  const RPC_LECTURA = ['listar_suelos', 'yo_suelos', 'equipo_suelos', 'almacen_suelos', 'movimientos_almacen_suelos'];
   // Lo que se puede guardar sin cobertura y mandar después.
   const COLA_CREAR = ['proyecto_historial', 'pendientes', 'materiales_obra', 'notas_cliente', 'abonos', 'gastos', 'fotos_obra', 'citas'];
   const COLA_ACTUALIZAR = ['pendientes', 'materiales_obra', 'citas'];
@@ -3350,6 +3502,9 @@
       { clave: 'registrar_dinero', label: 'Registrar ingresos y gastos (ve Finanzas)' },
       { clave: 'ver_finanzas', label: 'Ver informes, finanzas y cobros pendientes' },
       { clave: 'borrar_gasto', label: 'Borrar gastos' },
+    ]},
+    { grupo: 'Almacén', items: [
+      { clave: 'comprar_material', label: 'Comprar material para el almacén (apunta el gasto, ve los precios y hace recuentos)' },
     ]},
     { grupo: 'Administración', items: [
       { clave: 'editar_ajustes', label: 'Editar Ajustes (precios, márgenes, datos del negocio)' },
@@ -4423,6 +4578,8 @@
   function aplicarRestriccionesDePermisos(){
     // v1.8: el ＋ solo enseña lo que este rol puede crear
     pintarMenuNuevo();
+    // v1.12: el almacén (si la empresa lo tiene encendido) añade «Nueva compra», su tarjeta y su interruptor
+    cargarAlmacenEstado().then(()=>{ pintarMenuNuevo(); pintarAlmacenEnInicio(); pintarAlmacenAjustes(); });
     const itemAjustes = document.getElementById('headerPerfilAjustes');
     const puedeEditarAjustes = tienePermiso('editar_ajustes');
     const puedeGestionarUsuarios = tienePermiso('gestionar_usuarios');
@@ -4490,7 +4647,7 @@
   const toastEl = document.getElementById('toast');
 
   /* ---------- NAVEGACION ENTRE VISTAS ---------- */
-  const views = ['inicio','urgente','agenda','leads','clientes','cliente-detalle','presupuestador','facturacion','fotos','proyectos','proyectos-todos','proyecto-detalle','ajustes','equipo','dinero','informes','pendientes'];
+  const views = ['inicio','urgente','agenda','leads','clientes','cliente-detalle','presupuestador','facturacion','fotos','proyectos','proyectos-todos','proyecto-detalle','ajustes','equipo','dinero','informes','pendientes','almacen'];
   // Al volver al panel desde otra app, refrescar lo que más cambia (leads e Inicio).
   document.addEventListener('visibilitychange', ()=>{
     if(document.visibilityState !== 'visible' || !sesionActual) return;
@@ -4533,6 +4690,7 @@
     if(nombre !== 'ajustes') deshacerTemaSinGuardar(); // diseño probado sin guardar
     if(nombre === 'ajustes' && typeof poblarFormularioAjustes === 'function') poblarFormularioAjustes();
     if(nombre === 'equipo' && typeof cargarVistaEquipo === 'function') cargarVistaEquipo();
+    if(nombre === 'almacen' && typeof cargarVistaAlmacen === 'function') cargarVistaAlmacen();
     if(nombre === 'clientes' && typeof cargarClientes === 'function') cargarClientes();
     if(nombre === 'presupuestador' && typeof proyectoEditandoId !== 'undefined'){
       proyectoEditandoId = null;
@@ -4698,7 +4856,8 @@
     foto: ()=> true,
     gasto: ()=> puedeVerFinanzasMenu(),
     ingreso: ()=> puedeVerFinanzasMenu(),
-    simulacion: ()=> (tienePermiso('gestionar_leads') || tienePermiso('subir_simulaciones')) && !!slugEmpresa()
+    simulacion: ()=> (tienePermiso('gestionar_leads') || tienePermiso('subir_simulaciones')) && !!slugEmpresa(),
+    compra: ()=> !!(almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar)
   };
   const ACCION_NUEVO = {
     lead: ()=>{ irAVista('leads'); document.getElementById('btnNuevoLeadManual').click(); },
@@ -4709,7 +4868,8 @@
     foto: ()=>{ abrirFotosObra(); document.getElementById('btnFotoObraCamara').click(); },
     gasto: ()=>{ irAVista('facturacion'); abrirDinero('gasto'); },
     ingreso: ()=>{ irAVista('facturacion'); abrirDinero('ingreso'); },
-    simulacion: ()=> compartirEnlaceSimulador(enlaceSimuladorDeSlug(slugEmpresa()))
+    simulacion: ()=> compartirEnlaceSimulador(enlaceSimuladorDeSlug(slugEmpresa())),
+    compra: ()=>{ irAVista('almacen'); abrirCompraAlmacen(); }
   };
   function pintarMenuNuevo(){
     let alguno = false;
@@ -7550,7 +7710,7 @@
     }
   }
 
-  async function marcarPendienteResuelto(id, nombreProyecto){
+  async function marcarPendienteResuelto(id, nombreProyecto, pe){
     try{
       const res = await dbFetch('/rest/v1/pendientes?id=eq.' + id, {
         method: 'PATCH',
@@ -7559,6 +7719,8 @@
       });
       if(!res.ok) throw new Error();
       if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[nombreProyecto];
+      // v1.12: si lo que faltaba es material del almacén, ofrece sacarlo
+      if(pe && pe.proyecto_id) ofrecerSalidaAlmacen([pe.categoria, pe.nota].filter(Boolean).join(' '), { id: pe.proyecto_id, nombre: nombreProyecto });
       ofrecerDeshacer('✓ Pendiente resuelto', async ()=>{
         const f = await db.actualizar('pendientes', { id }, { resuelto: false, resuelto_at: null });
         if(!f || !f.length) throw new Error();
@@ -7779,7 +7941,7 @@
         if(fila.classList.contains('saliendo')) return;
         quitarFila(fila);
         const nombreProyecto = btn.dataset.proyecto;
-        await marcarPendienteResuelto(parseInt(btn.dataset.pend), nombreProyecto);
+        await marcarPendienteResuelto(parseInt(btn.dataset.pend), nombreProyecto, (todos || []).find(x => String(x.id) === btn.dataset.pend));
         pendientesPorProyectoCache[nombreProyecto] = Math.max(0, (pendientesPorProyectoCache[nombreProyecto] || 1) - 1);
       }));
       listaEl.querySelectorAll('.tarea-check[data-paso]').forEach(btn => btn.addEventListener('click', async () => {
@@ -8209,7 +8371,8 @@
     proyectos: ()=> irAVista('proyectos'),
     clientes: ()=> irAVista('clientes'),
     finanzas: ()=> irAVista('facturacion'),
-    fotos: ()=> abrirFotosObra()
+    fotos: ()=> abrirFotosObra(),
+    almacen: ()=> irAVista('almacen')
   };
   document.querySelectorAll('.ini-atajo[data-tarjeta]').forEach(t => t.addEventListener('click', ()=>{
     const accion = ACCION_TARJETA[t.dataset.tarjeta];
@@ -8226,6 +8389,7 @@
     const hoyEl = document.getElementById('inicioHoy');
     if(!feedEl || !menuWrap) return;
     pintarSaludoInicio();
+    cargarAlmacenEstado(true).then(pintarAlmacenEnInicio);
 
     const atajos = document.getElementById('inicioAtajos');
     if(atajos) atajos.hidden = !soloVeProyectosAsignados();
@@ -8267,7 +8431,8 @@
         verClientes ? db.listar('clientes', {}).catch(vacio) : Promise.resolve([]),
         verFinanzas ? db.listar('abonos', {}).catch(vacio) : Promise.resolve([]),
         cargarUsuariosSinRol(),
-        cargarDatosAgenda().catch(()=>{})
+        cargarDatosAgenda().catch(()=>{}),
+        cargarAlmacenEstado(true).catch(()=>{})
       ]);
       const hoy = hoyISO();
       const manana = sumarDiasISO(hoy, 1);
@@ -8310,12 +8475,15 @@
       const segN = obrasSeguimientoCliente(proyectos).length;
       // v2.70: una sola tarjeta «Lo que toca hoy» = Urgente + citas y obras de hoy + Pendientes
       const numPend = pendientesAbiertos.length + obrasConPaso.length + sinRolN + segN;
+      // v1.12: el material por comprar del almacén (solo para quien compra)
+      const porComprarN = (almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar) ? articulosPorComprar().length : 0;
       const textosHoy = [
         textoUrgente,
+        porComprarN ? plural(porComprarN, 'material por comprar', 'materiales por comprar') : '',
         partes.length ? 'Hoy: ' + partes.join(' y ') : '',
         numPend ? plural(numPend, 'pendiente', 'pendientes') : ''
       ].filter(Boolean);
-      pintarTarjetaInicio('hoy', { numero: urgentes.length + evHoy.length + numPend, color: urgentes.length ? 'rojo' : '',
+      pintarTarjetaInicio('hoy', { numero: urgentes.length + evHoy.length + numPend + porComprarN, color: (urgentes.length || porComprarN) ? 'rojo' : '',
         texto: textosHoy.length ? textosHoy.join(' · ') : 'Todo al día' });
 
       // Proyectos
@@ -8646,7 +8814,7 @@
 
   // ---------- «Lo que toca hoy» (v2.70): Urgente + lo de hoy de la Agenda + Pendientes ----------
   function actualizarTodoAlDia(){
-    const vacio = ['hoyUrgenteWrap', 'hoyAgendaWrap', 'hoyPendWrap'].every(id => document.getElementById(id).hidden);
+    const vacio = ['hoyUrgenteWrap', 'hoyAgendaWrap', 'hoyPendWrap', 'hoyAlmWrap'].every(id => document.getElementById(id).hidden);
     document.getElementById('hoyTodoAlDia').hidden = !vacio;
   }
   async function pintarAgendaDeHoy(){
@@ -8669,6 +8837,7 @@
     cargarUrgente();
     pintarAgendaDeHoy();
     cargarPendientesGeneral();
+    pintarAlmacenHoy();
   }
 
   async function cargarUrgente(){
@@ -9875,13 +10044,14 @@
           return;
         }
         const id = parseInt(btn.dataset.id);
+        const peResuelto = (datos.pendientes || []).find(pe => pe.id === id);
         datos.pendientes = (datos.pendientes || []).filter(pe => pe.id !== id);
         pendientesPorProyectoCache[proyecto.nombre] = datos.pendientes.length;
         const numPend = contenedor.querySelector('.ficha-tab[data-tab="pendientes"] .ficha-tab-num');
         if(numPend){ if(datos.pendientes.length) numPend.textContent = datos.pendientes.length; else numPend.remove(); }
         const vacio = contenedor.querySelector('#pendientesVacio');
         if(vacio && !datos.pendientes.length) vacio.hidden = false;
-        await marcarPendienteResuelto(id, proyecto.nombre);
+        await marcarPendienteResuelto(id, proyecto.nombre, peResuelto ? Object.assign({ proyecto_id: proyecto.id }, peResuelto) : null);
       });
     });
     conectarFotosPendientes(contenedor, datos.pendientes, datos.fotos, ()=> proyecto.cliente || proyecto.nombre);
@@ -10019,6 +10189,7 @@
     if(nombre === 'informes' || nombre === 'proyectos-todos') return tienePermiso('ver_finanzas');
     if(nombre === 'equipo') return tienePermiso('gestionar_usuarios');
     if(nombre === 'ajustes') return tienePermiso('editar_ajustes') || tienePermiso('gestionar_usuarios');
+    if(nombre === 'almacen') return !almacenEstado || !!almacenEstado.activo;
     return true;
   }
 
@@ -10270,6 +10441,8 @@
         await db.actualizar('materiales_obra', { id: m.id }, { estado: nuevo });
         await registrarHistorial(proyecto, 'material', m.material + ': ' + ESTADOS_MATERIAL[nuevo].toLowerCase(), { proyecto_id: proyecto.id });
         await recargarFichaObra(proyecto);
+        // v1.12: lo que llega a la obra, ¿sale del almacén?
+        if(nuevo === 'en_obra') ofrecerSalidaAlmacen(m.material, proyecto, m.cantidad, m.unidad);
       } catch(err){
         toast(mensajeErrorObra(err, 'No se pudo cambiar el estado.'));
         btn.disabled = false;
@@ -10976,7 +11149,7 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
           <span class="proyecto-gasto-derecha">
             <span class="proyecto-gasto-fecha">${g.fecha ? new Date(g.fecha + 'T00:00:00').toLocaleDateString('es-ES', {day:'numeric', month:'short'}) : ''}</span>
             <span class="proyecto-gasto-valor">${euros(parseFloat(g.importe) || 0)}</span>
-            <button class="proyecto-gasto-borrar" data-id="${g.id}" title="Borrar">✕</button>
+            <button class="proyecto-gasto-borrar" data-id="${g.id}" title="${esGastoDeCompra(g) ? 'Anular la compra (también sale del almacén)' : 'Borrar'}">✕</button>
           </span>
         </div>
       `).join('');
@@ -11011,8 +11184,44 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     });
   }
 
+  // v1.12: un gasto «🏬» es una compra del almacén. Al borrarlo se anula la compra: la base quita
+  // también lo que entró al almacén. Se va ya y se borra de verdad a los 5 s si no se toca «Deshacer».
+  function esGastoDeCompra(g){ return !!(g && typeof g.concepto === 'string' && g.concepto.startsWith('🏬 ')); }
+  function anularCompraDesdeGasto(g){
+    const anterior = gastos.slice();
+    gastos = gastos.filter(x => x.id !== g.id);
+    renderGastos();
+    const nombre = g.concepto.replace(/^🏬\s*/, '').split(' · ').slice(0, 2).join(' · ');
+    ofrecerDeshacer('Compra anulada: ' + nombre, ()=>{
+      gastos = anterior;
+      renderGastos();
+    }, { alTerminar: async ()=>{
+      try{
+        const res = await dbFetch('/rest/v1/gastos?id=eq.' + g.id, {
+          method: 'DELETE',
+          headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer': 'return=minimal' }
+        });
+        if(!res.ok) throw new Error();
+        if(g.proyecto){
+          if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[g.proyecto];
+          await registrarHistorial({ nombre: g.proyecto, id: g.proyecto_id }, 'gasto_borrado', `Compra anulada: ${g.concepto} — ${euros(g.importe)}`);
+        }
+        await cargarAlmacenEstado(true);
+        pintarAlmacenEnInicio();
+        const vAlm = document.getElementById('view-almacen');
+        if(vAlm && vAlm.classList.contains('active')) cargarVistaAlmacen();
+      } catch(err){
+        gastos = anterior;
+        renderGastos();
+        toast('No se pudo anular la compra. Intenta de nuevo.');
+      }
+    } });
+  }
+
   async function borrarGasto(id){
     if(!tienePermiso('borrar_gasto')){ toast('No tienes permiso para borrar gastos.'); return; }
+    const gastoCompra = gastos.find(g => g.id === id);
+    if(esGastoDeCompra(gastoCompra)){ anularCompraDesdeGasto(gastoCompra); return; }
     if(!confirm('¿Borrar este gasto? No se puede deshacer.')) return;
     const anterior = gastos.slice();
     const gastoBorrado = gastos.find(g => g.id === id);
@@ -13158,6 +13367,587 @@ ${utilidadNeta >= 0 ? 'Tu negocio está dejando ganancia por encima de los gasto
     }
   }
 
+
+  /* =====================================================================
+     v1.12 · ALMACÉN (primera entrega)
+     Las compras suman (y apuntan su gasto en Finanzas), lo que sale a las
+     obras resta, lo que sobra vuelve y el recuento corrige. Opción de cada
+     empresa (Ajustes → Almacén), apagada por defecto.
+     ===================================================================== */
+  let almacenEstado = null;          // { activo, puede_comprar, ve_precios, articulos }
+  let almacenDisponible = true;      // false si la base aún no tiene el almacén
+  let almacenCargando = null;
+  const UNIDADES_ALMACEN = ['uds', 'cubos', 'sacos', 'cajas', 'rollos', 'm²', 'ml', 'l', 'kg'];
+
+  async function cargarAlmacenEstado(forzar){
+    if(almacenCargando) return almacenCargando;
+    if(almacenEstado && !forzar) return almacenEstado;
+    almacenCargando = (async ()=>{
+      try{
+        almacenEstado = await rpc('almacen_suelos', {});
+        almacenDisponible = true;
+      } catch(err){
+        if(!err.sinRed && err.codigo !== 'SESION_CADUCADA') almacenDisponible = false;
+        if(!almacenEstado) almacenEstado = { activo: false, puede_comprar: false, ve_precios: false, articulos: [] };
+      }
+      return almacenEstado;
+    })();
+    try{ return await almacenCargando; } finally { almacenCargando = null; }
+  }
+  function articulosAlmacen(){ return (almacenEstado && almacenEstado.articulos) || []; }
+  function articuloPorId(id){ return articulosAlmacen().find(a => String(a.id) === String(id)) || null; }
+  function numAlm(n){
+    const v = Math.round((Number(n) || 0) * 1000) / 1000;
+    return String(v).replace('.', ',');
+  }
+  function leerNumero(txt){
+    const v = parseFloat(String(txt == null ? '' : txt).replace(',', '.'));
+    return isFinite(v) ? v : null;
+  }
+  function articuloBajo(a){ return a.minimo != null && Number(a.stock) <= Number(a.minimo); }
+  function articulosPorComprar(){ return articulosAlmacen().filter(articuloBajo); }
+  function quitarTildes(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  // El artículo del almacén que más se parece a un texto («Cola / adhesivo», «Pegante», «falta rodapié»…)
+  const SINONIMOS_ALMACEN = { cola: 'pegante', adhesivo: 'pegante', pegamento: 'pegante', remate: 'perfiles', perfil: 'perfiles',
+    platina: 'platinas', zocalo: 'rodapie', autonivelante: 'autonivelante', nivelante: 'autonivelante', primer: 'imprimacion', espuma: 'manta', base: 'manta' };
+  function articuloParecido(texto){
+    const t = quitarTildes(texto);
+    if(!t.trim()) return null;
+    const palabrasTexto = t.split(/[^a-z0-9ñ]+/).filter(Boolean).map(w => SINONIMOS_ALMACEN[w] || w);
+    let mejor = null, puntos = 0;
+    articulosAlmacen().forEach(a => {
+      const claves = quitarTildes(a.nombre).split(/[^a-z0-9ñ]+/).filter(w => w.length >= 4);
+      const n = claves.filter(c => palabrasTexto.some(w => w === c || w.startsWith(c) || c.startsWith(w) && w.length >= 4)).length;
+      if(n > puntos){ puntos = n; mejor = a; }
+    });
+    return mejor;
+  }
+  function textoStock(a){ return numAlm(a.stock) + ' ' + (a.unidad || ''); }
+  function fotoArticuloHtml(a, clase){
+    return a && a.foto_url && /^https:\/\//.test(a.foto_url)
+      ? `<img class="${clase}" src="${escapeHtml(a.foto_url)}" alt="" loading="lazy">`
+      : `<span class="${clase} sin-foto">📦</span>`;
+  }
+
+  // ---------- Inicio, «Lo que toca hoy» y Ajustes ----------
+  function pintarAlmacenEnInicio(){
+    const activo = !!(almacenEstado && almacenEstado.activo);
+    const t = document.querySelector('.ini-tarjeta[data-tarjeta="almacen"]');
+    const atajo = document.querySelector('.ini-atajo[data-tarjeta="almacen"]');
+    if(atajo) atajo.hidden = !activo;
+    if(!t) return;
+    t.hidden = !activo;
+    if(!activo) return;
+    const faltan = almacenEstado.puede_comprar ? articulosPorComprar().length : 0;
+    const n = articulosAlmacen().length;
+    pintarTarjetaInicio('almacen', { numero: faltan, color: 'rojo',
+      texto: faltan ? plural(faltan, 'por comprar', 'por comprar') : plural(n, 'artículo', 'artículos') });
+  }
+  async function pintarAlmacenHoy(){
+    const wrap = document.getElementById('hoyAlmWrap');
+    const lista = document.getElementById('hoyAlmLista');
+    await cargarAlmacenEstado(true);
+    const faltan = (almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar) ? articulosPorComprar() : [];
+    if(!faltan.length){ wrap.hidden = true; lista.innerHTML = ''; actualizarTodoAlDia(); return; }
+    lista.innerHTML = faltan.map(a => `
+      <div class="inicio-card atencion alm-hoy" data-id="${a.id}">
+        <div class="inicio-card-info">
+          <div class="inicio-card-nombre">⚠️ ${escapeHtml(a.nombre)}</div>
+          <div class="inicio-card-detalle">${Number(a.stock) <= 0 ? 'No queda nada' : 'Quedan ' + escapeHtml(textoStock(a))} · mínimo ${escapeHtml(numAlm(a.minimo))}</div>
+        </div>
+        <button type="button" class="alm-hoy-btn" data-id="${a.id}">🧾 Comprar</button>
+      </div>`).join('');
+    lista.querySelectorAll('.alm-hoy-btn').forEach(b => b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      irAVista('almacen');
+      abrirCompraAlmacen([b.dataset.id]);
+    }));
+    lista.querySelectorAll('.alm-hoy').forEach(c => c.addEventListener('click', ()=>{
+      irAVista('almacen');
+      abrirArticuloAlmacen(c.dataset.id);
+    }));
+    wrap.hidden = false;
+    actualizarTodoAlDia();
+  }
+  function pintarAlmacenAjustes(){
+    const caja = document.getElementById('almAjustes');
+    if(!caja) return;
+    caja.hidden = !almacenDisponible || !tienePermiso('editar_ajustes');
+    if(caja.hidden) return;
+    const activo = !!(almacenEstado && almacenEstado.activo);
+    document.getElementById('almAjustesEstado').textContent = activo
+      ? 'Encendido · las compras suman y lo que sale a las obras resta'
+      : 'Apagado · enciéndelo para llevar el control del material';
+    const btn = document.getElementById('btnAlmAjustes');
+    btn.textContent = activo ? 'Apagar' : 'Encender';
+    btn.classList.toggle('secundario', activo);
+  }
+  document.getElementById('btnAlmAjustes').addEventListener('click', async ()=>{
+    const btn = document.getElementById('btnAlmAjustes');
+    const encender = !(almacenEstado && almacenEstado.activo);
+    btn.disabled = true;
+    try{
+      almacenEstado = await rpc('activar_almacen_suelos', { p_activo: encender });
+      toast(encender ? '🏬 Almacén encendido. Lo tienes en Inicio.' : 'Almacén apagado. Lo guardado no se borra.');
+      pintarAlmacenAjustes(); pintarMenuNuevo(); pintarAlmacenEnInicio();
+    } catch(err){
+      toast(err.message || 'No se pudo cambiar.');
+    } finally { btn.disabled = false; }
+  });
+
+  // ---------- Vista Almacén ----------
+  async function cargarVistaAlmacen(){
+    const lista = document.getElementById('almLista');
+    if(!almacenEstado) lista.innerHTML = '<div class="loading">Cargando…</div>';
+    await cargarAlmacenEstado(true);
+    pintarVistaAlmacen();
+    pintarMovimientosAlmacen();
+  }
+  function pintarVistaAlmacen(){
+    const lista = document.getElementById('almLista');
+    const comprar = !!(almacenEstado && almacenEstado.puede_comprar);
+    document.getElementById('btnAlmCompra').hidden = !comprar;
+    document.getElementById('btnAlmNuevoArticulo').hidden = !comprar;
+    if(!almacenEstado || !almacenEstado.activo){
+      lista.innerHTML = '<div class="empty"><h3>El almacén está apagado</h3><p>Se enciende en Ajustes → Almacén.</p></div>';
+      return;
+    }
+    const arts = articulosAlmacen();
+    if(!arts.length){ lista.innerHTML = '<div class="empty"><h3>Sin artículos</h3><p>Añade el primero con «＋ Añadir otro artículo».</p></div>'; return; }
+    const precios = !!almacenEstado.ve_precios;
+    const orden = arts.slice().sort((a, b) => (articuloBajo(b) - articuloBajo(a)) || ((a.orden || 0) - (b.orden || 0)));
+    lista.innerHTML = orden.map(a => {
+      const bajo = articuloBajo(a);
+      const sub = [
+        a.minimo != null ? 'Mínimo ' + numAlm(a.minimo) : (comprar ? 'Sin mínimo · tócalo para ponerlo' : ''),
+        precios && a.precio != null ? euros(a.precio) + ' / ' + a.unidad : ''
+      ].filter(Boolean).join(' · ');
+      return `
+        <button type="button" class="alm-art${bajo ? ' bajo' : ''}${Number(a.stock) < 0 ? ' negativo' : ''}" data-id="${a.id}">
+          ${fotoArticuloHtml(a, 'alm-art-foto')}
+          <span class="alm-art-cuerpo">
+            <span class="alm-art-nombre">${escapeHtml(a.nombre)}${bajo ? '<span class="alm-etiqueta">Por comprar</span>' : ''}</span>
+            ${sub ? `<span class="alm-art-sub">${escapeHtml(sub)}</span>` : ''}
+          </span>
+          <span class="alm-art-stock"><b>${escapeHtml(numAlm(a.stock))}</b><small>${escapeHtml(a.unidad || '')}</small></span>
+        </button>`;
+    }).join('');
+    lista.querySelectorAll('.alm-art').forEach(b => b.addEventListener('click', ()=> abrirArticuloAlmacen(b.dataset.id)));
+  }
+  const ICONO_MOV = { compra: '🧾', salida: '📤', devolucion: '↩️', recuento: '🔢', anulacion: '🚫' };
+  function textoMovimiento(m, conArticulo){
+    const cant = Math.abs(Number(m.cantidad) || 0);
+    const art = conArticulo ? (m.articulo || '') + ' · ' : '';
+    const u = m.unidad || '';
+    if(m.tipo === 'compra') return art + 'Compra de ' + numAlm(cant) + ' ' + u + (m.proveedor ? ' en ' + m.proveedor : '');
+    if(m.tipo === 'salida') return art + 'Salen ' + numAlm(cant) + ' ' + u + (m.proyecto ? ' a ' + m.proyecto : '');
+    if(m.tipo === 'devolucion') return art + 'Vuelven ' + numAlm(cant) + ' ' + u + (m.proyecto ? ' de ' + m.proyecto : '');
+    if(m.tipo === 'anulacion') return art + 'Compra anulada' + (m.proveedor ? ' (' + m.proveedor + ')' : '') + (cant ? ': salen ' + numAlm(cant) + ' ' + u : (m.proyecto ? ': era para ' + m.proyecto : ''));
+    const d = Number(m.cantidad) || 0;
+    return art + 'Recuento: hay ' + numAlm(m.stock_despues) + ' ' + u + (d ? ' (' + (d > 0 ? '+' : '−') + numAlm(Math.abs(d)) + ')' : ' (cuadraba)');
+  }
+  function htmlMovimientos(movs, conArticulo){
+    if(!movs.length) return '<p class="presu-hint" style="margin:0;">Aún no hay movimientos.</p>';
+    return movs.map(m => {
+      const fecha = m.created_at ? new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : '';
+      const fotos = [m.ticket_url ? `<a href="${escapeHtml(m.ticket_url)}" target="_blank" rel="noopener" class="alm-mov-foto"><img src="${escapeHtml(m.ticket_url)}" alt="Ticket" loading="lazy"><span>Ticket</span></a>` : '',
+                     m.foto_url ? `<a href="${escapeHtml(m.foto_url)}" target="_blank" rel="noopener" class="alm-mov-foto"><img src="${escapeHtml(m.foto_url)}" alt="Foto" loading="lazy"><span>Foto</span></a>` : ''].join('');
+      return `
+        <div class="historial-cliente-item">
+          <span class="historial-cliente-icono">${ICONO_MOV[m.tipo] || '•'}</span>
+          <div class="historial-cliente-texto">
+            <div class="historial-cliente-concepto">${escapeHtml(textoMovimiento(m, conArticulo))}</div>
+            <div class="historial-cliente-meta">${escapeHtml([fecha, m.autor_nombre, m.importe != null && m.tipo === 'compra' ? euros(m.importe) : '', m.nota].filter(Boolean).join(' · '))}</div>
+            ${fotos ? `<div class="alm-mov-fotos">${fotos}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+  async function pintarMovimientosAlmacen(){
+    const caja = document.getElementById('almMovs');
+    if(!almacenEstado || !almacenEstado.activo){ caja.innerHTML = ''; return; }
+    try{
+      const movs = await rpc('movimientos_almacen_suelos', { p_articulo: null, p_limite: 15 });
+      caja.innerHTML = `<div class="alm-movs-caja">${htmlMovimientos(movs || [], true)}</div>`;
+    } catch(err){ caja.innerHTML = ''; }
+  }
+  document.getElementById('btnAlmCompra').addEventListener('click', ()=> abrirCompraAlmacen());
+  document.getElementById('btnAlmNuevoArticulo').addEventListener('click', ()=> abrirEditarArticulo(null));
+
+  // Abre una hoja cuando la anterior ya se cerró (para que «atrás» siga funcionando bien)
+  async function despuesDeCerrarHoja(hoja){
+    if(!hoja || !hoja.classList.contains('active')) return;
+    const cerrado = new Promise(res => {
+      const listo = ()=>{ window.removeEventListener('popstate', listo); res(); };
+      window.addEventListener('popstate', listo);
+      setTimeout(listo, 400);
+    });
+    hoja.classList.remove('active');
+    await cerrado;
+  }
+
+  // ---------- Ficha de un artículo ----------
+  let almArticuloAbierto = null;
+  async function abrirArticuloAlmacen(id){
+    const a = articuloPorId(id);
+    if(!a) return;
+    almArticuloAbierto = a;
+    const comprar = !!almacenEstado.puede_comprar;
+    const bajo = articuloBajo(a);
+    const cuerpo = document.getElementById('almArticuloCuerpo');
+    cuerpo.innerHTML = `
+      <div class="alm-ficha-cabeza">
+        ${fotoArticuloHtml(a, 'alm-ficha-foto')}
+        <div>
+          <h3 style="margin:0 0 4px;">${escapeHtml(a.nombre)}</h3>
+          <div class="alm-ficha-stock${bajo ? ' bajo' : ''}"><b>${escapeHtml(numAlm(a.stock))}</b> ${escapeHtml(a.unidad || '')}</div>
+          <div class="historial-cliente-meta">${escapeHtml([a.minimo != null ? 'Mínimo ' + numAlm(a.minimo) : 'Sin mínimo', almacenEstado.ve_precios && a.precio != null ? 'Último precio ' + euros(a.precio) + ' / ' + a.unidad : ''].filter(Boolean).join(' · '))}</div>
+          ${bajo ? '<div class="alm-ficha-aviso">⚠️ Por comprar</div>' : ''}
+          ${Number(a.stock) < 0 ? '<div class="alm-ficha-aviso">Ha salido más de lo apuntado: haz un recuento.</div>' : ''}
+        </div>
+      </div>
+      <div class="alm-acciones">
+        <button type="button" class="proy-respuesta-accion" data-alm="salida">📤 Sacar a una obra</button>
+        <button type="button" class="proy-respuesta-accion" data-alm="devolucion">↩️ Devolver sobrante</button>
+        ${comprar ? '<button type="button" class="proy-respuesta-accion" data-alm="compra">🧾 Comprar</button>' : ''}
+        ${comprar ? '<button type="button" class="proy-respuesta-accion" data-alm="recuento">🔢 Recuento</button>' : ''}
+        ${comprar ? '<button type="button" class="proy-respuesta-accion alm-accion-ancha" data-alm="editar">✏️ Cambiar nombre, mínimo o foto</button>' : ''}
+      </div>
+      <div class="alm-recuento oculto" id="almRecuento">
+        <label for="almRecuentoHay">¿Cuántos ${escapeHtml(a.unidad || '')} hay de verdad?</label>
+        <div class="alm-recuento-fila"><input type="number" id="almRecuentoHay" min="0" step="any" inputmode="decimal" value="${escapeHtml(String(Math.max(0, Number(a.stock) || 0)))}"><button type="button" class="avisos-push-activar" id="btnAlmRecuento">Guardar</button></div>
+      </div>
+      <div class="inicio-feed-titulo">Historial</div>
+      <div id="almArticuloMovs"><div class="loading">Cargando…</div></div>`;
+    const hoja = document.getElementById('almArticuloSheet');
+    hoja.classList.add('active');
+    cuerpo.querySelectorAll('[data-alm]').forEach(b => b.addEventListener('click', async ()=>{
+      const que = b.dataset.alm;
+      if(que === 'recuento'){ document.getElementById('almRecuento').classList.toggle('oculto'); document.getElementById('almRecuentoHay').focus(); return; }
+      await despuesDeCerrarHoja(hoja);
+      if(que === 'salida' || que === 'devolucion') abrirSalidaAlmacen({ tipo: que, articulo: a });
+      else if(que === 'compra') abrirCompraAlmacen([a.id]);
+      else if(que === 'editar') abrirEditarArticulo(a);
+    }));
+    const btnRec = document.getElementById('btnAlmRecuento');
+    if(btnRec) btnRec.addEventListener('click', async ()=>{
+      const hay = leerNumero(document.getElementById('almRecuentoHay').value);
+      if(hay == null || hay < 0){ toast('Escribe cuántos hay.'); return; }
+      btnRec.disabled = true;
+      try{
+        await rpc('recuento_almacen_suelos', { p_articulo: a.id, p_hay: hay, p_nota: null });
+        toast('Recuento guardado: hay ' + numAlm(hay) + ' ' + a.unidad + '.');
+        await cargarAlmacenEstado(true);
+        pintarVistaAlmacen(); pintarMovimientosAlmacen();
+        if(hoja.classList.contains('active')) abrirArticuloAlmacen(a.id);
+      } catch(err){ toast(err.message || 'No se pudo guardar.'); btnRec.disabled = false; }
+    });
+    try{
+      const movs = await rpc('movimientos_almacen_suelos', { p_articulo: a.id, p_limite: 60 });
+      const caja = document.getElementById('almArticuloMovs');
+      if(caja && almArticuloAbierto === a) caja.innerHTML = htmlMovimientos(movs || [], false);
+    } catch(err){
+      const caja = document.getElementById('almArticuloMovs');
+      if(caja) caja.innerHTML = '<p class="presu-hint" style="margin:0;">No se pudo cargar el historial.</p>';
+    }
+  }
+  document.getElementById('btnCerrarAlmArticulo').addEventListener('click', ()=>{
+    document.getElementById('almArticuloSheet').classList.remove('active');
+    almArticuloAbierto = null;
+  });
+
+  // ---------- Crear o cambiar un artículo ----------
+  let almEditando = null, almEdFotoBlob = null, almEdFotoQuitada = false;
+  function pintarFotoMini(el, blob, url, vacio){
+    if(blob){ el.innerHTML = `<img src="${URL.createObjectURL(blob)}" alt="">`; return; }
+    if(url){ el.innerHTML = `<img src="${escapeHtml(url)}" alt="">`; return; }
+    el.textContent = vacio;
+  }
+  function abrirEditarArticulo(a){
+    almEditando = a;
+    almEdFotoBlob = null; almEdFotoQuitada = false;
+    document.getElementById('almEditarTitulo').textContent = a ? 'Cambiar artículo' : 'Nuevo artículo';
+    document.getElementById('almEdNombre').value = a ? a.nombre : '';
+    const unidades = UNIDADES_ALMACEN.slice();
+    if(a && a.unidad && !unidades.includes(a.unidad)) unidades.push(a.unidad);
+    document.getElementById('almEdUnidad').innerHTML = unidades.map(u => `<option${a && a.unidad === u ? ' selected' : ''}>${escapeHtml(u)}</option>`).join('');
+    document.getElementById('almEdMinimo').value = a && a.minimo != null ? String(a.minimo) : '';
+    const cats = CATEGORIAS_GASTO.slice();
+    if(a && a.categoria_gasto && !cats.includes(a.categoria_gasto)) cats.push(a.categoria_gasto);
+    document.getElementById('almEdCategoria').innerHTML = cats.map(c => `<option${(a ? a.categoria_gasto : 'Material') === c ? ' selected' : ''}>${escapeHtml(c)}</option>`).join('');
+    pintarFotoMini(document.getElementById('almEdFotoMini'), null, a && a.foto_url, '📦');
+    document.getElementById('btnAlmEdQuitarFoto').classList.toggle('oculto', !(a && a.foto_url));
+    document.getElementById('btnAlmEdOcultar').classList.toggle('oculto', !a);
+    document.getElementById('btnAlmEdGuardar').disabled = false;
+    document.getElementById('almEditarSheet').classList.add('active');
+  }
+  document.getElementById('btnAlmEdFoto').addEventListener('click', ()=> document.getElementById('almEdFotoInput').click());
+  document.getElementById('almEdFotoInput').addEventListener('change', async ev => {
+    const archivo = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if(!archivo) return;
+    try{ almEdFotoBlob = await reducirFoto(archivo, { max: 1600, calidad: 0.85 }); }
+    catch(err){ toast('No se pudo leer la foto.'); return; }
+    almEdFotoQuitada = false;
+    pintarFotoMini(document.getElementById('almEdFotoMini'), almEdFotoBlob, null, '📦');
+    document.getElementById('btnAlmEdQuitarFoto').classList.remove('oculto');
+  });
+  document.getElementById('btnAlmEdQuitarFoto').addEventListener('click', ()=>{
+    almEdFotoBlob = null; almEdFotoQuitada = true;
+    pintarFotoMini(document.getElementById('almEdFotoMini'), null, null, '📦');
+    document.getElementById('btnAlmEdQuitarFoto').classList.add('oculto');
+  });
+  async function guardarArticuloAlmacen(datos, okTexto){
+    const btn = document.getElementById('btnAlmEdGuardar');
+    btn.disabled = true;
+    try{
+      if(almEdFotoBlob){
+        btn.textContent = 'Subiendo la foto…';
+        datos.foto_url = await subirArchivo('foto_obra', almEdFotoBlob, 'image/jpeg');
+      } else if(almEdFotoQuitada) datos.foto_url = null;
+      await rpc('guardar_articulo_suelos', { p_datos: datos });
+      document.getElementById('almEditarSheet').classList.remove('active');
+      toast(okTexto);
+      await cargarAlmacenEstado(true);
+      pintarVistaAlmacen(); pintarAlmacenEnInicio();
+    } catch(err){
+      toast(err.codigo === 'YA_EXISTE' ? 'Ya tienes un artículo con ese nombre.' : (err.message || 'No se pudo guardar.'));
+    } finally {
+      btn.disabled = false; btn.textContent = 'Guardar';
+    }
+  }
+  document.getElementById('btnAlmEdGuardar').addEventListener('click', ()=>{
+    const nombre = document.getElementById('almEdNombre').value.trim();
+    if(!nombre){ toast('Escribe el nombre del artículo.'); return; }
+    const minTxt = document.getElementById('almEdMinimo').value.trim();
+    const minimo = minTxt === '' ? null : leerNumero(minTxt);
+    if(minTxt !== '' && (minimo == null || minimo < 0)){ toast('El mínimo debe ser un número.'); return; }
+    const datos = { nombre, unidad: document.getElementById('almEdUnidad').value, minimo, categoria_gasto: document.getElementById('almEdCategoria').value };
+    if(almEditando) datos.id = almEditando.id;
+    guardarArticuloAlmacen(datos, almEditando ? 'Artículo guardado.' : 'Artículo añadido al almacén.');
+  });
+  document.getElementById('btnAlmEdOcultar').addEventListener('click', async ()=>{
+    const a = almEditando;
+    if(!a) return;
+    try{
+      await rpc('guardar_articulo_suelos', { p_datos: { id: a.id, activo: false } });
+      document.getElementById('almEditarSheet').classList.remove('active');
+      await cargarAlmacenEstado(true);
+      pintarVistaAlmacen(); pintarAlmacenEnInicio();
+      ofrecerDeshacer('Quitado del almacén: ' + a.nombre, async ()=>{
+        await rpc('guardar_articulo_suelos', { p_datos: { id: a.id, activo: true } });
+        await cargarAlmacenEstado(true);
+        pintarVistaAlmacen(); pintarAlmacenEnInicio();
+        toast('Deshecho: ' + a.nombre + ' vuelve.');
+      });
+    } catch(err){ toast(err.message || 'No se pudo quitar.'); }
+  });
+  document.getElementById('btnCancelarAlmEditar').addEventListener('click', ()=> document.getElementById('almEditarSheet').classList.remove('active'));
+
+  // ---------- Sacar a una obra / devolver lo que sobró ----------
+  let almSalida = null;
+  async function obrasParaAlmacen(){
+    let obras = [];
+    try{ obras = await fetchProyectos(); } catch(err){ obras = []; }
+    const activa = p => !['finalizado','cancelado','rechazado'].includes(p.estado);
+    return obras.filter(p => p.id != null).sort((a, b) => (activa(b) - activa(a)));
+  }
+  async function abrirSalidaAlmacen(o){
+    almSalida = o;
+    const devolver = o.tipo === 'devolucion';
+    document.getElementById('almSalidaTitulo').textContent = devolver ? '↩️ Devolver al almacén' : '📤 Sacar del almacén';
+    document.getElementById('almSalidaAyuda').textContent = o.ayuda || (devolver ? 'Lo que sobró de una obra vuelve al almacén.' : 'Lo que se lleva a una obra sale del almacén.');
+    document.getElementById('almSalidaCantidadLabel').textContent = devolver ? '¿Cuánto vuelve?' : '¿Cuánto sale?';
+    const selArt = document.getElementById('almSalidaArticulo');
+    selArt.innerHTML = articulosAlmacen().map(a => `<option value="${a.id}"${o.articulo && String(o.articulo.id) === String(a.id) ? ' selected' : ''}>${escapeHtml(a.nombre)} · quedan ${escapeHtml(textoStock(a))}</option>`).join('');
+    document.getElementById('almSalidaCantidad').value = o.cantidad != null ? String(o.cantidad) : '';
+    document.getElementById('almSalidaNota').value = '';
+    const selObra = document.getElementById('almSalidaObra');
+    selObra.innerHTML = o.obra ? `<option value="${o.obra.id}">${escapeHtml(o.obra.nombre || '')}</option>` : '<option value="">Cargando obras…</option>';
+    document.getElementById('btnAlmSalidaGuardar').disabled = false;
+    document.getElementById('almSalidaSheet').classList.add('active');
+    if(!o.obra){
+      const obras = await obrasParaAlmacen();
+      selObra.innerHTML = obras.length
+        ? '<option value="">Elige la obra…</option>' + obras.map(p => `<option value="${p.id}">${escapeHtml(p.nombre || ('Obra ' + p.id))}</option>`).join('')
+        : '<option value="">No tienes obras</option>';
+    }
+  }
+  document.getElementById('btnAlmSalidaGuardar').addEventListener('click', async ()=>{
+    const btn = document.getElementById('btnAlmSalidaGuardar');
+    const art = articuloPorId(document.getElementById('almSalidaArticulo').value);
+    const cantidad = leerNumero(document.getElementById('almSalidaCantidad').value);
+    const obraId = document.getElementById('almSalidaObra').value;
+    if(!art){ toast('Elige el artículo.'); return; }
+    if(cantidad == null || cantidad <= 0){ toast('Escribe cuánto.'); return; }
+    if(!obraId){ toast('Elige la obra.'); return; }
+    const tipo = almSalida ? almSalida.tipo : 'salida';
+    btn.disabled = true;
+    try{
+      const r = await rpc('mover_almacen_suelos', { p_articulo: art.id, p_tipo: tipo, p_cantidad: cantidad, p_proyecto: parseInt(obraId, 10), p_nota: document.getElementById('almSalidaNota').value.trim() || null });
+      document.getElementById('almSalidaSheet').classList.remove('active');
+      const queda = r && r.articulo ? r.articulo : null;
+      toast((tipo === 'salida' ? '📤 Salen ' : '↩️ Vuelven ') + numAlm(cantidad) + ' ' + art.unidad + ' de ' + art.nombre + (queda ? ' · quedan ' + textoStock(queda) : ''));
+      await cargarAlmacenEstado(true);
+      if(document.getElementById('view-almacen').classList.contains('active')){ pintarVistaAlmacen(); pintarMovimientosAlmacen(); }
+      pintarAlmacenEnInicio();
+      if(typeof detalleProyectoCache !== 'undefined') Object.keys(detalleProyectoCache).forEach(k => delete detalleProyectoCache[k]);
+    } catch(err){
+      toast(err.message || 'No se pudo guardar.');
+      btn.disabled = false;
+    }
+  });
+  document.getElementById('btnCancelarAlmSalida').addEventListener('click', ()=> document.getElementById('almSalidaSheet').classList.remove('active'));
+
+  // Cuando algo llega a una obra (material «En obra» o pendiente resuelto): ¿sale del almacén?
+  async function ofrecerSalidaAlmacen(texto, obra, cantidad, unidad){
+    try{
+      await cargarAlmacenEstado();
+      if(!almacenEstado || !almacenEstado.activo || !obra || obra.id == null) return;
+      const a = articuloParecido(texto);
+      if(!a) return;
+      const cant = cantidad != null && (!unidad || unidad === a.unidad) ? Number(cantidad) : null;
+      setTimeout(()=>{
+        if(document.querySelector('.foto-modal.active')) return;
+        abrirSalidaAlmacen({ tipo: 'salida', articulo: a, obra: { id: obra.id, nombre: obra.nombre }, cantidad: cant,
+          ayuda: '¿Sale del almacén? Quedan ' + textoStock(a) + '. Si lo compraste aparte, toca «No sale del almacén».' });
+      }, 450);
+    } catch(err){ /* sin almacén: nada */ }
+  }
+
+  // ---------- Compra a mano ----------
+  let almLineas = [];   // { articulo_id, cantidad, importe, fotoBlob }
+  let almTicketBlob = null;
+  let almLineaFotoPara = null;
+  async function abrirCompraAlmacen(ids){
+    await cargarAlmacenEstado();
+    if(!almacenEstado || !almacenEstado.activo || !almacenEstado.puede_comprar){ toast(MENSAJES_ERROR.SIN_PERMISO); return; }
+    const arts = articulosAlmacen();
+    if(!arts.length){ toast('Primero añade algún artículo al almacén.'); return; }
+    almTicketBlob = null;
+    pintarFotoMini(document.getElementById('almTicketMini'), null, null, '🧾');
+    document.getElementById('btnAlmTicketQuitar').classList.add('oculto');
+    document.getElementById('almCompraFecha').value = hoyISO();
+    document.getElementById('almCompraTienda').value = '';
+    almLineas = (ids && ids.length ? ids : [null]).map(id => ({ articulo_id: id ? String(id) : '', cantidad: '', importe: '', fotoBlob: null }));
+    pintarLineasCompra();
+    const selObra = document.getElementById('almCompraObra');
+    selObra.innerHTML = '<option value="">🏬 Al almacén</option>';
+    const btn = document.getElementById('btnAlmCompraGuardar');
+    btn.disabled = false; btn.textContent = 'Guardar compra';
+    document.getElementById('almCompraSheet').classList.add('active');
+    const obras = (await obrasParaAlmacen()).filter(p => !['finalizado','cancelado','rechazado'].includes(p.estado));
+    selObra.innerHTML = '<option value="">🏬 Al almacén</option>' + obras.map(p => `<option value="${p.id}">🔨 Directo a la obra: ${escapeHtml(p.nombre || ('Obra ' + p.id))}</option>`).join('');
+  }
+  function pintarLineasCompra(){
+    const caja = document.getElementById('almCompraLineas');
+    const arts = articulosAlmacen();
+    caja.innerHTML = almLineas.map((l, i) => {
+      const a = articuloPorId(l.articulo_id);
+      return `
+      <div class="alm-linea" data-i="${i}">
+        <div class="alm-linea-fila">
+          <select class="alm-linea-art" aria-label="Artículo">
+            <option value="">Elige el artículo…</option>
+            ${arts.map(x => `<option value="${x.id}"${String(x.id) === String(l.articulo_id) ? ' selected' : ''}>${escapeHtml(x.nombre)}</option>`).join('')}
+          </select>
+          ${almLineas.length > 1 ? '<button type="button" class="alm-linea-quitar" aria-label="Quitar">✕</button>' : ''}
+        </div>
+        <div class="alm-linea-fila">
+          <label class="alm-linea-campo"><span>Cantidad${a ? ' (' + escapeHtml(a.unidad) + ')' : ''}</span><input type="number" class="alm-linea-cant" min="0" step="any" inputmode="decimal" value="${escapeHtml(String(l.cantidad))}" placeholder="0"></label>
+          <label class="alm-linea-campo"><span>Pagaste (€)</span><input type="number" class="alm-linea-importe" min="0" step="0.01" inputmode="decimal" value="${escapeHtml(String(l.importe))}" placeholder="0,00"></label>
+          <button type="button" class="alm-linea-foto" aria-label="Foto del artículo">${l.fotoBlob ? `<img src="${URL.createObjectURL(l.fotoBlob)}" alt="">` : '📷'}</button>
+        </div>
+      </div>`;
+    }).join('');
+    caja.querySelectorAll('.alm-linea').forEach(div => {
+      const i = +div.dataset.i;
+      div.querySelector('.alm-linea-art').addEventListener('change', e => { almLineas[i].articulo_id = e.target.value; pintarLineasCompra(); });
+      div.querySelector('.alm-linea-cant').addEventListener('input', e => { almLineas[i].cantidad = e.target.value; });
+      div.querySelector('.alm-linea-importe').addEventListener('input', e => { almLineas[i].importe = e.target.value; pintarTotalCompra(); });
+      const quitar = div.querySelector('.alm-linea-quitar');
+      if(quitar) quitar.addEventListener('click', ()=>{ almLineas.splice(i, 1); pintarLineasCompra(); });
+      div.querySelector('.alm-linea-foto').addEventListener('click', ()=>{ almLineaFotoPara = i; document.getElementById('almLineaFotoInput').click(); });
+    });
+    pintarTotalCompra();
+  }
+  function pintarTotalCompra(){
+    const total = almLineas.reduce((s, l) => s + (leerNumero(l.importe) || 0), 0);
+    document.getElementById('almCompraTotal').textContent = euros(total);
+  }
+  document.getElementById('btnAlmCompraLinea').addEventListener('click', ()=>{
+    if(almLineas.length >= 30) return;
+    almLineas.push({ articulo_id: '', cantidad: '', importe: '', fotoBlob: null });
+    pintarLineasCompra();
+  });
+  document.getElementById('almLineaFotoInput').addEventListener('change', async ev => {
+    const archivo = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if(!archivo || almLineaFotoPara == null || !almLineas[almLineaFotoPara]) return;
+    try{ almLineas[almLineaFotoPara].fotoBlob = await reducirFoto(archivo, { max: 1600, calidad: 0.85 }); }
+    catch(err){ toast('No se pudo leer la foto.'); return; }
+    pintarLineasCompra();
+  });
+  document.getElementById('btnAlmTicket').addEventListener('click', ()=> document.getElementById('almTicketInput').click());
+  document.getElementById('almTicketInput').addEventListener('change', async ev => {
+    const archivo = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if(!archivo) return;
+    try{ almTicketBlob = await reducirFoto(archivo, { max: 2200, calidad: 0.88 }); }
+    catch(err){ toast('No se pudo leer la foto.'); return; }
+    pintarFotoMini(document.getElementById('almTicketMini'), almTicketBlob, null, '🧾');
+    document.getElementById('btnAlmTicketQuitar').classList.remove('oculto');
+  });
+  document.getElementById('btnAlmTicketQuitar').addEventListener('click', ()=>{
+    almTicketBlob = null;
+    pintarFotoMini(document.getElementById('almTicketMini'), null, null, '🧾');
+    document.getElementById('btnAlmTicketQuitar').classList.add('oculto');
+  });
+  document.getElementById('btnAlmCompraGuardar').addEventListener('click', async ()=>{
+    const btn = document.getElementById('btnAlmCompraGuardar');
+    const lineas = almLineas.filter(l => l.articulo_id || l.cantidad !== '' || l.importe !== '' || l.fotoBlob);
+    if(!lineas.length){ toast('Elige qué compraste.'); return; }
+    for(const l of lineas){
+      const a = articuloPorId(l.articulo_id);
+      if(!a){ toast('Elige el artículo de cada línea.'); return; }
+      const c = leerNumero(l.cantidad);
+      if(c == null || c <= 0){ toast('Escribe la cantidad de ' + a.nombre + '.'); return; }
+      const im = l.importe === '' ? 0 : leerNumero(l.importe);
+      if(im == null || im < 0){ toast('Revisa lo que pagaste por ' + a.nombre + '.'); return; }
+    }
+    btn.disabled = true;
+    try{
+      let ticketUrl = null;
+      const conFotos = !!almTicketBlob || lineas.some(l => l.fotoBlob);
+      if(conFotos) btn.textContent = 'Subiendo fotos…';
+      if(almTicketBlob) ticketUrl = await subirArchivo('foto_obra', almTicketBlob, 'image/jpeg');
+      const datosLineas = [];
+      for(const l of lineas){
+        const foto = l.fotoBlob ? await subirArchivo('foto_obra', l.fotoBlob, 'image/jpeg') : null;
+        datosLineas.push({ articulo_id: parseInt(l.articulo_id, 10), cantidad: leerNumero(l.cantidad), importe: l.importe === '' ? 0 : leerNumero(l.importe), foto_url: foto });
+      }
+      btn.textContent = 'Guardando…';
+      const obra = document.getElementById('almCompraObra').value;
+      const r = await rpc('compra_almacen_suelos', { p_datos: {
+        fecha: document.getElementById('almCompraFecha').value || hoyISO(),
+        proveedor: document.getElementById('almCompraTienda').value.trim() || null,
+        ticket_url: ticketUrl,
+        proyecto_id: obra ? parseInt(obra, 10) : null,
+        lineas: datosLineas
+      } });
+      document.getElementById('almCompraSheet').classList.remove('active');
+      toast('🧾 Compra guardada' + (r && r.total ? ' · ' + euros(r.total) : '') + (obra ? ' · va a la obra' : ' · suma al almacén'));
+      gastosCargados = false;
+      await cargarAlmacenEstado(true);
+      if(document.getElementById('view-almacen').classList.contains('active')){ pintarVistaAlmacen(); pintarMovimientosAlmacen(); }
+      pintarAlmacenEnInicio();
+    } catch(err){
+      toast(err.message || 'No se pudo guardar la compra.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Guardar compra';
+    }
+  });
+  document.getElementById('btnCancelarAlmCompra').addEventListener('click', ()=> document.getElementById('almCompraSheet').classList.remove('active'));
 
   // Los ajustes se cargan al entrar (evaluarAcceso), porque sin sesión la base no los entrega.
 
