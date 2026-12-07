@@ -3066,7 +3066,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.13 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.14 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -6150,46 +6150,49 @@
     return true;
   }
 
+  // v1.14: el PDF se descarga antes (al pintar la obra), así «Compartir» se abre al momento del toque:
+  // si se espera a la descarga, Chrome del móvil puede negar el «Compartir» (el toque ya «caducó»).
+  const pdfsPrecargados = {};
+  function precargarPdf(url){
+    if(!url) return Promise.resolve(null);
+    if(!pdfsPrecargados[url]){
+      pdfsPrecargados[url] = fetch(url).then(r => { if(!r.ok) throw new Error(); return r.blob(); })
+        .catch(()=>{ delete pdfsPrecargados[url]; return null; });
+    }
+    return pdfsPrecargados[url];
+  }
+  async function apuntarPdfEnviado(proyecto, textoHistorial){
+    apuntarEsperaRespuestaObra(proyecto);
+    marcarLeadsPresupuestoEnviado(proyecto);
+    if(!proyecto.presupuesto_enviado_at) await marcarPdfComoEnviado(proyecto);
+    else await registrarHistorial(proyecto, 'pdf_enviado', textoHistorial);
+  }
+  // Si no se puede compartir el archivo, se abre el PDF: desde ahí se comparte con el botón del móvil.
+  async function abrirPdfParaEnviar(proyecto){
+    window.open(proyecto.pdf_url, '_blank');
+    await apuntarPdfEnviado(proyecto, 'PDF abierto para enviar al cliente');
+    toast('Se abrió el PDF: compártelo con el botón del móvil y elige WhatsApp.');
+    return true;
+  }
   async function compartirPdfProyecto(proyecto){
     if(!proyecto.pdf_url){
       toast('Este proyecto todavía no tiene un PDF guardado.');
       return;
     }
+    const nombreArchivo = `Presupuesto para ${(proyecto.cliente || proyecto.nombre || 'cliente').replace(/[\\\/:*?"<>|]+/g,'').trim() || 'cliente'}.pdf`;
+    const blob = await precargarPdf(proyecto.pdf_url);
+    if(!blob || !navigator.share || !navigator.canShare) return abrirPdfParaEnviar(proyecto);
+    const pdfFile = new File([blob], nombreArchivo, { type: 'application/pdf' });
+    if(!navigator.canShare({ files:[pdfFile] })) return abrirPdfParaEnviar(proyecto);
     try{
-      const res = await fetch(proyecto.pdf_url);
-      if(!res.ok) throw new Error();
-      const blob = await res.blob();
-      const nombreArchivo = `Presupuesto para ${(proyecto.cliente || proyecto.nombre || 'cliente').replace(/[\\\/:*?"<>|]+/g,'')}.pdf`;
-      const pdfFile = new File([blob], nombreArchivo, { type: 'application/pdf' });
-
-      if(navigator.canShare && navigator.canShare({ files:[pdfFile] })){
-        await navigator.share({
-          files: [pdfFile],
-          title: 'Presupuesto — ' + nombreNegocio
-        });
-        apuntarEsperaRespuestaObra(proyecto);
-        marcarLeadsPresupuestoEnviado(proyecto);
-        if(!proyecto.presupuesto_enviado_at){
-          await marcarPdfComoEnviado(proyecto);
-        } else {
-          await registrarHistorial(proyecto, 'pdf_enviado', 'PDF compartido con el cliente');
-        }
-        return true;
-      } else {
-        window.open(proyecto.pdf_url, '_blank');
-        marcarLeadsPresupuestoEnviado(proyecto);
-        if(!proyecto.presupuesto_enviado_at){
-          await marcarPdfComoEnviado(proyecto);
-        } else {
-          await registrarHistorial(proyecto, 'pdf_enviado', 'PDF descargado para enviar al cliente');
-        }
-        toast('Descarga el PDF y adjúntalo al chat del cliente en WhatsApp.');
-        return true;
-      }
+      await navigator.share({ files: [pdfFile] });
     } catch(err){
-      if(err && err.name === 'AbortError') return false;
-      toast('No se pudo compartir el PDF. Intenta de nuevo.');
+      if(err && err.name === 'AbortError') return false;     // cerró «Compartir» sin elegir
+      console.warn('compartir PDF', err && err.name);
+      return abrirPdfParaEnviar(proyecto);
     }
+    await apuntarPdfEnviado(proyecto, 'PDF compartido con el cliente');
+    return true;
   }
 
   /* ---------- CREAR / EDITAR PROYECTO (desde el Presupuestador) ---------- */
@@ -6547,6 +6550,7 @@
     if(btnMsg) btnMsg.addEventListener('click', ()=>{
       if(enviarPrimerMensaje(p, { actualizado: !!p._actualizado })){ p._mensajeAt = new Date().toISOString(); pintarPresupuestoGuardado(); }
     });
+    if(p.pdf_url) precargarPdf(p.pdf_url);
     caja.querySelector('.presu-paso-pdf').addEventListener('click', async ()=>{
       const ok = await compartirPdfProyecto(p);
       if(ok && presuGuardadoProyecto === p){ p._pdfAt = new Date().toISOString(); pintarPresupuestoGuardado(); }
@@ -9510,6 +9514,10 @@
 
       const pdfBtn = card.querySelector('.proy-pdf-btn');
       if(pdfBtn){
+        pdfBtn.addEventListener('pointerdown', ()=>{
+          const proyecto = proyectosVista.find(p => String(p.id) === card.dataset.id);
+          if(proyecto && proyecto.pdf_url) precargarPdf(proyecto.pdf_url);
+        });
         pdfBtn.addEventListener('click', (e)=>{
           e.stopPropagation();
           const proyecto = proyectosVista.find(p => String(p.id) === card.dataset.id);
@@ -9519,6 +9527,8 @@
 
       const motivoBtn = card.querySelector('[data-enviar-pdf]');
       if(motivoBtn){
+        const pPdf = proyectosVista.find(p => String(p.id) === card.dataset.id);
+        if(pPdf && pPdf.pdf_url) precargarPdf(pPdf.pdf_url);
         motivoBtn.addEventListener('click', async (e)=>{
           e.stopPropagation();
           const proyecto = proyectosVista.find(p => String(p.id) === card.dataset.id);
@@ -10016,6 +10026,7 @@
     if(btnHeroCliente && proyecto.cliente_id) btnHeroCliente.addEventListener('click', ()=> abrirClientePorId(proyecto.cliente_id));
     contenedor.querySelectorAll('[data-asignar-instalador]').forEach(b => b.addEventListener('click', ()=> abrirInstaladorSheet(proyecto)));
     contenedor.querySelectorAll('[data-cambiar-estado]').forEach(b => b.addEventListener('click', ()=> abrirEstadoSheet(proyecto)));
+    if(proyecto.pdf_url && contenedor.querySelector('[data-enviar-pdf]')) precargarPdf(proyecto.pdf_url);
     contenedor.querySelectorAll('[data-enviar-pdf]').forEach(b => b.addEventListener('click', async ()=>{
       const antes = proyecto.presupuesto_enviado_at;
       await compartirPdfProyecto(proyecto);
