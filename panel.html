@@ -526,10 +526,10 @@
   .pendiente-nota-fila button{ flex:1; padding:12px 10px; border-radius:10px; font-family:var(--letra-texto); font-size:0.88rem; font-weight:600; cursor:pointer; }
   .btn-dictar{ background:var(--stone-light); color:var(--walnut); border:1px solid var(--line); }
   .btn-dictar.escuchando{ background:#B3261E; color:#fff; border-color:#B3261E; }
-  #btnDictarCampo.btn-dictar-campo{ display:block; width:auto !important; min-height:0; margin:6px 0 4px auto !important; padding:7px 14px !important; border-radius:18px !important; font-family:var(--letra-texto); font-size:0.82rem !important; font-weight:600; line-height:1.2; cursor:pointer; flex:none; }
-  #btnDictarCampo.btn-dictar-campo:not(.escuchando){ background:var(--stone-light) !important; color:var(--walnut) !important; border:1px solid var(--line) !important; }
-  #btnDictarCampo.btn-dictar-campo.escuchando{ background:#B3261E !important; color:#fff !important; border:1px solid #B3261E !important; }
-  #btnDictarCampo[hidden]{ display:none !important; }
+  .btn-dictar.btn-dictar-campo{ display:block; width:auto !important; min-height:0; margin:6px 0 4px auto !important; padding:7px 14px !important; border-radius:18px !important; font-family:var(--letra-texto); font-size:0.82rem !important; font-weight:600; line-height:1.2; cursor:pointer; flex:none; }
+  .btn-dictar.btn-dictar-campo:not(.escuchando){ background:var(--stone-light) !important; color:var(--walnut) !important; border:1px solid var(--line) !important; }
+  .btn-dictar.btn-dictar-campo.escuchando{ background:#B3261E !important; color:#fff !important; border:1px solid #B3261E !important; }
+  .btn-dictar.btn-dictar-campo[hidden]{ display:none !important; }
   .pendiente-escuchando{ font-family:var(--letra-texto); font-size:0.78rem; color:#B3261E; margin-top:6px; }
   .btn-anotar-pendiente{ width:calc(100% - 28px); margin:4px 14px 14px; padding:11px 10px; border-radius:8px; border:1px dashed var(--line); background:var(--stone-light); color:var(--walnut); font-family:var(--letra-texto); font-size:0.84rem; font-weight:600; cursor:pointer; }
   .pendientes-vacio{ font-family:var(--letra-texto); font-size:0.82rem; color:var(--walnut-soft); padding:10px 16px 2px; margin:0; }
@@ -3066,7 +3066,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.12 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.13 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -7593,12 +7593,12 @@
     if(aviso) aviso.classList.toggle('oculto', !(activo && dictadoBoton && dictadoBoton.id === 'btnDictarPendiente'));
     if(!activo) dictadoBoton = null;
   }
-  function dictarEn(caja, boton){
+  function dictarEn(caja, boton, opts){
     if(reconocimientoVoz){ pararDictado(); return; }
     const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!Reconocimiento){
       toast('Este móvil no permite dictar aquí. Toca la caja y usa el micrófono 🎤 del teclado.');
-      caja.focus();
+      if(!(opts && opts.sinTeclado)) caja.focus();
       return;
     }
     const rec = new Reconocimiento();
@@ -7630,9 +7630,7 @@
     };
     rec.onend = ()=>{
       reconocimientoVoz = null;
-      const eraFlotante = dictadoBoton && dictadoBoton.id === 'btnDictarCampo';
       marcarDictado(false);
-      if(eraFlotante && document.activeElement !== caja) ocultarDictarCampo();
     };
     try{
       rec.start();
@@ -7647,56 +7645,62 @@
     dictarEn(document.getElementById('pendienteNotaOtro'), ev.currentTarget);
   });
 
-  // «🎤 Dictar» al tocar un cajón de texto: se teclea como siempre y, si se prefiere, se dicta.
+  // v1.13: «🎤 Dictar» fijo debajo de cada cajón de frases (Carlos: sin tener que tocar antes el cajón).
+  // Tocar «Dictar» dicta sin abrir el teclado; tocar el cajón abre el teclado como siempre.
   // Solo en cajones de frases (notas, comentarios, direcciones…); nunca en teléfono, correo, NIF,
-  // web, contraseña ni buscadores.
+  // web, contraseña ni buscadores. Los cajones que se pintan después también lo reciben (vigilante).
   const CAMPOS_DICTABLES = new Set(['citaNota','citaAsunto','citaDireccion','leadManualNota','textareaNotaInterna',
     'textareaMensajeCliente','cliComentario','pDireccion','obraDireccion','pasoTexto','cliPasoTexto','matNombre',
-    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente']);
-  const btnDictarCampo = document.createElement('button');
-  btnDictarCampo.type = 'button';
-  btnDictarCampo.id = 'btnDictarCampo';
-  btnDictarCampo.className = 'btn-dictar btn-dictar-campo';
-  btnDictarCampo.textContent = '🎤 Dictar';
-  btnDictarCampo.hidden = true;
-  let dictarCampoCaja = null;
-  function ocultarDictarCampo(){
-    btnDictarCampo.hidden = true;
-    dictarCampoCaja = null;
+    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente','almSalidaNota','almCompraTienda','almEdNombre']);
+  const botonesDictar = {};   // id del cajón → su botón
+  // Que tocar el botón no quite el foco a un cajón que ya se está escribiendo (el teclado no se cierra).
+  function crearBotonDictar(id){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-dictar btn-dictar-campo';
+    b.dataset.dictarPara = id;
+    b.textContent = '🎤 Dictar';
+    b.addEventListener('pointerdown', (ev)=> ev.preventDefault());
+    b.addEventListener('mousedown', (ev)=> ev.preventDefault());
+    b.addEventListener('click', ()=>{
+      const caja = document.getElementById(id);
+      if(!caja || caja.disabled || caja.readOnly) return;
+      if(reconocimientoVoz && dictadoBoton !== b) pararDictado();
+      dictarEn(caja, b, { sinTeclado: true });
+    });
+    return b;
   }
-  // Que tocar el botón no quite el foco del cajón (así el teclado no se cierra y se puede corregir).
-  btnDictarCampo.addEventListener('pointerdown', (ev)=> ev.preventDefault());
-  btnDictarCampo.addEventListener('mousedown', (ev)=> ev.preventDefault());
-  btnDictarCampo.addEventListener('click', ()=>{
-    if(dictarCampoCaja) dictarEn(dictarCampoCaja, btnDictarCampo);
-  });
-  document.addEventListener('focusin', (ev)=>{
-    const caja = ev.target;
-    if(caja === btnDictarCampo) return;
-    if(!caja || !caja.id || !CAMPOS_DICTABLES.has(caja.id) || caja.disabled || caja.readOnly){
-      if(!reconocimientoVoz) ocultarDictarCampo();
-      return;
-    }
-    if(reconocimientoVoz && dictarCampoCaja !== caja) pararDictado();
-    dictarCampoCaja = caja;
-    // Si el cajón va en una fila con otros botones (p. ej. dirección + «Guardar»), el botón va debajo de la fila.
+  function colocarBotonDictar(caja){
+    const b = botonesDictar[caja.id] || (botonesDictar[caja.id] = crearBotonDictar(caja.id));
+    // Debajo del cajón; si va dentro de su etiqueta o en una fila con otros botones, debajo de la fila.
     let nodo = caja;
     if(nodo.parentElement && nodo.parentElement.tagName === 'LABEL') nodo = nodo.parentElement;
     const padre = nodo.parentElement;
     const estilo = padre ? getComputedStyle(padre) : null;
     const enFila = estilo && /flex|grid/.test(estilo.display) && !(estilo.display.includes('flex') && estilo.flexDirection.startsWith('column'))
-      && [...padre.children].some(h => h !== nodo && h !== btnDictarCampo && h.offsetParent !== null);
-    (enFila ? padre : caja).insertAdjacentElement('afterend', btnDictarCampo);
-    btnDictarCampo.hidden = false;
-  });
-  document.addEventListener('focusout', (ev)=>{
-    if(ev.target !== dictarCampoCaja) return;
-    setTimeout(()=>{
-      if(document.activeElement === dictarCampoCaja || document.activeElement === btnDictarCampo) return;
-      if(reconocimientoVoz && dictadoBoton === btnDictarCampo) return; // sigue dictando: el botón queda para «Parar»
-      ocultarDictarCampo();
-    }, 150);
-  });
+      && [...padre.children].some(h => h !== nodo && h !== b && !h.hidden && getComputedStyle(h).display !== 'none');
+    const despues = enFila ? padre : nodo;
+    if(despues.nextElementSibling !== b) despues.insertAdjacentElement('afterend', b);
+    caja.dataset.dictarListo = '1';
+  }
+  function ponerBotonesDictar(){
+    CAMPOS_DICTABLES.forEach(id => {
+      const caja = document.getElementById(id);
+      const b = botonesDictar[id];
+      if(!caja){
+        if(b && b.isConnected){ if(dictadoBoton === b) pararDictado(); b.remove(); }
+        return;
+      }
+      if(!b || !b.isConnected || caja.dataset.dictarListo !== '1') colocarBotonDictar(caja);
+    });
+  }
+  let vigilanteDictarPend = false;
+  new MutationObserver(()=>{
+    if(vigilanteDictarPend) return;
+    vigilanteDictarPend = true;
+    requestAnimationFrame(()=>{ vigilanteDictarPend = false; ponerBotonesDictar(); });
+  }).observe(document.body, { childList: true, subtree: true });
+  ponerBotonesDictar();
 
   async function fetchPendientesDeProyecto(nombreProyecto){
     try{
