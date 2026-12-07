@@ -3146,7 +3146,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.19 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.20 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -6687,7 +6687,7 @@
         tipo_suelo: d.tipoSueloNombre, metros_cuadrados: d.m2,
         telefono_cliente: (pTelefonoCliente.value || '').trim(),
         direccion: (d.direccion || '').trim() || null,
-        pdf_url: pdfUrl, presupuesto_datos: capturarDatosFormulario(),
+        pdf_url: pdfUrl, presupuesto_datos: Object.assign(capturarDatosFormulario(), { guardado_at: new Date().toISOString() }),
         presupuesto_enviado_at: null   // v2.73: PDF nuevo, falta enviarlo
       };
 
@@ -6704,6 +6704,7 @@
         const actual = resActual.ok ? await resActual.json() : [];
         nombreAnterior = actual[0] ? actual[0].nombre : null;
         totalAnterior = actual[0] && actual[0].ingreso != null ? parseFloat(actual[0].ingreso) : null;
+        marcarVersionNueva(payload, actual[0]);
 
         res = await dbFetch('/rest/v1/proyectos?id=eq.' + proyectoEditandoId, {
           method: 'PATCH',
@@ -6723,6 +6724,7 @@
           esEdicion = true;
           idObra = existentes[0].id;
           totalAnterior = existentes[0].ingreso != null ? parseFloat(existentes[0].ingreso) : null;
+          marcarVersionNueva(payload, existentes[0]);
           res = await dbFetch('/rest/v1/proyectos?id=eq.' + existentes[0].id, {
             method: 'PATCH',
             headers: { 'Content-Type':'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer':'return=minimal' },
@@ -7331,7 +7333,9 @@
     if(!p) return '';
     const base = ESTADO_PROYECTO_LABEL[p.estado] || p.estado || '';
     if(base !== 'Presupuesto') return base;
-    return p.presupuesto_enviado_at ? 'Presupuesto enviado' : 'Presupuesto sin enviar';
+    if(p.presupuesto_enviado_at) return 'Presupuesto enviado';
+    const pd = datosPresupuestoDe(p);
+    return pd && pd.enviado_antes ? 'Nueva versión sin enviar' : 'Presupuesto sin enviar';
   }
   // Repinta las etiquetas de una obra que ya están en pantalla (al marcarla como enviada).
   function refrescarEtiquetaObra(p){
@@ -8226,12 +8230,30 @@
     }
   }
 
+  // v1.20: datos guardados del presupuesto (para saber si es una versión nueva de uno ya enviado).
+  function datosPresupuestoDe(p){
+    let d = p && p.presupuesto_datos;
+    try{ if(typeof d === 'string') d = JSON.parse(d); } catch(err){ d = null; }
+    return d && typeof d === 'object' ? d : null;
+  }
+  // v1.20: al rehacer un presupuesto que ya se había enviado, se apunta (en sus datos) que es una versión nueva.
+  function marcarVersionNueva(payload, actual){
+    if(!actual || !payload.presupuesto_datos) return;
+    const antes = datosPresupuestoDe(actual);
+    if(actual.presupuesto_enviado_at || (antes && antes.enviado_antes)) payload.presupuesto_datos.enviado_antes = true;
+  }
   // v2.58/v2.73: aviso de la obra (ya no es un estado): presupuesto sin enviar (rojo a las 24 h) o aceptada sin fecha.
+  // v1.20: si ya se había enviado y luego se cambió, lo dice («falta enviarle la nueva versión») y cuenta desde el cambio.
   function motivoEstadoObra(p){
     if(!p) return null;
     if(p.estado === 'presupuesto' && p.pdf_url && !p.presupuesto_enviado_at){
-      const dias = p.created_at ? Math.floor((Date.now() - new Date(p.created_at).getTime()) / 86400000) : 0;
-      return { tipo: 'pdf', texto: 'Falta enviar el presupuesto al cliente' + (dias >= 1 ? ' · desde hace ' + (dias === 1 ? '1 día' : dias + ' días') : ''), rojo: dias >= 1 };
+      const pd = datosPresupuestoDe(p);
+      const nueva = !!(pd && pd.enviado_antes);
+      const desde = (pd && pd.guardado_at) || p.created_at;
+      const dias = desde ? Math.max(0, Math.floor((Date.now() - new Date(desde).getTime()) / 86400000)) : 0;
+      return { tipo: 'pdf', nueva,
+        texto: (nueva ? 'Cambiaste el presupuesto: falta enviarle la nueva versión' : 'Falta enviar el presupuesto al cliente')
+          + (dias >= 1 ? ' · desde hace ' + (dias === 1 ? '1 día' : dias + ' días') : ''), rojo: dias >= 1 };
     }
     if(p.estado === 'aceptado' && !p.fecha_inicio) return { tipo: 'fecha', texto: 'Aceptada: falta poner cuándo empieza', rojo: false };
     return null;
