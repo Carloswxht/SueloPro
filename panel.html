@@ -590,6 +590,9 @@
   .auto-fila .tarea-texto{ font-size:0.84rem; }
   .auto-ya{ display:block; background:none; border:none; padding:3px 0 0; font:inherit; font-size:0.74rem; font-weight:600; color:var(--walnut-soft); text-decoration:underline; cursor:pointer; }
   .obra-feedback-fuera{ margin:0 15px 12px; }
+  .obra-hero .tarea-fila.fila-extra{ display:none; }
+  .obra-ver-mas{ display:block; width:100%; border:none; border-top:1px solid var(--line); background:var(--card,#FBF8F1); padding:11px 16px; font-family:var(--letra-texto); font-size:0.8rem; font-weight:600; color:var(--walnut-soft); cursor:pointer; }
+  .obra-ver-mas[hidden]{ display:none; }
   #view-proyecto-detalle > .presu-wrap{ padding-top:0; }
   .obra-franja{ position:sticky; z-index:6; margin:0 0 12px; background:var(--stone-light,#F4EFE4); }
   .obra-franja-fila{ display:flex; align-items:center; gap:10px; padding:9px 14px 9px 8px; background:var(--walnut); }
@@ -8265,7 +8268,7 @@
     boton.disabled = true;
     if(await marcarPdfComoEnviado(p, true)){
       marcarLeadsPresupuestoEnviado(p);
-      const m = boton.closest('.motivo-estado, .auto-fila'); if(m) m.remove();
+      const m = boton.closest('.motivo-estado, .auto-fila'); const cardObra = m && m.closest('.obra-hero'); if(m) m.remove(); if(cardObra) limitarFilasObra(cardObra);
       const vista = (document.querySelector('.view.active') || {}).id;
       if(vista === 'view-urgente') cargarUrgente();
     } else boton.disabled = false;
@@ -9783,6 +9786,8 @@
   // autos = null mientras carga.
   function htmlCabeceraObra(proyecto, autos, pendientes, fotosObra){
     const numero = normalizarTelefonoWhatsapp(telefonoClienteDe(proyecto));
+    const direccion = (proyecto.direccion || '').trim();
+    const mapa = enlaceMapa(direccion);
     const titulo = (proyecto.cliente || '').trim() || proyecto.nombre;
     const puedeCliente = proyecto.cliente_id && puedeAbrirClientes();
     const hayPaso = !!(proyecto.proximo_paso && proyecto.proximo_paso.trim());
@@ -9798,15 +9803,33 @@
           ${puedeCliente
             ? `<button type="button" class="obra-hero-titulo obra-hero-titulo-btn" id="btnHeroCliente" aria-label="Ver ficha del cliente">${escapeHtml(titulo)} <span class="obra-hero-titulo-flecha">›</span></button>`
             : `<div class="obra-hero-titulo">${escapeHtml(titulo)}</div>`}
+          ${direccion
+            ? (mapa ? `<a class="obra-hero-direccion" href="${mapa}" target="_blank" rel="noopener">📍 ${escapeHtml(direccion)}</a>` : `<div class="obra-hero-direccion">📍 ${escapeHtml(direccion)}</div>`)
+            : ''}
         </div>
         <div class="obra-hero-acciones">
-          <a class="obra-hero-accion${numero ? '' : ' inactivo'}" href="${numero ? 'tel:+' + numero : '#'}"><span class="ico">📞</span>Llamar</a>
+          <a class="obra-hero-accion${mapa ? '' : ' inactivo'}" href="${mapa || '#'}" target="_blank" rel="noopener"><span class="ico">📍</span>Ubicación</a>
           <a class="obra-hero-accion${numero ? '' : ' inactivo'}" href="${numero ? 'https://wa.me/' + numero : '#'}" target="_blank" rel="noopener"><span class="ico">💬</span>WhatsApp</a>
         </div>
         ${autos ? autos.join('') : ''}
         ${autos && hayPaso ? htmlTareaPaso(proyecto) : ''}
         ${autos ? (pendientes || []).map(pe => htmlTareaPendiente(pe, fotosObra, true)).join('') : ''}
+        ${autos ? '<button type="button" class="obra-ver-mas" hidden></button>' : ''}
       </div>`;
+  }
+  // v1.19: en la tarjeta se ven 3 filas (lo más importante primero); el resto, con «Ver más».
+  // Al marcar una, sube la siguiente.
+  const FILAS_VISIBLES_OBRA = 3;
+  function limitarFilasObra(card){
+    if(!card) return;
+    const filas = [...card.querySelectorAll(':scope > .tarea-fila')].filter(f => !f.hidden && !f.classList.contains('saliendo'));
+    const todo = card.classList.contains('ver-todo');
+    filas.forEach((f, i) => f.classList.toggle('fila-extra', !todo && i >= FILAS_VISIBLES_OBRA));
+    const btn = card.querySelector('.obra-ver-mas');
+    if(!btn) return;
+    const n = filas.length - FILAS_VISIBLES_OBRA;
+    btn.hidden = n <= 0;
+    btn.textContent = todo ? 'Ver menos ▴' : 'Ver ' + n + ' más ▾';
   }
 
   // v1.19: abre el presupuestador para hacer (o rehacer) el presupuesto de esta obra.
@@ -10282,6 +10305,10 @@
     };
     contenedor.querySelectorAll('.ficha-tab').forEach(b => b.addEventListener('click', ()=> irPestana(b.dataset.tab)));
     contenedor.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', ()=> irPestana(b.dataset.ir)));
+    const cardObra = contenedor.querySelector('.obra-hero');
+    limitarFilasObra(cardObra);
+    const verMasObra = contenedor.querySelector('.obra-ver-mas');
+    if(verMasObra) verMasObra.addEventListener('click', ()=>{ cardObra.classList.toggle('ver-todo'); limitarFilasObra(cardObra); });
     contenedor.querySelectorAll('[data-hacer-presupuesto]').forEach(b => b.addEventListener('click', ()=> hacerPresupuestoDeObra(proyecto)));
     contenedor.querySelectorAll('[data-editar-paso]').forEach(b => b.addEventListener('click', ()=>{ if(puedePlanificarObra()) abrirPasoSheet(proyecto); }));
     const obraFeedbackWrap = contenedor.querySelector('#obraFeedbackWrap');
@@ -10318,13 +10345,13 @@
         const tarjetas = [...contenedor.querySelectorAll('[data-tarea-card="' + clave + '"]')];
         if(!tarjetas.length || tarjetas[0].classList.contains('saliendo')) return;
         tarjetas.forEach(t => t.classList.add('saliendo'));
-        setTimeout(()=> tarjetas.forEach(t => { t.hidden = true; }), 250);
+        setTimeout(()=>{ tarjetas.forEach(t => { t.hidden = true; }); limitarFilasObra(contenedor.querySelector('.obra-hero')); }, 250);
         if(btn.dataset.tarea === 'paso'){
           const texto = proyecto.proximo_paso;
           const fechaAntes = proyecto.proximo_paso_fecha || null;
           const ok = await guardarEnProyecto(proyecto, { proximo_paso: null, proximo_paso_fecha: null }, 'paso_hecho', 'Hecho: ' + texto, null);
           if(ok) ofrecerDeshacer('✓ Paso hecho', ()=> deshacerPasoHecho(proyecto, texto, fechaAntes));
-          else tarjetas.forEach(t => { t.hidden = false; t.classList.remove('saliendo'); });
+          else { tarjetas.forEach(t => { t.hidden = false; t.classList.remove('saliendo'); }); limitarFilasObra(contenedor.querySelector('.obra-hero')); }
           return;
         }
         const id = parseInt(btn.dataset.id);
