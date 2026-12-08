@@ -449,6 +449,13 @@
   .alm-linea-campo input{ width:100%; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:var(--letra-texto); font-size:0.92rem; color:var(--walnut); }
   .alm-linea-foto{ flex:none; width:44px; height:42px; border-radius:8px; border:1px dashed var(--line); background:var(--card); font-size:1.1rem; cursor:pointer; padding:0; overflow:hidden; }
   .alm-linea-foto img{ width:100%; height:100%; object-fit:cover; display:block; }
+  /* v1.27: «✨ Leer ticket» (la IA rellena la compra; lo dudoso sale en amarillo) */
+  .alm-btn-leer{ width:100%; margin-top:8px; }
+  .alm-leer-aviso{ margin-top:8px; font-size:0.82rem; line-height:1.4; color:var(--walnut-soft); }
+  .alm-leer-aviso.aviso-amarillo{ background:#FFF6D6; border:1px solid #E8C65A; color:#5C4600; border-radius:8px; padding:8px 10px; }
+  .alm-linea.alm-linea-dudosa{ background:#FFF6D6; border-color:#E8C65A; }
+  .alm-linea-ticket{ font-size:0.76rem; color:var(--walnut-soft); line-height:1.35; }
+  .alm-linea-dudosa .alm-linea-ticket{ color:#5C4600; }
   .alm-btn-linea{ width:100%; margin:0 0 12px; }
   .alm-compra-total{ display:flex; justify-content:space-between; align-items:baseline; padding:10px 2px 0; border-top:1px solid var(--line); font-family:var(--letra-texto); color:var(--walnut-soft); }
   .alm-compra-total b{ font-family:var(--letra-titulo); font-size:1.2rem; color:var(--walnut); }
@@ -3093,6 +3100,8 @@
       <div class="alm-foto-fila"><span class="alm-foto-mini" id="almTicketMini">🧾</span><button type="button" class="btn-dictar" id="btnAlmTicketCamara">📷 Cámara</button><button type="button" class="btn-dictar" id="btnAlmTicket">🖼️ Galería</button><button type="button" class="btn-dictar oculto" id="btnAlmTicketQuitar">Quitar</button></div>
       <input type="file" id="almTicketInput" accept="image/*" hidden>
       <input type="file" id="almTicketCamara" accept="image/*" capture="environment" hidden>
+      <button type="button" class="btn-anotar-pendiente alm-btn-leer oculto" id="btnAlmLeerTicket">✨ Leer ticket</button>
+      <div class="alm-leer-aviso oculto" id="almLeerAviso"></div>
     </div>
     <div class="presu-group"><label for="almCompraObra">¿Para dónde es?</label><select id="almCompraObra"></select></div>
     <div class="presu-divider">Qué compraste</div>
@@ -3154,7 +3163,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.26 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.27 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3169,7 +3178,13 @@
     DEMASIADOS_INTENTOS: 'Demasiados intentos seguidos. Espera un rato y vuelve a probar.',
     ARCHIVO_NO_VALIDO: 'Ese archivo no es válido.',
     ARCHIVO_GRANDE: 'El archivo es demasiado grande.',
-    DATOS_NO_VALIDOS: 'Faltan datos o no son válidos.'
+    DATOS_NO_VALIDOS: 'Faltan datos o no son válidos.',
+    OPCION_APAGADA: 'La lectura de tickets no está encendida en tu empresa.',
+    DEMASIADAS_LECTURAS: 'Hoy ya se han leído muchos tickets. Apunta este a mano o prueba mañana.',
+    NO_ES_TICKET: 'Esa foto no parece un ticket ni una factura.',
+    NO_SE_PUDO_LEER: 'No se pudo leer el ticket. Haz otra foto más cerca y con luz, o apúntalo a mano.',
+    IA_NO_DISPONIBLE: 'La lectura de tickets no está disponible ahora. Apúntalo a mano.',
+    IA_OCUPADA: 'La lectura de tickets está ocupada. Prueba en un minuto.'
   };
 
   function errorDeBase(codigo){
@@ -14353,6 +14368,8 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     document.getElementById('btnAlmTicketQuitar').classList.add('oculto');
     document.getElementById('almCompraFecha').value = hoyISO();
     document.getElementById('almCompraTienda').value = '';
+    pintarBotonLeerTicket();
+    avisoLeerTicket('');
     almLineas = (ids && ids.length ? ids : [null]).map(id => ({ articulo_id: id ? String(id) : '', cantidad: '', importe: '', fotoBlob: null }));
     pintarLineasCompra();
     const selObra = document.getElementById('almCompraObra');
@@ -14369,7 +14386,8 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     caja.innerHTML = almLineas.map((l, i) => {
       const a = articuloPorId(l.articulo_id);
       return `
-      <div class="alm-linea" data-i="${i}">
+      <div class="alm-linea${l.dudosa ? ' alm-linea-dudosa' : ''}" data-i="${i}">
+        ${l.texto ? `<div class="alm-linea-ticket">${l.dudosa ? '⚠️ Revisa · ' : '✨ '}En el ticket: «${escapeHtml(l.texto)}»${l.dudosa && !l.articulo_id ? ' — elige el artículo o quita la línea' : ''}</div>` : ''}
         <div class="alm-linea-fila">
           <select class="alm-linea-art" aria-label="Artículo">
             <option value="">Elige el artículo…</option>
@@ -14386,7 +14404,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     }).join('');
     caja.querySelectorAll('.alm-linea').forEach(div => {
       const i = +div.dataset.i;
-      div.querySelector('.alm-linea-art').addEventListener('change', e => { almLineas[i].articulo_id = e.target.value; pintarLineasCompra(); });
+      div.querySelector('.alm-linea-art').addEventListener('change', e => { almLineas[i].articulo_id = e.target.value; almLineas[i].dudosa = false; pintarLineasCompra(); });
       div.querySelector('.alm-linea-cant').addEventListener('input', e => { almLineas[i].cantidad = e.target.value; });
       div.querySelector('.alm-linea-importe').addEventListener('input', e => { almLineas[i].importe = e.target.value; pintarTotalCompra(); });
       const quitar = div.querySelector('.alm-linea-quitar');
@@ -14423,6 +14441,8 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     catch(err){ toast('No se pudo leer la foto.'); return; }
     pintarFotoMini(document.getElementById('almTicketMini'), almTicketBlob, null, '🧾');
     document.getElementById('btnAlmTicketQuitar').classList.remove('oculto');
+    pintarBotonLeerTicket();
+    avisoLeerTicket(puedeLeerTicket() ? 'Toca «✨ Leer ticket» y se rellena solo: revisa lo que salga en amarillo.' : '');
   };
   document.getElementById('almTicketInput').addEventListener('change', alElegirTicket);
   document.getElementById('almTicketCamara').addEventListener('change', alElegirTicket);
@@ -14430,6 +14450,81 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     almTicketBlob = null;
     pintarFotoMini(document.getElementById('almTicketMini'), null, null, '🧾');
     document.getElementById('btnAlmTicketQuitar').classList.add('oculto');
+    pintarBotonLeerTicket();
+    avisoLeerTicket('');
+  });
+
+  // v1.27: «✨ Leer ticket». La IA (Edge Function «leer-ticket-suelos») lee la foto y rellena
+  // tienda, fecha y líneas; lo dudoso sale en amarillo. No se guarda nada hasta «Guardar compra».
+  function puedeLeerTicket(){ return !!(almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar && almacenEstado.leer_tickets); }
+  function pintarBotonLeerTicket(){
+    const btn = document.getElementById('btnAlmLeerTicket');
+    btn.classList.toggle('oculto', !(puedeLeerTicket() && almTicketBlob));
+    btn.disabled = false; btn.textContent = '✨ Leer ticket';
+  }
+  function avisoLeerTicket(texto, amarillo){
+    const caja = document.getElementById('almLeerAviso');
+    caja.textContent = texto || '';
+    caja.classList.toggle('oculto', !texto);
+    caja.classList.toggle('aviso-amarillo', !!amarillo);
+  }
+  async function leerTicketIA(blob){
+    const enviar = async ()=>{
+      const token = await tokenVigente();
+      return fetch(FUNCIONES_URL + '/leer-ticket-suelos', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (token || ''), 'Content-Type': blob.type || 'image/jpeg' },
+        body: blob
+      });
+    };
+    let res;
+    try{
+      res = await enviar();
+      if(res.status === 401 && sesionActual && await renovarSesion()) res = await enviar();
+    } catch(err){ throw errorSinRed(); }
+    let data = {};
+    try{ data = await res.json(); } catch(err){ data = {}; }
+    if(!res.ok || !Array.isArray(data.lineas)) throw errorDeBase(data.codigo || 'NO_SE_PUDO_LEER');
+    return data;
+  }
+  function aplicarLecturaTicket(d){
+    if(d.fecha) document.getElementById('almCompraFecha').value = d.fecha;
+    if(d.proveedor) document.getElementById('almCompraTienda').value = d.proveedor;
+    const nuevas = d.lineas.map(x => {
+      let id = x.articulo_id != null && articuloPorId(x.articulo_id) ? String(x.articulo_id) : '';
+      let dudosa = !x.seguro;
+      if(!id){ const p = articuloParecido(x.descripcion); if(p){ id = String(p.id); } dudosa = true; }
+      return { articulo_id: id, cantidad: x.cantidad != null ? String(x.cantidad) : '', importe: x.importe != null ? String(x.importe) : '',
+               fotoBlob: null, texto: x.descripcion || '', dudosa: dudosa || x.importe == null };
+    });
+    const vacias = almLineas.every(l => !l.articulo_id && l.cantidad === '' && l.importe === '' && !l.fotoBlob);
+    almLineas = (vacias ? nuevas : almLineas.concat(nuevas)).slice(0, 30);
+    if(!almLineas.length) almLineas = [{ articulo_id: '', cantidad: '', importe: '', fotoBlob: null }];
+    pintarLineasCompra();
+    const dudosas = nuevas.filter(l => l.dudosa).length;
+    const suma = nuevas.reduce((s, l) => s + (leerNumero(l.importe) || 0), 0);
+    const avisos = [];
+    if(!nuevas.length) avisos.push('No se encontró ningún producto en el ticket: apúntalo a mano.');
+    else avisos.push(`✨ Leído: ${nuevas.length} ${nuevas.length === 1 ? 'artículo' : 'artículos'}.`);
+    if(dudosas) avisos.push(`Revisa ${dudosas === 1 ? 'la línea en amarillo' : 'las ' + dudosas + ' líneas en amarillo'}.`);
+    if(d.total != null && nuevas.length && Math.abs(d.total - suma) > 0.05) avisos.push(`El ticket dice ${euros(d.total)} y las líneas suman ${euros(suma)}: revísalo.`);
+    avisos.push('Nada se guarda hasta que toques «Guardar compra».');
+    avisoLeerTicket(avisos.join(' '), !!(dudosas || !nuevas.length || (d.total != null && Math.abs(d.total - suma) > 0.05)));
+  }
+  document.getElementById('btnAlmLeerTicket').addEventListener('click', async ()=>{
+    if(!almTicketBlob) return;
+    const btn = document.getElementById('btnAlmLeerTicket');
+    btn.disabled = true; btn.textContent = '✨ Leyendo el ticket…';
+    avisoLeerTicket('Leyendo… tarda unos segundos.');
+    try{
+      const d = await leerTicketIA(almTicketBlob);
+      aplicarLecturaTicket(d);
+      btn.textContent = '✨ Leer otra vez';
+    } catch(err){
+      avisoLeerTicket(err.message || MENSAJES_ERROR.NO_SE_PUDO_LEER, true);
+      btn.textContent = '✨ Leer ticket';
+    }
+    btn.disabled = false;
   });
   document.getElementById('btnAlmCompraGuardar').addEventListener('click', async ()=>{
     const btn = document.getElementById('btnAlmCompraGuardar');
