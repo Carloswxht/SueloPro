@@ -298,7 +298,7 @@
       </div>
     </section>
 
-    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.6 · [autonomIA <b>Lab</b>]</a></footer>
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.7 · [autonomIA <b>Lab</b>]</a></footer>
   </main>
 </div>
 
@@ -564,7 +564,7 @@
   // ---------- Ficha ----------
   function enlacesDe(e){
     return [
-      ['Panel (para entrar)', BASE + 'panel.html'],
+      ['Panel (para entrar)', BASE + 'panel.html?empresa=' + encodeURIComponent(e.slug)],
       ['Invitación al equipo', BASE + 'panel.html?unirse=' + encodeURIComponent(e.slug)],
       ['Simulador para sus clientes', BASE + 'simulador.html?empresa=' + encodeURIComponent(e.slug)],
       ['Página legal', BASE + 'legal.html?empresa=' + encodeURIComponent(e.slug)]
@@ -575,7 +575,7 @@
     const nombre = d.nombre && d.nombre !== 'Administrador' ? ' ' + d.nombre.split(' ')[0] : '';
     return `¡Hola${nombre}! Ya tienes ${e.nombre} en SueloPro, tu panel para leads, presupuestos y obras.\n\n` +
       `Para entrar la primera vez:\n` +
-      `1. Abre ${BASE}panel.html\n` +
+      `1. Abre ${BASE}panel.html?empresa=${encodeURIComponent(e.slug)}\n` +
       `2. Toca «¿Olvidaste tu contraseña?» y escribe tu correo: ${d.email || ''}\n` +
       `3. Te llega un correo para poner tu contraseña (mira también en spam).\n\n` +
       `Dentro, en Ajustes, revisa tus precios y elige el color de tu marca. Para que tu equipo entre, usa «Invitar» en Equipo.\n\n` +
