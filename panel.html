@@ -454,6 +454,19 @@
   .prev-cambio{ margin:0 15px 8px; padding:8px 10px; border-radius:8px; background:#FBF6EA; border:1px solid #EADBB5; font-size:0.82rem; line-height:1.4; color:var(--walnut); }
   .prev-cambio .ahora-btn{ margin-top:6px; }
   .prev-fila{ display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+  .envio-btn{ border-style:solid; background:var(--ocre); border-color:var(--ocre); color:#fff; }
+  .envio-fila{ border:1px solid var(--line); border-radius:10px; padding:8px 8px 6px; margin-bottom:8px; background:var(--stone-light); }
+  .envio-fila .prev-fila{ margin-bottom:4px; }
+  .envio-fila .prev-donde{ margin:0 2px 2px; }
+  .envio-empieza{ display:flex; align-items:center; gap:10px; margin:6px 0 12px; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); font-size:0.9rem; font-weight:600; color:var(--walnut); cursor:pointer; }
+  .envio-empieza input{ width:20px; height:20px; flex:none; accent-color:var(--ocre); }
+  .envio-empieza .opt{ font-weight:400; color:var(--walnut-soft); }
+  .envio-aviso{ margin:0 0 10px; padding:9px 11px; border-radius:8px; background:#F9E3E0; border:1px solid #EBC0BA; color:#9C2A20; font-size:0.84rem; line-height:1.4; }
+  .envio-viaje{ padding:6px 0 8px; border-bottom:1px solid var(--line); }
+  .envio-viaje:last-child{ border-bottom:none; }
+  .envio-viaje .dev-alm-linea{ padding:4px 0; border-bottom:none; }
+  .envio-viaje-cab{ font-size:0.8rem; font-weight:600; color:var(--walnut-soft); padding:4px 0 2px; }
+  .prev-donde.enviado{ color:#2C6B3F; }
   .prev-fila input{ min-width:0; padding:9px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:var(--letra-texto); font-size:0.9rem; color:var(--walnut); }
   .prev-fila .prev-nombre{ flex:1 1 auto; }
   .prev-fila .prev-cant{ flex:0 0 56px; }
@@ -2931,9 +2944,9 @@
 
 <div class="foto-modal" id="arranqueSheet">
   <div class="foto-modal-box cita-box">
-    <h3>✅ Presupuesto aceptado</h3>
+    <h3 id="arranqueTitulo">✅ Presupuesto aceptado</h3>
     <p class="pendiente-sheet-proyecto" id="arranqueSheetProyecto"></p>
-    <p class="arranque-ayuda">Ponle fecha para que salga en la Agenda y el equipo la vea. Puedes dejarlo para luego.</p>
+    <p class="arranque-ayuda" id="arranqueAyuda">Ponle fecha para que salga en la Agenda y el equipo la vea. Puedes dejarlo para luego.</p>
     <div class="cita-etiqueta">¿Cuándo empieza la obra?</div>
     <div class="propuesta-fechas" id="arranquePropuesta" hidden></div>
     <div class="arranque-fechas">
@@ -3154,6 +3167,23 @@
   </div>
 </div>
 
+<!-- v1.30: llevar el material previsto a la obra (un viaje; puede haber varios) -->
+<div class="foto-modal" id="envioSheet">
+  <div class="foto-modal-box">
+    <h3>🚚 Enviar a obra</h3>
+    <p class="pendiente-sheet-proyecto" id="envioObra"></p>
+    <p class="presu-hint" style="margin:0 0 10px;" id="envioAyuda"></p>
+    <div id="envioFilas"></div>
+    <button type="button" class="btn-anotar-pendiente alm-btn-linea" id="btnEnvioAnadir">＋ Añadir material</button>
+    <label class="envio-empieza" id="envioEmpiezaWrap"><input type="checkbox" id="envioEmpieza"><span>La obra empieza hoy <span class="opt">(pasa a «En obra»)</span></span></label>
+    <div class="presu-group"><label for="envioNota">Nota <span class="opt">(opcional)</span></label><input type="text" id="envioNota" maxlength="300" placeholder="Ej.: lo lleva Juan en la furgoneta"></div>
+    <p class="envio-aviso" id="envioAviso" hidden></p>
+    <button type="button" class="presu-btn-generar" id="btnEnvioGuardar">🚚 Enviar a obra</button>
+    <button type="button" class="presu-btn-secundario oculto" id="btnEnvioSoloEmpezar">🔧 Empezar la obra sin enviar material</button>
+    <button type="button" class="foto-modal-cancelar" id="btnCancelarEnvio">Cancelar</button>
+  </div>
+</div>
+
 <!-- v1.28: devolver de una vez lo que sobró de una obra (con foto opcional) -->
 <div class="foto-modal" id="devObraSheet">
   <div class="foto-modal-box">
@@ -3250,7 +3280,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.29 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.30 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -6567,8 +6597,7 @@
   function trasCambioEstadoObra(proyecto, estadoObra){
     const promesaLeads = leadSegunEstadoObra(proyecto, estadoObra);
     if(['aceptado','en_proceso'].includes(estadoObra) && !proyecto.fecha_inicio && puedePlanificarObra()) setTimeout(()=> abrirArranqueSheet(proyecto), 350);
-    // v2.73: aceptada con fecha de inicio ya pasada → «En obra» directamente
-    else if(estadoObra === 'aceptado' && proyecto.fecha_inicio && proyecto.fecha_inicio <= hoyISO()) revisarProyectosVencidos([proyecto]);
+    // v1.30: ya no pasa sola a «En obra» el día que empieza: «Ahora toca» pregunta «¿Empezó?» (motivoEstadoObra).
     return promesaLeads; // v2.71: para poder deshacer
   }
   const arranqueSheet = document.getElementById('arranqueSheet');
@@ -6644,7 +6673,15 @@
     pintarPropuestaArranque();
   });
   document.getElementById('arranqueFin').addEventListener('change', ()=>{ arranqueFechasTocadas = true; });
-  async function abrirArranqueSheet(proyecto){
+  const ARRANQUE_TEXTOS = {
+    normal: ['✅ Presupuesto aceptado', 'Ponle fecha para que salga en la Agenda y el equipo la vea. Puedes dejarlo para luego.'],
+    retrasa: ['📅 La obra se retrasa', 'Pon el día en que empieza de verdad (y cuándo acabará). Ese día te preguntará otra vez si empezó.'],
+    alarga: ['📅 La obra sigue', 'Pon el nuevo día de fin. Pasado ese día te preguntará otra vez si la terminaste.']
+  };
+  async function abrirArranqueSheet(proyecto, motivo){
+    const textos = ARRANQUE_TEXTOS[motivo] || ARRANQUE_TEXTOS.normal;
+    document.getElementById('arranqueTitulo').textContent = textos[0];
+    document.getElementById('arranqueAyuda').textContent = textos[1];
     if(puedeAsignarInstalador() && equipoParaAsignarCache.length === 0){
       try{
         const resEquipo = await dbFetch('/rest/v1/usuarios_perfil?select=id,nombre&activo=eq.true&order=nombre.asc');
@@ -6675,8 +6712,7 @@
     const cambios = {};
     const partes = [];
     if(inicio || fin){ cambios.fecha_inicio = inicio; cambios.fecha_fin = fin; partes.push('Fechas de obra: ' + textoFechasObra({ fecha_inicio: inicio, fecha_fin: fin })); }
-    // v2.73: si ya empezó (hoy o antes), pasa de «Aceptada» a «En obra»
-    if(proyecto.estado === 'aceptado' && inicio && inicio <= hoyISO() && puedeCambiarEstadoObra()){ cambios.estado = 'en_proceso'; partes.push('Pasa a «En obra»'); }
+    // v1.30: poner la fecha ya no la pasa a «En obra»: ese día se pregunta «¿Empezó?».
     if(puedeAsignarInstalador()){
       const anteriores = Array.isArray(proyecto.instaladores_ids) ? proyecto.instaladores_ids : [];
       const nuevos = (equipoParaAsignarCache || []).map(u => u.id).filter(id => arranqueQuienSel.has(String(id)));
@@ -7960,7 +7996,7 @@
   // web, contraseña ni buscadores. Los cajones que se pintan después también lo reciben (vigilante).
   const CAMPOS_DICTABLES = new Set(['citaNota','citaAsunto','citaDireccion','leadManualNota','textareaNotaInterna',
     'textareaMensajeCliente','cliComentario','pDireccion','obraDireccion','pasoTexto','cliPasoTexto','matNombre',
-    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente','almSalidaNota','almCompraTienda','almEdNombre','devObraNota']);
+    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente','almSalidaNota','almCompraTienda','almEdNombre','devObraNota','envioNota']);
   const botonesDictar = {};   // id del cajón → su botón
   // Que tocar el botón no quite el foco a un cajón que ya se está escribiendo (el teclado no se cierra).
   function crearBotonDictar(id){
@@ -8460,11 +8496,44 @@
           + (dias >= 1 ? ' · desde hace ' + (dias === 1 ? '1 día' : dias + ' días') : ''), rojo: dias >= 1 };
     }
     if(p.estado === 'aceptado' && !p.fecha_inicio) return { tipo: 'fecha', texto: 'Aceptada: falta poner cuándo empieza', rojo: false };
+    // v1.30: el día que empieza (o después) se pregunta «¿Empezó?»; pasada la fecha de fin, «¿Terminaste?».
+    if(puedeCambiarEstadoObra()){
+      const hoy = hoyISO();
+      const hace = d => d === 1 ? 'ayer' : 'hace ' + d + ' días';
+      if(p.estado === 'aceptado' && p.fecha_inicio && p.fecha_inicio <= hoy){
+        const d = diasEntreISO(p.fecha_inicio, hoy);
+        return { tipo: 'empezar', texto: d === 0 ? 'Hoy empieza la obra: ¿empezó?' : 'Tenía que empezar ' + hace(d) + ' (' + fechaObraTexto(p.fecha_inicio) + '): ¿empezó?', rojo: d >= 1 };
+      }
+      if(p.estado === 'en_proceso' && p.fecha_fin && p.fecha_fin < hoy){
+        const d = diasEntreISO(p.fecha_fin, hoy);
+        return { tipo: 'terminar', texto: 'Tenía que terminar ' + hace(d) + ' (' + fechaObraTexto(p.fecha_fin) + '): ¿terminaste?', rojo: d >= 2 };
+      }
+    }
     return null;
+  }
+  // v1.30: botones de «¿Empezó?» y «¿Terminaste?» (sirven en cualquier pantalla: los atiende el vigilante de abajo).
+  function botonesInicioFin(p, m, claseSi, claseOtro){
+    const si = m.tipo === 'empezar' ? `<button type="button" class="${claseSi}" data-obra-empezo="${p.id}">✓ Sí, empezó</button>`
+                                    : `<button type="button" class="${claseSi}" data-obra-termino="${p.id}">✓ Sí, terminada</button>`;
+    const otro = puedePlanificarObra() ? `<button type="button" class="${claseOtro}" data-obra-retrasa="${p.id}">📅 ${m.tipo === 'empezar' ? 'Se retrasa' : 'Aún no'}</button>` : '';
+    return { si, otro };
+  }
+  function botonesObraUrgente(p){
+    const m = motivoEstadoObra(p);
+    if(!m || (m.tipo !== 'empezar' && m.tipo !== 'terminar')) return '';
+    const b = botonesInicioFin(p, m, 'proy-respuesta-si', 'proy-respuesta-no');
+    return `<div class="proy-respuesta">${b.si}${b.otro}</div>`;
   }
   function htmlMotivoEstado(p, clase){
     const m = motivoEstadoObra(p);
     if(!m) return '';
+    if(m.tipo === 'empezar' || m.tipo === 'terminar'){
+      const b = botonesInicioFin(p, m, 'motivo-estado-btn', 'motivo-estado-ya');
+      return `<div class="motivo-estado${m.rojo ? ' rojo' : ''} ${clase || ''}">
+        <div class="motivo-estado-texto"><strong>${m.tipo === 'empezar' ? '🔧' : '🏁'} ${escapeHtml(m.texto)}</strong>${b.otro}</div>
+        ${b.si}
+      </div>`;
+    }
     if(m.tipo === 'fecha'){
       return `<div class="motivo-estado ${clase || ''}">
         <div class="motivo-estado-texto"><strong>📅 ${escapeHtml(m.texto)}</strong></div>
@@ -8499,23 +8568,6 @@
       if(vista === 'view-urgente') cargarUrgente();
     } else boton.disabled = false;
   }, true);
-
-  // v2.73: una obra «Aceptada» pasa sola a «En obra» el día que empieza.
-  async function revisarProyectosVencidos(proyectos){
-    if(!puedeCambiarEstadoObra()) return;
-    const hoy = hoyISO();
-    const empiezan = proyectos.filter(p => p.estado === 'aceptado' && p.fecha_inicio && p.fecha_inicio <= hoy);
-    for(const p of empiezan){
-      try{
-        const filas = await db.actualizar('proyectos', { id: p.id }, { estado: 'en_proceso' });
-        if(Array.isArray(filas) && filas.length){
-          p.estado = 'en_proceso';
-          registrarHistorial(p, 'cambio_estado', 'Empieza la obra: pasa a "En obra"', { proyecto_id: p.id });
-        }
-      } catch(err){ /* se reintenta en la siguiente carga */ }
-    }
-  }
-
 
   function renderInicioFeedInstalador(feedEl, proyectosActivos){
     const miId = sesionActual && sesionActual.user.id;
@@ -9297,7 +9349,7 @@
               <p class="proy-respuesta-pregunta">¿Ya te ha contestado?</p>
               <button type="button" class="proy-respuesta-si" data-respuesta="si">✅ Aceptado</button>
               <button type="button" class="proy-respuesta-no" data-respuesta="no">❌ No aceptado</button>
-            </div>` : botonesLead(u);
+            </div>` : u.tipo === 'obra' ? botonesObraUrgente(u.proyecto) : botonesLead(u);
         html += `<div class="inicio-card atencion${respuesta ? ' con-respuesta' : ''}" data-urgente="${i}">
             <div class="inicio-card-info">
               <span class="inicio-card-nombre">${escapeHtml(nombre)}</span>
@@ -9439,7 +9491,6 @@
           headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
         }).then(r => r.ok ? r.json() : [])
       ]);
-      await revisarProyectosVencidos(todos);
       proyectosCargadosTodos = soloVeProyectosAsignados()
         ? todos.filter(p => Array.isArray(p.instaladores_ids) && p.instaladores_ids.includes(sesionActual && sesionActual.user.id))
         : todos;
@@ -9974,6 +10025,7 @@
     try{
       const costePromesa = cargarCosteAlmacen(proyecto.id);
       const almObraPromesa = cargarMaterialObraAlmacen(proyecto.id);
+      const enviosPromesa = cargarEnviosObra(proyecto.id);
       let datos = detalleProyectoCache[proyecto.nombre];
       if(!datos){
         // Todo lo de la obra se pide por su número de proyecto (ya no por el nombre).
@@ -9996,6 +10048,7 @@
       }
       datos.costeAlmacen = await costePromesa;
       datos.almacenObra = await almObraPromesa;
+      datos.envios = await enviosPromesa;
       try{ await cargarAlmacenEstado(); } catch(err){ /* sin almacén: el previsto sale sin «Hay» */ }
       renderProyectoDetalleContenido(contenedor, datos, proyecto);
     } catch(err){
@@ -10089,6 +10142,9 @@
     const m = motivoEstadoObra(proyecto);
     if(m && m.tipo === 'fecha'){
       items.push(fila('📅 ' + escapeHtml(m.texto) + '.', puedePlanificarObra() ? `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fecha</button>` : ''));
+    } else if(m && (m.tipo === 'empezar' || m.tipo === 'terminar')){
+      const b = botonesInicioFin(proyecto, m, 'ahora-btn', 'auto-ya');
+      items.push(fila((m.tipo === 'empezar' ? '🔧 ' : '🏁 ') + escapeHtml(m.texto), b.si, m.rojo, b.otro));
     } else if(m){
       items.push(fila('📤 ' + escapeHtml(m.texto) + '.', `<button type="button" class="ahora-btn" data-enviar-pdf="${proyecto.id}">📄 Enviar PDF</button>`, m.rojo,
         puedeCambiarEstadoObra() ? `<button type="button" class="auto-ya" data-ya-enviado="${proyecto.id}">✓ Ya se lo mandé</button>` : ''));
@@ -10111,6 +10167,12 @@
     // 4) En obra sin fechas (la aceptada sin fecha ya sale arriba)
     if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedePlanificarObra()){
       items.push(fila('📅 Está en obra y no tiene fechas.', `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fechas</button>`));
+    }
+    // 4b) La obra empieza mañana y aún no se ha enviado nada del material previsto (v1.30)
+    if(proyecto.estado === 'aceptado' && proyecto.fecha_inicio && diasEntreISO(hoyISO(), proyecto.fecha_inicio) === 1
+       && Array.isArray(o.envios) && !o.envios.length){
+      const prevM = previstoDeObra(proyecto);
+      if(prevM && prevM.lineas.length) items.push(fila('🚚 La obra empieza mañana: prepara el material y envíalo a la obra.', '<button type="button" class="ahora-btn" data-enviar-obra>🚚 Enviar</button>'));
     }
     // 5) Material que falta llevar
     const nFalta = (datos.materiales || []).filter(x => x.estado === 'falta').length;
@@ -10247,15 +10309,19 @@
     return articulosAlmacen().find(a => quitarTildes(a.nombre).trim() === n) || articuloParecido(l.nombre);
   }
   function puedeAjustarPrevisto(p){ return !!p && ('material_previsto' in p) && !['cancelado', 'rechazado'].includes(p.estado); }
-  function htmlMaterialPrevisto(p){
+  function htmlMaterialPrevisto(p, envios){
     const prev = previstoDeObra(p);
     const puede = puedeAjustarPrevisto(p);
-    if(!prev && !puede) return '';
-    const filas = prev && prev.lineas.length ? prev.lineas.map(l => {
+    const puedeEnv = puedeEnviarObra(p, envios);
+    if(!prev && !puede && !puedeEnv) return '';
+    const lineas = prev ? pendientesPrevisto(prev, envios) : [];
+    const filas = lineas.length ? lineas.map(l => {
       const a = articuloDeLinea(l);
       const cant = parseFloat(l.cantidad) || 0;
-      const extra = l.proveedor ? '<span class="prev-donde">🛒 Proveedor</span>'
-        : a ? `<span class="prev-donde${Number(a.stock) < cant ? ' falta' : ''}">🏬 Hay ${escapeHtml(textoStock(a))}${Number(a.stock) < cant ? ' · faltan ' + numAlm(cant - Math.max(Number(a.stock) || 0, 0)) : ''}</span>` : '';
+      // v1.30: lo ya enviado a la obra; lo que queda por llevar se mira contra el almacén.
+      const env = l.enviado > 0 ? (l.resto > 0 ? `<span class="prev-donde enviado">🚚 Enviado ${numAlm(l.enviado)} · faltan ${numAlm(l.resto)}</span>` : '<span class="prev-donde enviado">✓ Enviado a la obra</span>') : '';
+      const extra = env && !(l.resto > 0) ? env : env + (l.proveedor ? '<span class="prev-donde">🛒 Proveedor</span>'
+        : a ? `<span class="prev-donde${Number(a.stock) < l.resto ? ' falta' : ''}">🏬 Hay ${escapeHtml(textoStock(a))}${Number(a.stock) < l.resto ? ' · faltan ' + numAlm(l.resto - Math.max(Number(a.stock) || 0, 0)) : ''}</span>` : '');
       return `<div class="dev-alm-linea">
         <span><span class="dev-alm-nombre">${escapeHtml(l.nombre)}</span>${extra}</span>
         <span class="dev-alm-cant">${numAlm(cant)} ${escapeHtml(unidadSegun(cant, l.unidad))}</span>
@@ -10269,7 +10335,47 @@
         ${origen ? `<div class="material-resumen">${escapeHtml(origen)}</div>` : ''}
         ${prev && prev.cambio ? `<div class="prev-cambio">⚠️ El presupuesto cambió desde que ajustaste el material (ahora: ${escapeHtml(textoBasePrevisto(prev.calc.base))}).${puede ? ' <button type="button" class="ahora-btn" data-previsto-recalcular>↺ Recalcular</button>' : ''}</div>` : ''}
         <div class="dev-alm-lista">${filas}</div>
+        ${puedeEnv ? `<button type="button" class="btn-anotar-pendiente dev-alm-btn envio-btn" data-enviar-obra>🚚 ${envios.length ? 'Enviar más material a la obra' : 'Enviar a obra'}</button>` : ''}
         ${puede ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-previsto-ajustar>✏️ Ajustar material</button>' : ''}
+      </div>`;
+  }
+  // v1.30: «🚚 Enviar a obra». envios = lista de viajes (null = la base aún no tiene la función).
+  async function cargarEnviosObra(proyectoId){
+    if(proyectoId == null) return null;
+    try{
+      const r = await rpc('envios_obra_suelos', { p_proyecto: proyectoId });
+      return Array.isArray(r) ? r : null;
+    } catch(err){ return null; }
+  }
+  function puedeEnviarObra(p, envios){ return !!p && Array.isArray(envios) && ['aceptado', 'en_proceso'].includes(p.estado); }
+  const claveMaterial = n => quitarTildes(n).replace(/\s+/g, ' ').trim();
+  function enviadoPorMaterial(envios){
+    const m = {};
+    (envios || []).forEach(e => (e.lineas || []).forEach(l => { const k = claveMaterial(l.nombre); m[k] = (m[k] || 0) + (parseFloat(l.cantidad) || 0); }));
+    return m;
+  }
+  // Cada línea del previsto con lo ya enviado y lo que queda por llevar.
+  function pendientesPrevisto(prev, envios){
+    const env = enviadoPorMaterial(envios);
+    return (prev ? prev.lineas : []).map(l => {
+      const cant = parseFloat(l.cantidad) || 0;
+      const enviado = env[claveMaterial(l.nombre)] || 0;
+      return Object.assign({}, l, { enviado, resto: Math.max(Math.round((cant - enviado) * 1000) / 1000, 0) });
+    });
+  }
+  function htmlEnviosObra(envios){
+    if(!Array.isArray(envios) || !envios.length) return '';
+    const viajes = envios.slice().reverse().map(e => `
+      <div class="envio-viaje">
+        <div class="envio-viaje-cab">🚚 ${escapeHtml(fechaObraTexto(e.fecha))}${e.autor ? ' · ' + escapeHtml(e.autor) : ''}${e.empieza ? ' · empieza la obra' : ''}</div>
+        ${(e.lineas || []).map(l => `<div class="dev-alm-linea"><span class="dev-alm-nombre">${escapeHtml(l.nombre)}${l.proveedor ? ' 🛒' : l.articulo_id ? ' 🏬' : ''}</span><span class="dev-alm-cant">${numAlm(l.cantidad)} ${escapeHtml(unidadSegun(l.cantidad, l.unidad))}</span></div>`).join('')}
+        ${e.nota ? `<div class="dev-alm-meta">${escapeHtml(e.nota)}</div>` : ''}
+      </div>`).join('');
+    return `
+      <div class="proyecto-grupo" id="grupoEnvios">
+        <div class="proyecto-header"><h3 class="proyecto-nombre">🚚 Enviado a la obra</h3></div>
+        <div class="material-resumen">🏬 salió del almacén · 🛒 del proveedor</div>
+        <div class="dev-alm-lista">${viajes}</div>
       </div>`;
   }
 
@@ -10516,7 +10622,7 @@
     const feedbackObra = renderBloqueFeedback(proyecto);
 
     contenedor.innerHTML = `
-      ${htmlCabeceraObra(proyecto, avisosAhoraObra(proyecto, datos, { finanzas: puedeVerFinanzas, cobrado: totalAbonos, costeAlmacen, almacenObra: datos.almacenObra }), pendientes, datos.fotos)}
+      ${htmlCabeceraObra(proyecto, avisosAhoraObra(proyecto, datos, { finanzas: puedeVerFinanzas, cobrado: totalAbonos, costeAlmacen, almacenObra: datos.almacenObra, envios: datos.envios }), pendientes, datos.fotos)}
       ${feedbackObra ? `<div id="obraFeedbackWrap" class="obra-feedback-fuera">${feedbackObra}</div>` : ''}
       ${htmlPestanasObra(pestanas, pestanaActiva)}
 
@@ -10534,7 +10640,7 @@
 
 `)}
 
-      ${panel('material', htmlMaterialPrevisto(proyecto) + htmlMaterialObra(datos.materiales || []) + htmlAlmacenEnObra(datos.almacenObra))}
+      ${panel('material', htmlMaterialPrevisto(proyecto, datos.envios) + htmlEnviosObra(datos.envios) + htmlMaterialObra(datos.materiales || []) + htmlAlmacenEnObra(datos.almacenObra))}
 
       ${puedeVerFinanzas ? panel('dinero', `
       <div class="dinero-panel-row" style="margin:12px 15px 14px;">
@@ -10678,6 +10784,7 @@
     contenedor.querySelectorAll('[data-hacer-presupuesto]').forEach(b => b.addEventListener('click', ()=> hacerPresupuestoDeObra(proyecto)));
     contenedor.querySelectorAll('[data-devolver-sobrante]').forEach(b => b.addEventListener('click', ()=> abrirDevolverObra(proyecto, datos.almacenObra)));
     contenedor.querySelectorAll('[data-previsto-ajustar]').forEach(b => b.addEventListener('click', ()=> abrirPrevistoSheet(proyecto)));
+    contenedor.querySelectorAll('[data-enviar-obra]').forEach(b => b.addEventListener('click', ()=> abrirEnvioSheet(proyecto, datos.envios || [], {})));
     contenedor.querySelectorAll('[data-previsto-recalcular]').forEach(b => b.addEventListener('click', ()=> guardarPrevisto(proyecto, null, b)));
     contenedor.querySelectorAll('[data-editar-paso]').forEach(b => b.addEventListener('click', ()=>{ if(puedePlanificarObra()) abrirPasoSheet(proyecto); }));
     const obraFeedbackWrap = contenedor.querySelector('#obraFeedbackWrap');
@@ -14759,6 +14866,229 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   });
   document.getElementById('btnPrevistoCalculo').addEventListener('click', ()=>{ if(previstoProyecto) guardarPrevisto(previstoProyecto, null, document.getElementById('btnPrevistoCalculo')); });
   document.getElementById('btnCancelarPrevisto').addEventListener('click', ()=> document.getElementById('previstoSheet').classList.remove('active'));
+
+  // ---------- v1.30: «🚚 Enviar a obra» ----------
+  // Lo previsto (ajustado) se lleva a la obra: lo del almacén sale del almacén; lo del proveedor solo se apunta.
+  let envioProyecto = null;
+  let envioConfirmado = false;   // ya se avisó de que falta stock: el segundo toque envía igual
+  function filaEnvioHtml(l){
+    return `<div class="envio-fila">
+      <div class="prev-fila">
+        <input type="text" class="prev-nombre" maxlength="80" placeholder="Material" value="${escapeHtml(l.nombre || '')}" data-proveedor="${l.proveedor ? '1' : ''}" data-enviado="${l.enviado || 0}" aria-label="Material">
+        <input type="number" class="prev-cant" min="0" step="any" inputmode="decimal" placeholder="0" value="${l.cantidad != null ? escapeHtml(String(l.cantidad)) : ''}" aria-label="Cantidad">
+        <input type="text" class="prev-unidad" maxlength="15" placeholder="uds" value="${escapeHtml(l.unidad || '')}" aria-label="Unidad">
+        <button type="button" class="alm-linea-quitar" aria-label="Quitar">✕</button>
+      </div>
+      <div class="prev-donde"></div>
+    </div>`;
+  }
+  // Debajo de cada línea: de dónde sale y si hay bastante en el almacén.
+  function pintarDondeEnvio(fila){
+    const nombreEl = fila.querySelector('.prev-nombre');
+    const nombre = nombreEl.value.trim();
+    const cant = leerNumero(fila.querySelector('.prev-cant').value.trim()) || 0;
+    const enviado = parseFloat(nombreEl.dataset.enviado) || 0;
+    const donde = fila.querySelector('.prev-donde');
+    const ya = enviado > 0 ? ' · ya enviado ' + numAlm(enviado) : '';
+    let texto = '', falta = false;
+    if(!nombre) texto = '';
+    else if(nombreEl.dataset.proveedor) texto = '🛒 Del proveedor: solo se apunta' + ya;
+    else {
+      const a = articuloDeLinea({ nombre });
+      if(a){
+        falta = cant > 0 && Number(a.stock) < cant;
+        texto = '🏬 Sale del almacén · hay ' + textoStock(a) + (falta ? ' · faltan ' + numAlm(cant - Math.max(Number(a.stock) || 0, 0)) : '') + ya;
+      } else texto = (almacenEstado && almacenEstado.activo ? 'No está en el almacén: solo se apunta' : '') + ya;
+    }
+    donde.textContent = texto.replace(/^ · /, '');
+    donde.classList.toggle('falta', falta);
+  }
+  function conectarFilasEnvio(){
+    document.querySelectorAll('#envioFilas .envio-fila').forEach(f => {
+      f.querySelector('.alm-linea-quitar').onclick = ()=>{ f.remove(); envioConfirmado = false; };
+      f.querySelectorAll('input').forEach(i => { i.oninput = ()=>{ envioConfirmado = false; document.getElementById('envioAviso').hidden = true; textoBotonEnvio(); pintarDondeEnvio(f); }; });
+      pintarDondeEnvio(f);
+    });
+  }
+  function textoBotonEnvio(){
+    const b = document.getElementById('btnEnvioGuardar');
+    b.textContent = envioConfirmado ? '🚚 Enviar igualmente' : '🚚 Enviar a obra';
+  }
+  function puedeEmpezarDesdeEnvio(p){ return p.estado === 'aceptado' && puedeCambiarEstadoObra(); }
+  async function abrirEnvioSheet(proyecto, envios, opciones){
+    const o = opciones || {};
+    envioProyecto = proyecto;
+    envioConfirmado = false;
+    try{ await cargarAlmacenEstado(); } catch(err){}
+    const prev = previstoDeObra(proyecto);
+    const lineas = pendientesPrevisto(prev, envios).map(l => Object.assign({}, l, { cantidad: l.resto }));
+    document.getElementById('envioObra').textContent = proyecto.nombre || '';
+    document.getElementById('envioAyuda').textContent = (o.empieza ? '¿Llevaste el material? ' : '')
+      + 'Pon lo que llevas en este viaje (0 = no va ahora). Lo del almacén sale del almacén; lo del proveedor (🛒) solo se apunta.'
+      + (envios.length ? ' Ya se cuenta lo de los viajes anteriores.' : '');
+    document.getElementById('envioFilas').innerHTML = lineas.map(filaEnvioHtml).join('') || filaEnvioHtml({});
+    const puedeEmpezar = puedeEmpezarDesdeEnvio(proyecto);
+    document.getElementById('envioEmpiezaWrap').hidden = !puedeEmpezar;
+    document.getElementById('envioEmpieza').checked = puedeEmpezar && (!!o.empieza || (!envios.length && (!proyecto.fecha_inicio || proyecto.fecha_inicio <= hoyISO())));
+    document.getElementById('btnEnvioSoloEmpezar').classList.toggle('oculto', !puedeEmpezar);
+    document.getElementById('envioNota').value = '';
+    document.getElementById('envioAviso').hidden = true;
+    ['btnEnvioGuardar', 'btnEnvioSoloEmpezar'].forEach(id => { document.getElementById(id).disabled = false; });
+    textoBotonEnvio();
+    conectarFilasEnvio();
+    document.getElementById('envioSheet').classList.add('active');
+  }
+  function cerrarEnvioSheet(){ document.getElementById('envioSheet').classList.remove('active'); envioProyecto = null; }
+  document.getElementById('btnCancelarEnvio').addEventListener('click', cerrarEnvioSheet);
+  document.getElementById('btnEnvioAnadir').addEventListener('click', ()=>{
+    document.getElementById('envioFilas').insertAdjacentHTML('beforeend', filaEnvioHtml({}));
+    conectarFilasEnvio();
+    const filas = document.querySelectorAll('#envioFilas .prev-nombre');
+    filas[filas.length - 1].focus();
+  });
+  async function guardarEnvioObra(soloEmpezar){
+    const proyecto = envioProyecto;
+    if(!proyecto) return;
+    const empieza = puedeEmpezarDesdeEnvio(proyecto) && (soloEmpezar || document.getElementById('envioEmpieza').checked);
+    const lineas = [];
+    const faltan = [];
+    if(!soloEmpezar){
+      for(const f of document.querySelectorAll('#envioFilas .envio-fila')){
+        const nombreEl = f.querySelector('.prev-nombre');
+        const nombre = nombreEl.value.trim();
+        const cantTxt = f.querySelector('.prev-cant').value.trim();
+        const cantidad = cantTxt ? leerNumero(cantTxt) : 0;
+        if(!nombre && !cantidad) continue;
+        if(cantidad == null || cantidad < 0){ toast('Revisa la cantidad' + (nombre ? ' de ' + nombre : '') + '.'); return; }
+        if(!cantidad) continue;
+        if(!nombre){ toast('Escribe el nombre del material.'); return; }
+        const l = { nombre, cantidad, unidad: f.querySelector('.prev-unidad').value.trim() || 'uds' };
+        if(nombreEl.dataset.proveedor) l.proveedor = true;
+        else {
+          const a = articuloDeLinea({ nombre });
+          if(a){ l.articulo_id = a.id; if(Number(a.stock) < cantidad) faltan.push(a.nombre); }
+        }
+        lineas.push(l);
+        if(lineas.length > 40){ toast('Como mucho 40 materiales por viaje.'); return; }
+      }
+      if(!lineas.length){
+        if(!empieza){ toast('Pon cuánto llevas de algún material.'); return; }
+        soloEmpezar = true;
+      }
+      if(faltan.length && !envioConfirmado){
+        const aviso = document.getElementById('envioAviso');
+        aviso.textContent = '⚠️ En el almacén no hay bastante: ' + faltan.join(', ') + '. Si lo envías igual, quedará en negativo (luego se arregla con una compra o un recuento).';
+        aviso.hidden = false;
+        envioConfirmado = true;
+        textoBotonEnvio();
+        return;
+      }
+    }
+    const nota = document.getElementById('envioNota').value.trim();
+    const btn = document.getElementById(soloEmpezar ? 'btnEnvioSoloEmpezar' : 'btnEnvioGuardar');
+    const antes = btn.textContent;
+    ['btnEnvioGuardar', 'btnEnvioSoloEmpezar'].forEach(id => { document.getElementById(id).disabled = true; });
+    btn.textContent = soloEmpezar ? 'Guardando…' : 'Enviando…';
+    try{
+      if(!soloEmpezar){
+        await rpc('enviar_obra_suelos', { p_proyecto: proyecto.id, p_lineas: lineas, p_empieza: empieza, p_fecha: hoyISO(), p_nota: nota || null });
+        if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
+        try{ await cargarAlmacenEstado(true); } catch(err){}
+      }
+      cerrarEnvioSheet();
+      if(empieza){
+        const ok = await empezarObra(proyecto, { hoy: true, sinDeshacer: !soloEmpezar });
+        if(ok && !soloEmpezar) toast('🚚 Material enviado. La obra pasa a «En obra».');
+        else if(!ok && !soloEmpezar) refrescarTrasDeshacer(proyecto);
+      } else {
+        toast('🚚 Material enviado a la obra.');
+        refrescarTrasDeshacer(proyecto);
+      }
+    } catch(err){
+      toast(mensajeErrorObra(err, 'No se pudo enviar. Revisa tu conexión e inténtalo de nuevo.'));
+      ['btnEnvioGuardar', 'btnEnvioSoloEmpezar'].forEach(id => { document.getElementById(id).disabled = false; });
+      btn.textContent = antes;
+    }
+  }
+  document.getElementById('btnEnvioGuardar').addEventListener('click', ()=> guardarEnvioObra(false));
+  document.getElementById('btnEnvioSoloEmpezar').addEventListener('click', ()=> guardarEnvioObra(true));
+
+  // v1.30: la obra empieza (pasa a «En obra»). o.hoy: empieza hoy de verdad → la fecha de inicio pasa a hoy
+  // y el fin se mueve los mismos días (si se puede planificar). Sin o.hoy, las fechas no se tocan.
+  async function empezarObra(proyecto, o){
+    o = o || {};
+    const hoy = hoyISO();
+    const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
+    const cambios = { estado: 'en_proceso' };
+    let texto = 'Empieza la obra: pasa a «En obra»';
+    if(o.hoy && proyecto.fecha_inicio !== hoy && puedePlanificarObra()){
+      cambios.fecha_inicio = hoy;
+      cambios.fecha_fin = proyecto.fecha_inicio && proyecto.fecha_fin
+        ? sumarDiasISO(proyecto.fecha_fin, diasEntreISO(proyecto.fecha_inicio, hoy))
+        : (proyecto.fecha_fin && proyecto.fecha_fin >= hoy ? proyecto.fecha_fin : hoy);
+      texto += ' · Fechas de obra: ' + textoFechasObra(cambios);
+    }
+    try{
+      const filas = await db.actualizar('proyectos', { id: proyecto.id }, cambios);
+      if(!filas || !filas.length) throw errorDeBase('SIN_PERMISO');
+      Object.assign(proyecto, cambios);
+      await registrarHistorial(proyecto, 'cambio_estado', texto, { proyecto_id: proyecto.id });
+      if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
+      const promesaLeads = trasCambioEstadoObra(proyecto, 'en_proceso');
+      if(!o.sinDeshacer) ofrecerDeshacer('🔧 Obra en marcha', ()=> deshacerCambioObra(proyecto, antes, promesaLeads));
+      refrescarTrasDeshacer(proyecto);
+      try{ await cargarDatosAgenda(); } catch(err){}
+      return true;
+    } catch(err){
+      toast(mensajeErrorObra(err, 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
+      return false;
+    }
+  }
+  async function terminarObra(proyecto){
+    const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
+    const cambios = { estado: 'finalizado', finalizado_en: new Date().toISOString() };
+    try{
+      const filas = await db.actualizar('proyectos', { id: proyecto.id }, cambios);
+      if(!filas || !filas.length) throw errorDeBase('SIN_PERMISO');
+      Object.assign(proyecto, cambios);
+      await registrarHistorial(proyecto, 'cambio_estado', 'Estado cambiado a "Terminada"', { proyecto_id: proyecto.id });
+      if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
+      const promesaLeads = trasCambioEstadoObra(proyecto, 'finalizado');
+      ofrecerDeshacer('✅ Obra terminada', ()=> deshacerCambioObra(proyecto, antes, promesaLeads));
+      refrescarTrasDeshacer(proyecto);
+      return true;
+    } catch(err){
+      toast(mensajeErrorObra(err, 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
+      return false;
+    }
+  }
+  // «✓ Sí, empezó»: si queda material previsto por llevar, se ofrece enviarlo (con «La obra empieza hoy»).
+  async function obraEmpezo(proyecto, boton){
+    const envios = await cargarEnviosObra(proyecto.id);
+    if(envios){
+      try{ await cargarAlmacenEstado(); } catch(err){}
+      if(pendientesPrevisto(previstoDeObra(proyecto), envios).some(l => l.resto > 0)){
+        if(boton) boton.disabled = false;
+        abrirEnvioSheet(proyecto, envios, { empieza: true });
+        return;
+      }
+    }
+    if(!(await empezarObra(proyecto, {})) && boton) boton.disabled = false;
+  }
+  // Botones de «¿Empezó?» / «¿Terminaste?» en cualquier pantalla (ficha, Proyectos, Lo que toca hoy).
+  document.addEventListener('click', async (e)=>{
+    const boton = e.target.closest && e.target.closest('[data-obra-empezo], [data-obra-termino], [data-obra-retrasa]');
+    if(!boton) return;
+    e.stopPropagation(); e.preventDefault();
+    const id = boton.dataset.obraEmpezo || boton.dataset.obraTermino || boton.dataset.obraRetrasa;
+    let p = obraPorIdEnPantalla(id);
+    if(!p){ try{ p = (await db.listar('proyectos', { id }))[0]; } catch(err){} }
+    if(!p) return;
+    if(boton.dataset.obraRetrasa){ abrirArranqueSheet(p, p.estado === 'en_proceso' ? 'alarga' : 'retrasa'); return; }
+    boton.disabled = true;
+    if(boton.dataset.obraEmpezo) await obraEmpezo(p, boton);
+    else if(!(await terminarObra(p))) boton.disabled = false;
+  }, true);
 
   // Cuando algo llega a una obra (material «En obra» o pendiente resuelto): ¿sale del almacén?
   async function ofrecerSalidaAlmacen(texto, obra, cantidad, unidad){
