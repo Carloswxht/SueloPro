@@ -3017,6 +3017,8 @@
       <label class="pendiente-nota-label" for="pendienteNotaOtro" id="pendienteNotaLabel">Observación (opcional)</label>
       <div class="pend-rapidos oculto" id="pendienteRapidos"></div>
       <textarea id="pendienteNotaOtro" rows="3" placeholder="Escribe o dicta qué hace falta…"></textarea>
+      <button type="button" class="btn-dictar btn-dictar-campo" id="btnDictarPendiente">🎤 Dictar</button>
+      <p class="pendiente-escuchando oculto" id="pendienteEscuchando">🔴 Escuchando… habla y toca «Parar» al terminar.</p>
       <div class="pend-fecha-fila">
         <label class="pendiente-nota-label" for="pendienteFecha">📅 ¿Para cuándo? <span class="opt">(opcional)</span></label>
         <div class="pend-fecha-botones">
@@ -3025,7 +3027,6 @@
           <input type="date" id="pendienteFecha">
         </div>
       </div>
-      <p class="pendiente-escuchando oculto" id="pendienteEscuchando">🔴 Escuchando… habla y toca «Parar» al terminar.</p>
       <div class="pend-fotos">
         <div class="pendiente-nota-label">Fotos (opcional) · para que otro lo vea</div>
         <div class="pend-fotos-mini" id="pendienteFotosMini"></div>
@@ -3036,7 +3037,6 @@
         <input type="file" id="pendienteFotoInput" accept="image/*" multiple hidden>
       </div>
       <div class="pendiente-nota-fila">
-        <button type="button" class="btn-dictar" id="btnDictarPendiente">🎤 Dictar</button>
         <button type="button" class="presu-btn-generar" id="btnGuardarPendienteOtro" style="margin:0;">Guardar</button>
       </div>
     </div>
@@ -3309,7 +3309,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.33 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.34 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
