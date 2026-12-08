@@ -573,6 +573,7 @@
     padding:11px 14px; border-radius:10px; border:1px solid var(--line); background:var(--stone-light);
     font-family:var(--letra-texto); font-size:0.86rem; color:var(--walnut); cursor:pointer;
   }
+  .pendiente-chip small{ display:block; font-size:0.68rem; opacity:0.75; margin-top:1px; }
   .pendiente-chip:active{ background:var(--stone); }
   .pendiente-chip.activa{ background:var(--walnut); color:var(--stone-light); border-color:var(--walnut); }
   /* v1.32: atajos de material en «Pedir material» / «Comprar» */
@@ -3017,8 +3018,8 @@
     <p class="pendiente-sheet-proyecto" id="pendienteSheetProyecto"></p>
     <div class="pendiente-chips">
       <button type="button" class="pendiente-chip" data-cat="Pedir material">📦 Pedir material</button>
-      <button type="button" class="pendiente-chip" data-cat="Obra">🏗️ Obra</button>
-      <button type="button" class="pendiente-chip" data-cat="Repaso">🔨 Repaso</button>
+      <button type="button" class="pendiente-chip" data-cat="Obra">🏗️ Falta hacer</button>
+      <button type="button" class="pendiente-chip" data-cat="Repaso">🔨 Repaso<small>retoque de lo ya instalado</small></button>
       <button type="button" class="pendiente-chip" data-cat="Herramienta">🔧 Herramienta</button>
       <button type="button" class="pendiente-chip" data-cat="Otro" id="pendienteChipOtro">✏️ Otro</button>
     </div>
@@ -3318,7 +3319,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.38 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.39 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -7689,7 +7690,7 @@
   }
   function etiquetaPendiente(pe){
     const c = pe && pe.categoria;
-    return c === 'Pedir material' ? '📦 Pedir material' : c === 'Comprar' ? '🛒 Comprar' : c === 'Repaso' ? '🔨 Repaso' : 'Pendiente';
+    return c === 'Pedir material' ? '📦 Pedir material' : c === 'Comprar' ? '🛒 Comprar' : c === 'Repaso' ? '🔨 Repaso' : c === 'Obra' ? '🏗️ Falta hacer' : 'Pendiente';
   }
   // v1.38 (Carlos): «🔨 Repaso» = un retoque de la instalación (una tabla mal puesta, masillar…).
   // En «Lo que toca hoy» (e Inicio) solo lo ve quien lo anotó y los instaladores de esa obra; en la
@@ -7987,7 +7988,7 @@
         });
         if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyectoGuardado];
       } else {
-        toast('Pendiente anotado: ' + categoria);
+        toast('Pendiente anotado: ' + etiquetaPendiente({ categoria }).replace(/^Pendiente$/, categoria));
       }
       const enFicha = document.getElementById('view-proyecto-detalle');
       if(enFicha && enFicha.classList.contains('active') && proyectoDetalleActivo && proyectoDetalleActivo.nombre === proyectoGuardado){
