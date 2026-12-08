@@ -106,7 +106,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Dónde lo dejamos (8 dic 2026)
 - **Fases 3 y 4 hechas.** La Giralda trabaja ya en `suelos.autonomialab.es` (app reinstalada, avisos funcionando). `Sueloslagiralda-web` se archiva (Carlos). `es_dueno_giralda` y `marca_correo_giralda` ya estaban retiradas.
-- **v1.36 (botones arriba de los pendientes; texto entero)**: hecha en la rama, PR #43, sin base. Falta el «fusiónalo» de Carlos.
+- **v1.36 (botones arriba de los pendientes; texto entero)** publicada el 8 dic (PR #43 fusionado con el «fusiona» de Carlos, sin base).
 - **v1.35 («Comprar» fuera de pendientes; ＋ Nuevo → «🧾 Compré material» que adivina la obra; «🧾 Compras de tu equipo» para el dueño)**: publicada el 8 dic: base `2026-12-08-compras-recientes.sql` aplicada con el «aplícalo» de Carlos y comprobada (la función solo para cuentas con sesión, la web sin acceso) y PR #42 fusionado.
 - **v1.34 («🎤 Dictar» del pendiente debajo del cuadro)** publicada el 8 dic (PR #41 fusionado con el «sí» de Carlos, sin base).
 - **v1.33 (pendientes con fecha; ya no se anota «Próximo paso» en las obras)** publicada el 8 dic: base `2026-12-08-fecha-pendientes.sql` aplicada con el «aplícalo» de Carlos y comprobada (columna `fecha` puesta, los 10 pendientes de antes sin fecha, la web sin acceso a la tabla) y PR #40 fusionado.
