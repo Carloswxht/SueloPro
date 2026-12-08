@@ -3320,7 +3320,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.40 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.41 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3986,6 +3986,8 @@
   // teléfono, ni WhatsApp, ni el PDF del presupuesto. La base tampoco se los manda (listar_suelos).
   function puedeVerDatosCliente(){ return tienePermiso('gestionar_leads') || tienePermiso('enviar_mensajes') || tienePermiso('editar_presupuesto') || tienePermiso('ver_clientes'); }
   function puedeContactarCliente(){ return tienePermiso('enviar_mensajes') || tienePermiso('gestionar_leads') || tienePermiso('editar_presupuesto'); }
+  // v1.40 (Carlos): las fechas de obra las ponen el dueño o el encargado (quien hace presupuestos o asigna instaladores); el instalador solo las ve.
+  function puedeCambiarFechasObra(){ return !!((perfilActual && perfilActual.es_dueno) || tienePermiso('editar_presupuesto') || tienePermiso('asignar_instalador')); }
   function puedePlanificarObra(){ return tienePermiso('planificar_obras') || tienePermiso('cambiar_estado_proyecto') || tienePermiso('editar_presupuesto'); }
   function fechaDeISO(iso){ return new Date(iso + 'T12:00:00'); }
   function lunesDe(iso){ return sumarDiasISO(iso, -((fechaDeISO(iso).getDay() + 6) % 7)); }
@@ -6642,7 +6644,7 @@
   // v2.68: al aceptar el presupuesto real, preguntar cuándo empieza la obra y quién va (se puede saltar).
   function trasCambioEstadoObra(proyecto, estadoObra){
     const promesaLeads = leadSegunEstadoObra(proyecto, estadoObra);
-    if(['aceptado','en_proceso'].includes(estadoObra) && !proyecto.fecha_inicio && puedePlanificarObra()) setTimeout(()=> abrirArranqueSheet(proyecto), 350);
+    if(['aceptado','en_proceso'].includes(estadoObra) && !proyecto.fecha_inicio && puedeCambiarFechasObra()) setTimeout(()=> abrirArranqueSheet(proyecto), 350);
     // v1.30: ya no pasa sola a «En obra» el día que empieza: «Ahora toca» pregunta «¿Empezó?» (motivoEstadoObra).
     return promesaLeads; // v2.71: para poder deshacer
   }
@@ -6725,6 +6727,7 @@
     alarga: ['📅 La obra sigue', 'Pon el nuevo día de fin. Pasado ese día te preguntará otra vez si la terminaste.']
   };
   async function abrirArranqueSheet(proyecto, motivo){
+    if(!puedeCambiarFechasObra()) return; // v1.41: el instalador no cambia las fechas de obra
     const textos = ARRANQUE_TEXTOS[motivo] || ARRANQUE_TEXTOS.normal;
     document.getElementById('arranqueTitulo').textContent = textos[0];
     document.getElementById('arranqueAyuda').textContent = textos[1];
@@ -8632,7 +8635,7 @@
   function botonesInicioFin(p, m, claseSi, claseOtro){
     const si = m.tipo === 'empezar' ? `<button type="button" class="${claseSi}" data-obra-empezo="${p.id}">✓ Sí, empezó</button>`
                                     : `<button type="button" class="${claseSi}" data-obra-termino="${p.id}">✓ Sí, terminada</button>`;
-    const otro = puedePlanificarObra() ? `<button type="button" class="${claseOtro}" data-obra-retrasa="${p.id}">📅 ${m.tipo === 'empezar' ? 'Se retrasa' : 'Aún no'}</button>` : '';
+    const otro = puedeCambiarFechasObra() ? `<button type="button" class="${claseOtro}" data-obra-retrasa="${p.id}">📅 ${m.tipo === 'empezar' ? 'Se retrasa' : 'Aún no'}</button>` : '';
     return { si, otro };
   }
   function botonesObraUrgente(p){
@@ -8654,7 +8657,7 @@
     if(m.tipo === 'fecha'){
       return `<div class="motivo-estado ${clase || ''}">
         <div class="motivo-estado-texto"><strong>📅 ${escapeHtml(m.texto)}</strong></div>
-        ${puedePlanificarObra() ? `<button type="button" class="motivo-estado-btn" data-poner-fecha="${p.id}">📅 Poner fecha</button>` : ''}
+        ${puedeCambiarFechasObra() ? `<button type="button" class="motivo-estado-btn" data-poner-fecha="${p.id}">📅 Poner fecha</button>` : ''}
       </div>`;
     }
     return `<div class="motivo-estado${m.rojo ? ' rojo' : ''} ${clase || ''}">
@@ -10267,7 +10270,7 @@
     }
     const m = motivoEstadoObra(proyecto);
     if(m && m.tipo === 'fecha'){
-      items.push(fila('📅 ' + escapeHtml(m.texto) + '.', puedePlanificarObra() ? `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fecha</button>` : ''));
+      items.push(fila('📅 ' + escapeHtml(m.texto) + '.', puedeCambiarFechasObra() ? `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fecha</button>` : ''));
     } else if(m && (m.tipo === 'empezar' || m.tipo === 'terminar')){
       const b = botonesInicioFin(proyecto, m, 'ahora-btn', 'auto-ya');
       items.push(fila((m.tipo === 'empezar' ? '🔧 ' : '🏁 ') + escapeHtml(m.texto), b.si, m.rojo, b.otro));
@@ -10291,7 +10294,7 @@
       items.push(fila('👷 Falta asignar quién la instala.', '<button type="button" class="ahora-btn" data-asignar-instalador>Asignar</button>', proyecto.estado === 'en_proceso'));
     }
     // 4) En obra sin fechas (la aceptada sin fecha ya sale arriba)
-    if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedePlanificarObra()){
+    if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedeCambiarFechasObra()){
       items.push(fila('📅 Está en obra y no tiene fechas.', `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fechas</button>`));
     }
     // 4b) La obra empieza mañana y aún no se ha enviado nada del material previsto (v1.30)
@@ -11291,7 +11294,7 @@
           <div class="obra-botones">
             <a class="obra-boton${mapa ? '' : ' inactivo'}" id="btnMapaObra" href="${mapa || '#'}" target="_blank" rel="noopener">🧭 Cómo llegar</a>
           </div>
-          ${puedePlan ? `
+          ${puedeCambiarFechasObra() ? `
           <div class="obra-form-fila">
             <label>Inicio de obra<input type="date" id="obraFechaInicio" value="${escapeHtml(proyecto.fecha_inicio || '')}"></label>
             <label>Fin previsto<input type="date" id="obraFechaFin" value="${escapeHtml(proyecto.fecha_fin || '')}"></label>
@@ -15402,7 +15405,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
     const cambios = { estado: 'en_proceso' };
     let texto = 'Empieza la obra: pasa a «En obra»';
-    if(o.hoy && proyecto.fecha_inicio !== hoy && puedePlanificarObra()){
+    if(o.hoy && proyecto.fecha_inicio !== hoy && puedeCambiarFechasObra()){
       cambios.fecha_inicio = hoy;
       cambios.fecha_fin = proyecto.fecha_inicio && proyecto.fecha_fin
         ? sumarDiasISO(proyecto.fecha_fin, diasEntreISO(proyecto.fecha_inicio, hoy))
