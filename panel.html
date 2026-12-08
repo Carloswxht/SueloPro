@@ -1795,12 +1795,12 @@
   .obra-hero-eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:0.66rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--ocre,#C0932E); }
   .obra-hero-estado{ flex-shrink:0; font-family:'IBM Plex Mono',monospace; font-size:0.66rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; padding:4px 9px; border-radius:20px; }
   .obra-hero-titulo{ font-family:var(--letra-titulo); font-weight:600; font-size:1.32rem; line-height:1.2; color:#F4EFE4; margin:6px 0 8px; }
-  .obra-hero-nombre-fila{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
-  .obra-hero-nombre-fila .obra-hero-titulo{ min-width:0; }
-  .obra-hero-wa{ flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:#25D366; color:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.25); }
-  button.obra-hero-wa{ border:none; padding:0; cursor:pointer; }
+  /* v1.57 (Carlos): WhatsApp como botón pequeño con su nombre, a la derecha de la dirección */
+  .obra-hero-dir-fila{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 0 0; }
+  .obra-hero-dir-fila .obra-hero-direccion{ margin:0; min-width:0; overflow-wrap:anywhere; }
+  .obra-hero-wa{ flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:6px 12px 6px 9px; border-radius:999px; background:rgba(37,211,102,0.14); border:1px solid rgba(37,211,102,0.55); color:#DFF7E8; font-family:var(--letra-texto); font-size:0.8rem; font-weight:600; white-space:nowrap; cursor:pointer; }
   .mensaje-solo-chat{ display:block; text-align:center; margin-top:12px; font-size:0.85rem; color:var(--walnut-soft); }
-  .obra-hero-wa svg{ width:19px; height:19px; }
+  .obra-hero-wa svg{ width:15px; height:15px; color:#25D366; }
   .obra-hero-wa:active{ opacity:0.75; }
   .obra-hero-titulo-btn{ display:block; background:none; border:none; padding:0; text-align:left; cursor:pointer; }
   .obra-hero-titulo-btn:active{ opacity:0.75; }
@@ -3438,7 +3438,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.56 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.57 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -10714,15 +10714,16 @@
               ? `<button type="button" class="obra-hero-estado" data-cambiar-estado data-etiqueta-obra="${proyecto.id}" data-flecha="1" style="${estiloFaseObra(proyecto)}">${escapeHtml(etiquetaEstadoObra(proyecto))} ▾</button>`
               : `<span class="obra-hero-estado" data-etiqueta-obra="${proyecto.id}" style="${estiloFaseObra(proyecto)}">${escapeHtml(etiquetaEstadoObra(proyecto))}</span>`}
           </div>
-          <div class="obra-hero-nombre-fila">
           ${puedeCliente
             ? `<button type="button" class="obra-hero-titulo obra-hero-titulo-btn" id="btnHeroCliente" aria-label="Ver ficha del cliente">${escapeHtml(titulo)} <span class="obra-hero-titulo-flecha">›</span></button>`
             : `<div class="obra-hero-titulo">${escapeHtml(titulo)}</div>`}
-          ${puedeVerDatosCliente() && numero ? `<button type="button" class="obra-hero-wa" data-wa-cliente aria-label="Escribir al cliente por WhatsApp" title="WhatsApp">${ICONO_WHATSAPP}</button>` : ''}
-          </div>
-          ${direccion
-            ? (mapa ? `<a class="obra-hero-direccion" href="${mapa}" target="_blank" rel="noopener">📍 ${escapeHtml(direccion)}</a>` : `<div class="obra-hero-direccion">📍 ${escapeHtml(direccion)}</div>`)
-            : ''}
+          ${direccion || (puedeVerDatosCliente() && numero) ? `
+          <div class="obra-hero-dir-fila">
+            ${direccion
+              ? (mapa ? `<a class="obra-hero-direccion" href="${mapa}" target="_blank" rel="noopener">📍 ${escapeHtml(direccion)}</a>` : `<div class="obra-hero-direccion">📍 ${escapeHtml(direccion)}</div>`)
+              : '<span></span>'}
+            ${puedeVerDatosCliente() && numero ? `<button type="button" class="obra-hero-wa" data-wa-cliente aria-label="Escribir al cliente por WhatsApp">${ICONO_WHATSAPP}<span>WhatsApp</span></button>` : ''}
+          </div>` : ''}
         </div>
         ${autos ? autos.join('') : ''}
         ${autos && hayPaso ? htmlTareaPaso(proyecto) : ''}
