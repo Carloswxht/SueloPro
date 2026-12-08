@@ -3359,7 +3359,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.45 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.46 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -8121,6 +8121,23 @@
     if(aviso) aviso.classList.toggle('oculto', !(activo && dictadoBoton && dictadoBoton.id === 'btnDictarPendiente'));
     if(!activo) dictadoBoton = null;
   }
+  // v1.46 (Carlos): en Android, Chrome manda cada trozo con lo anterior incluido («Avenida», «Avenida la»,
+  // «Avenida la Paz») y al sumarlos salía «Avenida Avenida la Avenida la Paz». Ahora el texto se monta de nuevo
+  // con todos los trozos en cada evento: si un trozo empieza por el anterior, lo sustituye; si es el
+  // anterior repetido más corto, se descarta. En los móviles que mandan trozos sueltos se juntan como siempre.
+  function unirResultadosDictado(resultados){
+    const norm = t => quitarTildes(String(t)).toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
+    const partes = [];
+    for(let i = 0; i < resultados.length; i++){
+      const t = String(resultados[i][0].transcript || '').trim();
+      if(!t) continue;
+      const ult = partes.length ? partes[partes.length - 1] : '';
+      if(ult && norm(t).startsWith(norm(ult))) partes[partes.length - 1] = t;
+      else if(ult && norm(ult).startsWith(norm(t))) continue;
+      else partes.push(t);
+    }
+    return partes.join(' ').replace(/\s+/g, ' ').trim();
+  }
   function dictarEn(caja, boton, opts){
     if(reconocimientoVoz){ pararDictado(); return; }
     const Reconocimiento = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -8135,15 +8152,8 @@
     rec.continuous = true;
     const textoPrevio = caja.value.trim();
     const maximo = caja.maxLength > 0 ? caja.maxLength : 0;
-    let definitivo = '';
     rec.onresult = (ev)=>{
-      let provisional = '';
-      for(let i = ev.resultIndex; i < ev.results.length; i++){
-        const t = ev.results[i][0].transcript;
-        if(ev.results[i].isFinal) definitivo += t + ' ';
-        else provisional += t;
-      }
-      let dicho = (definitivo + provisional).trim();
+      let dicho = unirResultadosDictado(ev.results);
       if(dicho && (!textoPrevio || /[.!?¡¿]$/.test(textoPrevio))) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
       let texto = [textoPrevio, dicho].filter(Boolean).join(' ');
       texto = texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : '';
