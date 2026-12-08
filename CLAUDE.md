@@ -104,7 +104,7 @@ Igual que en `Sueloslagiralda-web`: sintaxis del JS, ids, etiquetas, Chromium a 
 
 ## Dónde lo dejamos (8 dic 2026)
 - **Fases 3 y 4 hechas.** La Giralda trabaja ya en `suelos.autonomialab.es` (app reinstalada, avisos funcionando). `Sueloslagiralda-web` se archiva (Carlos). `es_dueno_giralda` y `marca_correo_giralda` ya estaban retiradas.
-- **v1.34 («🎤 Dictar» del pendiente debajo del cuadro)**: hecha en la rama, PR #41, sin base. Falta el «fusiónalo» de Carlos.
+- **v1.34 («🎤 Dictar» del pendiente debajo del cuadro)** publicada el 8 dic (PR #41 fusionado con el «sí» de Carlos, sin base).
 - **v1.33 (pendientes con fecha; ya no se anota «Próximo paso» en las obras)** publicada el 8 dic: base `2026-12-08-fecha-pendientes.sql` aplicada con el «aplícalo» de Carlos y comprobada (columna `fecha` puesta, los 10 pendientes de antes sin fecha, la web sin acceso a la tabla) y PR #40 fusionado.
 - **v1.32 (pendientes «📦 Pedir material» y «🛒 Comprar»; Material solo para mirar si eres instalador)**: publicada el 8 dic (PR #39 fusionado con el «fusiona» de Carlos, sin base). Para probarla como instalador: obra 19 de El Roble → Pendientes → «➕ Anotar pendiente» → «🛒 Comprar», y después ✓.
 - **v1.31 («📦 Material de la obra» en una tarjeta; el instalador compra con la foto del ticket y crea artículos)** publicada el 8 dic: base `2026-12-08-material-obra.sql` aplicada con el «aplica» de Carlos y comprobada (las tres funciones solo para cuentas con sesión; `material_de_obra_suelos` de la obra 19 de El Roble da 5 artículos) y PR #38 fusionado. Para probarla: obra 19 de El Roble → Material → «🧾 Compré material».
