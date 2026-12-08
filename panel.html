@@ -3166,6 +3166,15 @@
   </div>
 </div>
 
+<!-- ===================== ACTIVIDAD DE LA OBRA (v1.54) ===================== -->
+<div class="foto-modal" id="actividadObraOverlay">
+  <div class="foto-modal-box historial-cliente-box">
+    <button class="foto-modal-cerrar-x" id="actividadObraCerrar" aria-label="Cerrar">✕</button>
+    <h3 id="actividadObraTitulo">Actividad de la obra</h3>
+    <div id="actividadObraContenido"></div>
+  </div>
+</div>
+
 <!-- ===================== VISOR DE FOTO AMPLIADA ===================== -->
 <div class="foto-lightbox" id="fotoLightboxOverlay">
   <img id="fotoLightboxImg" src="" alt="Foto ampliada">
@@ -3409,7 +3418,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.53 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.54 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -8969,6 +8978,12 @@
       contenido.innerHTML = '<p class="historial-cliente-aviso">No se pudo cargar el historial. Revisa tu conexión.</p>';
     }
   }
+  document.getElementById('actividadObraCerrar').addEventListener('click', ()=>{
+    document.getElementById('actividadObraOverlay').classList.remove('active');
+  });
+  document.getElementById('actividadObraOverlay').addEventListener('click', (e)=>{
+    if(e.target.id === 'actividadObraOverlay') e.currentTarget.classList.remove('active');
+  });
   document.getElementById('historialClienteCerrar').addEventListener('click', ()=>{
     document.getElementById('historialClienteOverlay').classList.remove('active');
   });
@@ -11337,7 +11352,6 @@
       { id: 'material', label: 'Material', num: (datos.materiales || []).filter(m => m.estado !== 'en_obra').length },
       puedeVerFinanzas ? { id: 'dinero', label: 'Dinero' } : null,
       { id: 'fotos', label: 'Fotos', num: (datos.fotos || []).length },
-      { id: 'notas', label: 'Notas' },
       puedeVerDatosCliente() ? { id: 'cliente', label: 'Cliente' } : null
     ].filter(Boolean);
     let pestanaActiva = 'obra';
@@ -11353,7 +11367,8 @@
       ${htmlPestanasObra(pestanas, pestanaActiva)}
 
       ${panel('obra', `
-      ${htmlDatosObra(proyecto, puedePlanObra)}`)}
+      ${htmlDatosObra(proyecto, puedePlanObra)}
+      ${htmlActividadObra(eventosHistorial)}`)}
 
       ${panel('pendientes', `
       ${htmlProximoPaso(proyecto, puedePlanObra)}
@@ -11442,26 +11457,6 @@
         ${fotosObraFicha.length
           ? `<div class="ficha-fotos-grid">${fotosObraFicha.map((f, i) => `<div class="obra-thumb" data-i="${i}" data-url="${escapeHtml(f.url)}"><img src="${escapeHtml(f.url)}" loading="lazy" alt="Foto de obra"></div>`).join('')}</div>`
           : '<p class="pendientes-vacio" style="padding:0 16px 14px;">Aún no hay fotos de esta obra.</p>'}
-      </div>`)}
-
-      ${panel('notas', `
-      <div class="proyecto-grupo proyecto-grupo-interna">
-        <div class="proyecto-header"><h3 class="proyecto-nombre">🗒️ Nota interna</h3></div>
-        <div class="proy-mensaje-form">
-          <div class="nota-etiquetas" id="notaEtiquetas">
-            ${Object.keys(ETIQUETAS_NOTA).map(k => `<button type="button" class="nota-etiqueta${k === 'comentario' ? ' activa' : ''}" data-etiqueta="${k}">${ETIQUETAS_NOTA[k]}</button>`).join('')}
-          </div>
-          <textarea id="textareaNotaInterna" placeholder="Anota algo para el equipo — esto no se envía a nadie…" rows="3"></textarea>
-          <button type="button" id="btnAgregarNotaHistorial" class="btn-nota-interna">Guardar nota</button>
-        </div>
-      </div>
-
-      <div class="proyecto-grupo">
-        <div class="proyecto-header"><h3 class="proyecto-nombre">Historial</h3></div>
-        <div class="hist-filtros" id="histFiltros">
-          ${FILTROS_HISTORIAL.filter(f => puedeVerFinanzas || f.clave !== 'dinero').map(f => `<button type="button" class="hist-filtro${f.clave === 'todo' ? ' activo' : ''}" data-filtro="${f.clave}">${f.label}</button>`).join('')}
-        </div>
-        <div id="histLista">${htmlListaHistorial(eventosHistorial, 'todo')}</div>
       </div>`)}
 
       ${panel('cliente', `
@@ -11625,8 +11620,6 @@
 
     const textareaMensajeCliente = contenedor.querySelector('#textareaMensajeCliente');
     const btnEnviarMensajeCliente = contenedor.querySelector('#btnEnviarMensajeCliente');
-    const textareaNotaInterna = contenedor.querySelector('#textareaNotaInterna');
-    const btnAgregarNota = contenedor.querySelector('#btnAgregarNotaHistorial');
 
     if(btnEnviarMensajeCliente && textareaMensajeCliente){
       btnEnviarMensajeCliente.addEventListener('click', async ()=>{
@@ -11648,30 +11641,12 @@
         await cargarProyectoDetalle(proyecto);
       });
     }
-
-    if(btnAgregarNota && textareaNotaInterna){
-      btnAgregarNota.addEventListener('click', async ()=>{
-        const texto = textareaNotaInterna.value.trim();
-        if(!texto){
-          toast('Escribe algo antes de guardarlo como nota.');
-          return;
-        }
-        btnAgregarNota.disabled = true;
-        const etiquetaActiva = contenedor.querySelector('.nota-etiqueta.activa');
-        await registrarHistorial(proyecto, 'nota', texto, { proyecto_id: proyecto.id, etiqueta: etiquetaActiva ? etiquetaActiva.dataset.etiqueta : 'comentario' });
-        delete detalleProyectoCache[proyecto.nombre];
-        toast('Nota añadida.');
-        await cargarProyectoDetalle(proyecto);
-      });
-    }
   }
 
   // ===================== FICHA DE PROYECTO (v2.3): datos, próximo paso, material e historial =====================
   const ETIQUETAS_NOTA = { comentario: 'Comentario', novedad: 'Novedad', problema: 'Problema', material: 'Material', visita: 'Visita / Medición', cliente_pide: 'Cliente pide' };
   const FILTROS_HISTORIAL = [
     { clave: 'todo', label: 'Todo' },
-    { clave: 'notas', label: 'Notas' },
-    { clave: 'problemas', label: 'Problemas' },
     { clave: 'material', label: 'Material' },
     { clave: 'pendientes', label: 'Pendientes' },
     { clave: 'fotos', label: 'Fotos' },
@@ -11866,6 +11841,34 @@
     return e.cat === filtro;
   }
 
+  // v1.54 (Carlos): sin pestaña Notas. La actividad de la obra va al final de la pestaña «Obra»:
+  // las 5 últimas y «Ver toda la actividad», que abre una hoja con todo y los filtros.
+  const ACTIVIDAD_VISIBLE = 5;
+  function htmlActividadObra(eventos){
+    const ultimas = eventos.slice(0, ACTIVIDAD_VISIBLE);
+    return `
+      <div class="proyecto-grupo" id="grupoActividadObra">
+        <div class="proyecto-header"><h3 class="proyecto-nombre">🕐 Actividad</h3></div>
+        <div id="actividadUltimas">${ultimas.length ? htmlListaHistorial(ultimas, 'todo') : '<p class="presu-hint" style="padding:8px 15px;">Aún no ha pasado nada en esta obra.</p>'}</div>
+        ${eventos.length > ACTIVIDAD_VISIBLE ? `<button type="button" class="btn-anotar-pendiente" id="btnVerActividad">Ver toda la actividad (${eventos.length})</button>` : ''}
+      </div>`;
+  }
+
+  function abrirActividadObra(proyecto, eventos, puedeVerFinanzas){
+    const overlay = document.getElementById('actividadObraOverlay');
+    const contenido = document.getElementById('actividadObraContenido');
+    document.getElementById('actividadObraTitulo').textContent = 'Actividad · ' + (proyecto.nombre || 'obra');
+    const filtros = FILTROS_HISTORIAL.filter(f => puedeVerFinanzas || f.clave !== 'dinero');
+    contenido.innerHTML = `
+      <div class="hist-filtros">${filtros.map(f => `<button type="button" class="hist-filtro${f.clave === 'todo' ? ' activo' : ''}" data-filtro="${f.clave}">${f.label}</button>`).join('')}</div>
+      <div id="actividadObraLista">${htmlListaHistorial(eventos, 'todo')}</div>`;
+    contenido.querySelectorAll('.hist-filtro').forEach(btn => btn.addEventListener('click', () => {
+      contenido.querySelectorAll('.hist-filtro').forEach(b => b.classList.toggle('activo', b === btn));
+      document.getElementById('actividadObraLista').innerHTML = htmlListaHistorial(eventos, btn.dataset.filtro);
+    }));
+    overlay.classList.add('active');
+  }
+
   function htmlListaHistorial(eventos, filtro){
     const lista = eventos.filter(e => eventoPasaFiltro(e, filtro));
     if(!lista.length) return '<p class="presu-hint" style="padding:8px 15px;">' + (filtro === 'todo' ? 'Sin actividad registrada todavía.' : 'Nada con este filtro.') + '</p>';
@@ -11913,14 +11916,8 @@
   function conectarFichaObra(contenedor, proyecto, datos, eventos){
     const $ = sel => contenedor.querySelector(sel);
 
-    contenedor.querySelectorAll('.nota-etiqueta').forEach(btn => btn.addEventListener('click', () => {
-      contenedor.querySelectorAll('.nota-etiqueta').forEach(b => b.classList.toggle('activa', b === btn));
-    }));
-
-    contenedor.querySelectorAll('.hist-filtro').forEach(btn => btn.addEventListener('click', () => {
-      contenedor.querySelectorAll('.hist-filtro').forEach(b => b.classList.toggle('activo', b === btn));
-      $('#histLista').innerHTML = htmlListaHistorial(eventos, btn.dataset.filtro);
-    }));
+    const btnActividad = $('#btnVerActividad');
+    if(btnActividad) btnActividad.addEventListener('click', () => abrirActividadObra(proyecto, eventos, (perfilActual && perfilActual.es_dueno) || tienePermiso('ver_finanzas')));
 
     const btnCliente = $('#btnVerClienteObra');
     if(btnCliente) btnCliente.addEventListener('click', () => abrirClienteDeProyecto(proyecto));
