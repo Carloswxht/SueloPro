@@ -4679,8 +4679,9 @@
   }
 
   // El dictado a veces añade espacios o un punto al final del correo («…@gmail.com.»): se quitan antes de mandarlo.
+  // v1.42: y al pegar un correo copiado de un enlace se cuela «mailto:» delante (pasó con Instalador 1 de El Roble).
   function limpiarCorreo(texto){
-    return String(texto || '').replace(/\s+/g, '').replace(/[.,;:]+$/, '').toLowerCase();
+    return String(texto || '').replace(/\s+/g, '').replace(/^mailto:/i, '').replace(/[?#].*$/, '').replace(/[.,;:]+$/, '').toLowerCase();
   }
   function leerCorreo(id){
     const campo = document.getElementById(id);

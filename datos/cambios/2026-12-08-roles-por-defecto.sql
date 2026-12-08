@@ -5,6 +5,7 @@
 -- · Empresas nuevas: al crear sus ajustes (alta desde la plataforma) un disparador les pone los roles.
 -- · Empresas que ya existen: se les añaden los que no tengan; si ya hay un rol con ese nombre
 --   (p. ej. «Instalador» de La Giralda o de El Roble) se deja como está.
+-- Además corrige el correo de la cuenta de prueba «Instalador 1» (ver abajo).
 -- Sin DELETE ni DROP. Se puede aplicar dos veces.
 
 begin;
@@ -64,6 +65,12 @@ revoke all on function privado.ajustes_roles_por_defecto_suelos() from public, a
 create or replace trigger ajustes_roles_por_defecto
   after insert on suelos.ajustes_suelos
   for each row execute function privado.ajustes_roles_por_defecto_suelos();
+
+-- Arreglo: la cuenta de prueba «Instalador 1» de El Roble se creó con «mailto:» delante del correo
+-- (el panel v1.42 ya lo quita). Los disparadores de comun.usuarios lo copian a la cuenta de Supabase.
+update comun.usuarios
+set email = 'carloswxht+instalador1@gmail.com'
+where email = 'mailto:carloswxht+instalador1@gmail.com' and negocio_id = 21;
 
 -- Empresas que ya existen
 select a.negocio_id, privado.roles_por_defecto_suelos(a.negocio_id) as roles_nuevos
