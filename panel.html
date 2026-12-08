@@ -578,7 +578,8 @@
   /* v1.32: atajos de material en «Pedir material» / «Comprar» */
   .pend-rapidos{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
   .pend-rapido{ border:1px dashed var(--line); background:var(--card); color:var(--walnut); border-radius:999px; padding:6px 11px; font-size:0.8rem; font-family:inherit; }
-  .pend-ya-compre{ margin-top:8px; }
+  .pend-acciones{ display:flex; gap:8px; margin:10px 14px; }
+  .pend-acciones .btn-anotar-pendiente{ flex:1; width:auto; margin:0; }
   .pend-fecha-fila{ margin:10px 0 4px; }
   .pend-fecha-botones{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   .pend-fecha-botones input{ flex:1; min-width:140px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:inherit; font-size:0.9rem; color:var(--walnut); }
@@ -3314,7 +3315,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.35 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.36 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -8287,7 +8288,7 @@
           const fs = fotosDePendiente(pe, fotosPend);
           return `
           <div class="tarea-fila${fs.length ? ' con-fotos' : ''}" data-fila="pend-${pe.id}">
-            <span class="tarea-cuerpo"><span class="tarea-label">${etiquetaPendiente(pe)}${htmlFechaPendiente(pe)}${fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : ''}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></span>
+            <span class="tarea-cuerpo tarea-cuerpo-col"><span class="tarea-label">${etiquetaPendiente(pe)}${htmlFechaPendiente(pe)}${fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : ''}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></span>
             <button type="button" class="tarea-check" data-pend="${pe.id}" data-proyecto="${escapeHtml(g.nombre)}" aria-label="Marcar como resuelto">✓</button>
             ${htmlFotosPendiente(pe, fs)}
           </div>`;
@@ -10307,7 +10308,7 @@
     const cuenta = fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : '';
     return `
       <div class="tarea-fila${fs.length && !compacto ? ' con-fotos' : ''}" data-tarea-card="pendiente-${pe.id}">
-        <button type="button" class="tarea-cuerpo" data-ir="pendientes"><span class="tarea-label">${etiquetaPendiente(pe)}${htmlFechaPendiente(pe)}${cuenta}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></button>
+        <button type="button" class="tarea-cuerpo tarea-cuerpo-col" data-ir="pendientes"><span class="tarea-label">${etiquetaPendiente(pe)}${htmlFechaPendiente(pe)}${cuenta}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></button>
         <button type="button" class="tarea-check" data-tarea="pendiente" data-id="${pe.id}" aria-label="Marcar como resuelto">✓</button>
         ${compacto ? '' : htmlFotosPendiente(pe, fs)}
       </div>`;
@@ -10842,10 +10843,12 @@
       ${htmlProximoPaso(proyecto, puedePlanObra)}
       <div class="proyecto-grupo tareas-grupo" id="grupoPendientes">
         <div class="proyecto-header"><h3 class="proyecto-nombre">📝 Pendientes</h3></div>
+        <div class="pend-acciones">
+          <button type="button" class="btn-anotar-pendiente" id="btnAnotarPendienteFicha">➕ Anotar pendiente</button>
+          ${puedeComprarParaObra(proyecto, datos.matObra) ? '<button type="button" class="btn-anotar-pendiente" data-compre-material>🧾 Compré material</button>' : ''}
+        </div>
         ${pendientes.map(pe => htmlTareaPendiente(pe, datos.fotos)).join('')}
         <p class="pendientes-vacio" id="pendientesVacio"${pendientes.length ? ' hidden' : ''}>No hay pendientes en esta obra.</p>
-        <button type="button" class="btn-anotar-pendiente" id="btnAnotarPendienteFicha">➕ Anotar pendiente</button>
-        ${puedeComprarParaObra(proyecto, datos.matObra) ? '<button type="button" class="btn-anotar-pendiente pend-ya-compre" data-compre-material>🧾 Compré material</button>' : ''}
       </div>
 
 `)}
