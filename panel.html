@@ -855,6 +855,16 @@
   .cita-asignados{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
   .cita-asignado{ border:1px solid var(--line); background:var(--stone-light); border-radius:18px; padding:7px 11px; font-family:var(--letra-texto); font-size:0.8rem; color:var(--walnut); cursor:pointer; }
   .cita-asignado.activo{ background:#33544D; border-color:#33544D; color:#fff; }
+  .cita-asignado .asig-estado{ display:block; font-size:0.7rem; margin-top:2px; opacity:.9; }
+  .cita-asignado .asig-estado.ocupado{ color:var(--red); }
+  .cita-asignado.activo .asig-estado{ color:#fff; }
+  .ocup-caja{ margin:4px 0 12px; }
+  .ocup-titulo{ font-size:0.75rem; color:var(--muted, #777); margin-bottom:6px; }
+  .ocup-dias{ display:flex; flex-wrap:wrap; gap:5px; }
+  .ocup-dia{ font-size:0.75rem; padding:4px 8px; border-radius:12px; background:#E3EFE6; color:#2E5B3B; }
+  .ocup-dia.lleno{ background:#F5DBD8; color:var(--red); font-weight:600; }
+  .ocup-aviso{ margin:8px 0 0; font-size:0.8rem; color:var(--red); }
+  .ocup-ok{ margin:8px 0 0; font-size:0.8rem; color:#2E5B3B; }
   .cita-acciones{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:4px 0 12px; }
   .cita-acciones[hidden]{ display:none; }
   .cita-accion{ display:flex; align-items:center; justify-content:center; padding:10px 6px; border-radius:8px; border:1px solid var(--line); background:var(--stone-light); font-family:var(--letra-texto); font-size:0.8rem; font-weight:600; color:var(--walnut); text-decoration:none; cursor:pointer; text-align:center; }
@@ -2511,6 +2521,11 @@
         <label>Metros cuadrados que hacéis al día <span class="opt">(m²)</span></label>
         <input type="number" id="aM2Dia" placeholder="30" min="1" step="1">
       </div>
+      <div class="presu-group" id="grupoObrasALaVez">
+        <label for="aObrasALaVez">Obras que podéis llevar a la vez</label>
+        <input type="number" id="aObrasALaVez" placeholder="2" min="1" max="50" step="1">
+        <p class="presu-hint" style="margin:6px 0 0;">Se cuentan obras, no personas: la gente la repartes tú (1 aquí, 3 allí, 2 y 2…). Al poner las fechas de una obra, el panel te dice qué días están llenos.</p>
+      </div>
       <div class="presu-group">
         <label class="presu-check"><input type="checkbox" id="aTrabajaSabado"> Trabajamos también los sábados</label>
       </div>
@@ -3014,8 +3029,9 @@
       <label>Empieza<input type="date" id="arranqueInicio"></label>
       <label>Termina<input type="date" id="arranqueFin"></label>
     </div>
+    <div class="ocup-caja" id="arranqueOcupacion" hidden></div>
     <div id="arranqueQuienWrap">
-      <div class="cita-etiqueta">¿Quién va?</div>
+      <div class="cita-etiqueta">¿Quién va? <span class="opt">(puedes dejarlo para el día antes)</span></div>
       <div class="cita-asignados" id="arranqueQuien"></div>
     </div>
     <button type="button" class="presu-btn-generar" id="btnGuardarArranque">Guardar</button>
@@ -4122,27 +4138,79 @@
     return grupo.every(id => !personaEnObra(id, iso, obras));
   }
   function nombreDeId(id){ return ((equipoParaAsignarCache || []).find(u => String(u.id) === String(id)) || {}).nombre || ''; }
-  // Primeros huecos libres para una obra de «dias» días: hasta 3, sin solaparse entre sí.
-  // Sin nadie elegido, cada opción dice quién está libre esos días.
+  // v1.50 (Carlos): las fechas se ponen por obras, no por personas. La empresa dice en Ajustes cuántas obras
+  // lleva a la vez (consumos.obras_a_la_vez; por defecto 2) y un día está lleno cuando ya tiene ese número.
+  // Quién va se elige después (el día antes), viendo quién está libre.
+  const OBRAS_A_LA_VEZ_DEFECTO = 2;
+  function obrasALaVez(){
+    const c = ajustesConfig && ajustesConfig.consumos;
+    const v = parseInt(c && typeof c === 'object' ? c.obras_a_la_vez : '', 10);
+    return isFinite(v) && v >= 1 && v <= 50 ? v : OBRAS_A_LA_VEZ_DEFECTO;
+  }
+  function obrasEnDiaAgenda(iso, obras){ return obras.filter(o => obraEnDia(o, iso)); }
+  // Primeros huecos para una obra de «dias» días: hasta 3, sin solaparse entre sí. Un día vale si aún no
+  // tiene todas las obras que caben; si ya se eligió quién va, además esas personas tienen que estar libres.
   function proponerFechasObra(dias, quienes, excluirId){
     const cp = configPlanificacion();
     const obras = obrasActivasAgenda(excluirId);
-    const grupos = gruposParaProponer(quienes);
-    const conNombre = !idsDe(quienes).length && grupos[0].length > 0;
+    const cabe = obrasALaVez();
+    const elegidos = idsDe(quienes);
     const opciones = [];
     let desde = sumarDiasISO(hoyISO(), 1);
     for(let intentos = 0; intentos < 120 && opciones.length < 3; intentos++){
       desde = siguienteDiaDeTrabajo(desde, cp);
       const tramo = diasDeObra(desde, dias, cp);
-      const libres = tramo.length === dias ? grupos.filter(g => tramo.every(d => grupoLibreEnDia(g, d, obras))) : [];
-      if(libres.length){
-        // si están todos libres no hace falta decir quién
-        const libresIds = conNombre && libres.length < grupos.length ? libres.map(g => g[0]) : [];
-        opciones.push({ inicio: tramo[0], fin: tramo[tramo.length - 1], dias, libres: libresIds });
+      const vale = tramo.length === dias && tramo.every(d => obrasEnDiaAgenda(d, obras).length < cabe && elegidos.every(id => !personaEnObra(id, d, obras)));
+      if(vale){
+        opciones.push({ inicio: tramo[0], fin: tramo[tramo.length - 1], dias, libres: [] });
         desde = sumarDiasISO(tramo[tramo.length - 1], 1);
       } else desde = sumarDiasISO(desde, 1);
     }
     return opciones;
+  }
+  // Días de trabajo entre inicio y fin (los dos incluidos; como mucho 60).
+  function diasDeTrabajoEntre(inicio, fin){
+    if(!inicio) return [];
+    const cp = configPlanificacion();
+    const hasta = fin && fin >= inicio ? fin : inicio;
+    const lista = [];
+    for(let d = inicio, i = 0; d <= hasta && i < 120 && lista.length < 60; d = sumarDiasISO(d, 1), i++){
+      if(esDiaDeTrabajo(d, cp) || d === inicio) lista.push(d);
+    }
+    return lista;
+  }
+  // Cuántas obras hay ya cada día de ese tramo (sin contar esta), con aviso si algún día está lleno.
+  function htmlOcupacionObra(inicio, fin, excluirId){
+    const dias = diasDeTrabajoEntre(inicio, fin);
+    if(!dias.length) return '';
+    const obras = obrasActivasAgenda(excluirId);
+    const cabe = obrasALaVez();
+    const filas = dias.map(d => ({ d, n: obrasEnDiaAgenda(d, obras).length }));
+    const llenos = filas.filter(f => f.n >= cabe);
+    const chips = filas.map(f => `<span class="ocup-dia${f.n >= cabe ? ' lleno' : ''}">${escapeHtml(textoDiaAgenda(f.d))} · ${f.n >= cabe ? 'lleno (' + f.n + ' de ' + cabe + ')' : f.n + ' de ' + cabe}</span>`).join('');
+    const aviso = llenos.length
+      ? `<p class="ocup-aviso">⚠️ ${llenos.length === 1 ? 'El ' + escapeHtml(textoDiaAgenda(llenos[0].d, true)) + ' ya tenéis' : 'Hay ' + llenos.length + ' días en los que ya tenéis'} todas las obras que podéis llevar (${cabe} a la vez). Puedes guardarla igual si vais a apretar.</p>`
+      : `<p class="ocup-ok">✅ Cabe: esos días aún tenéis sitio (podéis llevar ${cabe} obra${cabe === 1 ? '' : 's'} a la vez).</p>`;
+    return `<div class="ocup-titulo">Obras que ya tenéis esos días</div><div class="ocup-dias">${chips}</div>${aviso}`;
+  }
+  // ¿Está libre esta persona entre inicio y fin? Si no, dice en qué obra está y hasta cuándo.
+  function estadoPersonaEnTramo(id, inicio, fin, excluirId){
+    if(!inicio) return null;
+    const hasta = fin && fin >= inicio ? fin : inicio;
+    const choca = obrasActivasAgenda(excluirId).filter(o => idsDe(o.instaladores_ids).includes(String(id))
+      && o.fecha_inicio <= hasta && (o.fecha_fin || o.fecha_inicio) >= inicio);
+    if(!choca.length) return { libre: true, texto: 'Libre esos días' };
+    const o = choca[0];
+    return { libre: false, texto: 'En ' + (o.cliente || o.nombre || 'otra obra') + ' hasta ' + textoDiaAgenda(o.fecha_fin || o.fecha_inicio) + (choca.length > 1 ? ' (y ' + (choca.length - 1) + ' más)' : '') };
+  }
+  function htmlEstadoPersona(e){
+    return e ? `<small class="asig-estado${e.libre ? ' libre' : ' ocupado'}">${e.libre ? '✅' : '⚠️'} ${escapeHtml(e.texto)}</small>` : '';
+  }
+  // La agenda se recarga si tiene más de un minuto (para contar bien las obras de cada día).
+  let agendaCargadaEn = 0;
+  async function asegurarAgenda(){
+    if(Date.now() - agendaCargadaEn < 60000) return;
+    try{ await cargarDatosAgenda(); } catch(err){}
   }
   function textoTramo(o){
     return o.inicio === o.fin ? textoDiaAgenda(o.inicio) : textoDiaAgenda(o.inicio) + ' → ' + textoDiaAgenda(o.fin);
@@ -4232,6 +4300,7 @@
       pasos.push({ fecha: sumarDiasISO(enviado, 3), texto: 'Reenviar presupuesto a ' + nombre, quien: nombre, lead: l, reenviar: true });
     });
     agendaDatos = { citas: citas || [], obras, pasos };
+    agendaCargadaEn = Date.now();
   }
 
   // Lo que hay un día, ya ordenado: citas con hora, luego obras, pasos y citas sin hora.
@@ -6045,6 +6114,8 @@
     const r = {};
     const dias = parseInt(document.getElementById('aDiasAvisoMaterial').value, 10);
     r.dias_aviso_material = isFinite(dias) ? Math.min(Math.max(dias, 1), 14) : DIAS_AVISO_MATERIAL_DEFECTO;
+    const aLaVez = parseInt(document.getElementById('aObrasALaVez').value, 10);
+    r.obras_a_la_vez = isFinite(aLaVez) ? Math.min(Math.max(aLaVez, 1), 50) : obrasALaVez();
     CAMPOS_CONSUMO.forEach(([id, clave]) => {
       const v = parseFloat(String(document.getElementById(id).value).replace(',', '.'));
       r[clave] = isFinite(v) && v >= 0 ? Math.min(v, 10000) : CONSUMOS_DEFECTO[clave];
@@ -6746,7 +6817,9 @@
     const lista = equipoParaAsignarCache || [];
     document.getElementById('arranqueQuienWrap').hidden = !puedeAsignarInstalador() || !lista.length;
     const cont = document.getElementById('arranqueQuien');
-    cont.innerHTML = lista.map(u => `<button type="button" class="cita-asignado${arranqueQuienSel.has(String(u.id)) ? ' activo' : ''}" data-id="${escapeHtml(u.id)}">${arranqueQuienSel.has(String(u.id)) ? '✓ ' : ''}${escapeHtml(u.nombre || '(sin nombre)')}</button>`).join('');
+    const ini = document.getElementById('arranqueInicio').value, fin = document.getElementById('arranqueFin').value;
+    const excl = arranqueProyecto && arranqueProyecto.id;
+    cont.innerHTML = lista.map(u => `<button type="button" class="cita-asignado${arranqueQuienSel.has(String(u.id)) ? ' activo' : ''}" data-id="${escapeHtml(u.id)}">${arranqueQuienSel.has(String(u.id)) ? '✓ ' : ''}${escapeHtml(u.nombre || '(sin nombre)')}${htmlEstadoPersona(estadoPersonaEnTramo(u.id, ini, fin, excl))}</button>`).join('');
     cont.querySelectorAll('.cita-asignado').forEach(b => b.addEventListener('click', ()=>{
       if(arranqueQuienSel.has(b.dataset.id)) arranqueQuienSel.delete(b.dataset.id); else arranqueQuienSel.add(b.dataset.id);
       pintarArranqueQuien();
@@ -6765,9 +6838,15 @@
     }
     return { m2: m2 > 0 ? m2 : null, dias: m2 > 0 ? diasParaMetros(m2, configPlanificacion()) : 1 };
   }
+  function pintarOcupacionArranque(){
+    const caja = document.getElementById('arranqueOcupacion');
+    const html = arranqueProyecto ? htmlOcupacionObra(document.getElementById('arranqueInicio').value, document.getElementById('arranqueFin').value, arranqueProyecto.id) : '';
+    caja.innerHTML = html; caja.hidden = !html;
+  }
   function pintarPropuestaArranque(){
     const caja = document.getElementById('arranquePropuesta');
     const proyecto = arranqueProyecto;
+    pintarOcupacionArranque();
     if(!proyecto){ caja.hidden = true; return; }
     const cp = configPlanificacion();
     const { m2, dias } = diasDeLaObra(proyecto);
@@ -6776,8 +6855,9 @@
     const quien = arranqueQuienSel.size ? [...arranqueQuienSel].map(nombreDeId).filter(Boolean).join(', ') : '';
     const inicioActual = document.getElementById('arranqueInicio').value;
     const libres0 = textoLibres(opciones[0]);
+    const cabe = obrasALaVez();
     caja.innerHTML = '💡 <strong>Primer hueco libre' + (quien ? ' de ' + escapeHtml(quien) : '') + ':</strong> ' + escapeHtml(textoTramo(opciones[0])) + (libres0 ? ' · libre: ' + escapeHtml(libres0) : '')
-      + '<span class="propuesta-nota">' + (m2 ? dias + (dias === 1 ? ' día' : ' días') + ' para ' + String(m2).replace('.', ',') + ' m² (a ' + String(cp.m2Dia).replace('.', ',') + ' m² al día)' : 'Sin m² en el presupuesto: se cuenta 1 día') + '. Se mira cada persona por separado: otro puede estar en otra obra esos días. Toca otra opción o cambia la fecha a mano.</span>'
+      + '<span class="propuesta-nota">' + (m2 ? dias + (dias === 1 ? ' día' : ' días') + ' para ' + String(m2).replace('.', ',') + ' m² (a ' + String(cp.m2Dia).replace('.', ',') + ' m² al día)' : 'Sin m² en el presupuesto: se cuenta 1 día') + '. Días con sitio: menos de ' + cabe + ' obra' + (cabe === 1 ? '' : 's') + ' a la vez (Ajustes → Agenda). Toca otra opción o cambia la fecha a mano.</span>'
       + '<div class="propuesta-chips">' + opciones.map((o, i) => { const l = textoLibres(o); return `<button type="button" class="propuesta-chip${o.inicio === inicioActual ? ' activo' : ''}" data-i="${i}">${escapeHtml(textoTramo(o))}${l ? ' · ' + escapeHtml(l) : ''}</button>`; }).join('') + '</div>';
     caja.hidden = false;
     caja.querySelectorAll('.propuesta-chip').forEach(b => b.addEventListener('click', ()=>{
@@ -6786,11 +6866,8 @@
       document.getElementById('arranqueFin').value = o.fin;
       arranqueFechasTocadas = true;
       // Sin nadie elegido, al tocar una opción se pone a quien está libre esos días
-      if(!arranqueQuienSel.size && (o.libres || []).length && puedeAsignarInstalador()){
-        arranqueQuienSel.add(String(o.libres[0]));
-        pintarArranqueQuien();
-      }
       pintarPropuestaArranque();
+      pintarArranqueQuien();
     }));
     // Si aún no se ha tocado nada, se rellena con la primera
     if(!arranqueFechasTocadas && !proyecto.fecha_inicio){
@@ -6810,8 +6887,9 @@
       if(tramo.length) document.getElementById('arranqueFin').value = tramo[tramo.length - 1];
     }
     pintarPropuestaArranque();
+    pintarArranqueQuien();
   });
-  document.getElementById('arranqueFin').addEventListener('change', ()=>{ arranqueFechasTocadas = true; });
+  document.getElementById('arranqueFin').addEventListener('change', ()=>{ arranqueFechasTocadas = true; pintarOcupacionArranque(); pintarArranqueQuien(); });
   const ARRANQUE_TEXTOS = {
     normal: ['✅ Presupuesto aceptado', 'Ponle fecha para que salga en la Agenda y el equipo la vea. Puedes dejarlo para luego.'],
     retrasa: ['📅 La obra se retrasa', 'Pon el día en que empieza de verdad (y cuándo acabará). Ese día te preguntará otra vez si empezó.'],
@@ -6836,8 +6914,8 @@
     document.getElementById('arranqueInicio').value = proyecto.fecha_inicio || '';
     document.getElementById('arranqueFin').value = proyecto.fecha_fin || '';
     document.getElementById('btnGuardarArranque').disabled = false;
-    pintarArranqueQuien();
     pintarPropuestaArranque();
+    pintarArranqueQuien();
     arranqueSheet.classList.add('active');
   }
   function cerrarArranqueSheet(){ arranqueSheet.classList.remove('active'); arranqueProyecto = null; }
@@ -8006,8 +8084,10 @@
   function pintarInstaladorSheet(){
     const cont = document.getElementById('instaladorSheetLista');
     const lista = equipoParaAsignarCache || [];
+    const p = instaladorSheetProyecto || {};
+    // v1.50: con las fechas de la obra, cada persona dice si está libre esos días o en qué obra está.
     cont.innerHTML = lista.length
-      ? lista.map(u => `<button type="button" class="cita-asignado${instaladorSel.has(u.id) ? ' activo' : ''}" data-id="${escapeHtml(u.id)}">${instaladorSel.has(u.id) ? '✓ ' : ''}${escapeHtml(u.nombre || '(sin nombre)')}</button>`).join('')
+      ? lista.map(u => `<button type="button" class="cita-asignado${instaladorSel.has(u.id) ? ' activo' : ''}" data-id="${escapeHtml(u.id)}">${instaladorSel.has(u.id) ? '✓ ' : ''}${escapeHtml(u.nombre || '(sin nombre)')}${htmlEstadoPersona(estadoPersonaEnTramo(u.id, p.fecha_inicio, p.fecha_fin, p.id))}</button>`).join('')
       : '<p class="pendientes-vacio">No se pudo cargar el equipo. Revisa tu conexión.</p>';
     cont.querySelectorAll('.cita-asignado').forEach(b => b.addEventListener('click', ()=>{
       if(instaladorSel.has(b.dataset.id)) instaladorSel.delete(b.dataset.id); else instaladorSel.add(b.dataset.id);
@@ -8022,9 +8102,10 @@
         equipoParaAsignarCache = resEquipo.ok ? await resEquipo.json() : [];
       } catch(err){}
     }
+    if(proyecto.fecha_inicio) await asegurarAgenda();
     instaladorSheetProyecto = proyecto;
     instaladorSel = new Set((Array.isArray(proyecto.instaladores_ids) ? proyecto.instaladores_ids : []).map(String));
-    document.getElementById('instaladorSheetProyecto').textContent = proyecto.nombre || '';
+    document.getElementById('instaladorSheetProyecto').textContent = (proyecto.nombre || '') + (proyecto.fecha_inicio ? ' · ' + textoFechasObra(proyecto) : '');
     document.getElementById('btnGuardarInstalador').disabled = false;
     pintarInstaladorSheet();
     instaladorSheet.classList.add('active');
@@ -8793,6 +8874,16 @@
   }
   // v2.58/v2.73: aviso de la obra (ya no es un estado): presupuesto sin enviar (rojo a las 24 h) o aceptada sin fecha.
   // v1.20: si ya se había enviado y luego se cambió, lo dice («falta enviarle la nueva versión») y cuenta desde el cambio.
+  // v1.50 (Carlos): falta instalador. Las fechas se ponen por obras y la gente se asigna cerca del día, así que
+  // el aviso sale desde el día antes de empezar (o si ya está en obra sin nadie). Solo a quien puede asignar.
+  function faltaInstaladorObra(p){
+    if(!p || !['aceptado', 'en_proceso'].includes(p.estado) || (Array.isArray(p.instaladores_ids) && p.instaladores_ids.length) || !puedeAsignarInstalador()) return null;
+    if(p.estado === 'en_proceso') return { texto: 'Está en obra y falta asignar quién la instala' };
+    if(!p.fecha_inicio) return null;
+    const dias = diasEntreISO(hoyISO(), p.fecha_inicio);
+    if(dias > 1) return null;
+    return { texto: (dias === 1 ? 'Empieza mañana (' + fechaObraTexto(p.fecha_inicio) + ')' : dias === 0 ? 'Empieza hoy' : 'Tenía que empezar el ' + fechaObraTexto(p.fecha_inicio)) + ' y falta asignar quién la instala' };
+  }
   function motivoEstadoObra(p){
     if(!p) return null;
     if(p.estado === 'presupuesto' && p.pdf_url && !p.presupuesto_enviado_at){
@@ -8805,6 +8896,8 @@
           + (dias >= 1 ? ' · desde hace ' + (dias === 1 ? '1 día' : dias + ' días') : ''), rojo: dias >= 1 };
     }
     if(p.estado === 'aceptado' && !p.fecha_inicio) return { tipo: 'fecha', texto: 'Aceptada: falta poner cuándo empieza', rojo: false };
+    const sinInst = faltaInstaladorObra(p);
+    if(sinInst) return { tipo: 'instalador', texto: sinInst.texto, rojo: true };
     // v1.30: el día que empieza (o después) se pregunta «¿Empezó?»; pasada la fecha de fin, «¿Terminaste?».
     if(puedeCambiarEstadoObra()){
       const hoy = hoyISO();
@@ -8817,13 +8910,6 @@
         const d = diasEntreISO(p.fecha_fin, hoy);
         return { tipo: 'terminar', texto: 'Tenía que terminar ' + hace(d) + ' (' + fechaObraTexto(p.fecha_fin) + '): ¿terminaste?', rojo: d >= 2 };
       }
-    }
-    // v1.50: obra aceptada o en obra sin nadie que la instale (Carlos: no salía en ningún sitio). Rojo si ya está
-    // en obra o empieza en 2 días o menos.
-    if(['aceptado', 'en_proceso'].includes(p.estado) && !(Array.isArray(p.instaladores_ids) && p.instaladores_ids.length) && puedeAsignarInstalador()){
-      const dias = p.fecha_inicio ? diasEntreISO(hoyISO(), p.fecha_inicio) : null;
-      const cuando = p.estado === 'aceptado' && dias != null && dias >= 0 ? ' · empieza ' + textoCuandoEmpieza(dias, p.fecha_inicio) : '';
-      return { tipo: 'instalador', texto: 'Falta asignar quién la instala' + cuando, rojo: p.estado === 'en_proceso' || (dias != null && dias <= 2) };
     }
     return null;
   }
@@ -10494,9 +10580,10 @@
           numero ? `<a class="ahora-btn" href="https://wa.me/${numero}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">💬 Preguntar</a>` : '', dias >= 7));
       }
     }
-    // 3) Obra aceptada o en marcha sin instalador
-    if(activa && !nombresInstaladores(proyecto.instaladores_ids) && puedeAsignarInstalador()){
-      items.push(fila('👷 Falta asignar quién la instala.', '<button type="button" class="ahora-btn" data-asignar-instalador>Asignar</button>', proyecto.estado === 'en_proceso'));
+    // 3) Obra sin instalador: desde el día antes de empezar (v1.50)
+    const sinInst = faltaInstaladorObra(proyecto);
+    if(sinInst){
+      items.push(fila('👷 ' + escapeHtml(sinInst.texto) + '.', '<button type="button" class="ahora-btn" data-asignar-instalador>Asignar</button>', true));
     }
     // 4) En obra sin fechas (la aceptada sin fecha ya sale arriba)
     if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedeCambiarFechasObra()){
@@ -11542,6 +11629,7 @@
             <label>Inicio de obra<input type="date" id="obraFechaInicio" value="${escapeHtml(proyecto.fecha_inicio || '')}"></label>
             <label>Fin previsto<input type="date" id="obraFechaFin" value="${escapeHtml(proyecto.fecha_fin || '')}"></label>
           </div>
+          <div class="ocup-caja" id="obraOcupacion" hidden></div>
           <button type="button" class="obra-guardar secundario" id="btnGuardarFechasObra">Guardar fechas de obra</button>` : `
           <div class="obra-dato"><span class="obra-dato-label">Fechas de obra</span><span class="obra-dato-valor">${escapeHtml(textoFechasObra(proyecto)) || 'Sin fechas'}</span></div>`}
         </div>
@@ -11695,6 +11783,16 @@
     });
 
     const btnFechas = $('#btnGuardarFechasObra');
+    // v1.50: al cambiar las fechas, cuántas obras hay ya esos días.
+    const pintarOcupacionFicha = async () => {
+      const caja = $('#obraOcupacion'); if(!caja) return;
+      const ini = $('#obraFechaInicio').value, fin = $('#obraFechaFin').value;
+      if(!ini){ caja.hidden = true; return; }
+      await asegurarAgenda();
+      const html = htmlOcupacionObra(ini, fin, proyecto.id);
+      caja.innerHTML = html; caja.hidden = !html;
+    };
+    ['#obraFechaInicio', '#obraFechaFin'].forEach(sel => { const el = $(sel); if(el) el.addEventListener('change', pintarOcupacionFicha); });
     if(btnFechas) btnFechas.addEventListener('click', () => {
       const inicio = $('#obraFechaInicio').value || null;
       const fin = $('#obraFechaFin').value || null;
@@ -14104,6 +14202,8 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     const cons = consumosEmpresa();
     CAMPOS_CONSUMO.forEach(([id, clave]) => { document.getElementById(id).value = cons[clave]; });
     document.getElementById('aDiasAvisoMaterial').value = diasAvisoMaterial();
+    document.getElementById('grupoObrasALaVez').classList.toggle('oculto', !hayConsumos);
+    document.getElementById('aObrasALaVez').value = obrasALaVez();
     document.getElementById('aRodapiePvc').value = ajustesConfig.rodapie_pvc ?? PRECIOS_RODAPIE_DEFECTO.pvc;
     document.getElementById('aRodapieMdfLacado').value = ajustesConfig.rodapie_mdf_lacado ?? PRECIOS_RODAPIE_DEFECTO.mdf_lacado;
     document.getElementById('aRodapieMdfLaminado').value = ajustesConfig.rodapie_mdf_laminado ?? PRECIOS_RODAPIE_DEFECTO.mdf_laminado;
