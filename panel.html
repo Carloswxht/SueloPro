@@ -492,10 +492,10 @@
   .alm-linea-nuevo{ margin:2px 0 8px; }
   /* v1.31: «📦 Material de la obra» */
   .mat-obra-origen{ display:block; font-size:0.76rem; color:var(--walnut-soft); margin-top:2px; }
-  .mat-obra-sub{ font-size:0.74rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--walnut-soft); margin:12px 0 2px; }
+  .mat-obra-sub{ padding:0 15px; font-size:0.74rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--walnut-soft); margin:12px 0 2px; }
   .mat-obra-falta .dev-alm-cant{ color:#B3261E; }
   .mat-obra-btns{ display:flex; flex-direction:column; gap:0; }
-  .mat-hist{ margin-top:10px; border-top:1px solid var(--line); padding-top:6px; }
+  .mat-hist{ margin-top:10px; border-top:1px solid var(--line); padding:6px 15px 8px; }
   .mat-hist summary{ cursor:pointer; font-size:0.86rem; font-weight:600; color:var(--walnut); padding:6px 0; list-style:none; }
   .mat-hist summary::-webkit-details-marker{ display:none; }
   .mat-hist[open] .mat-hist-flecha{ display:inline-block; transform:rotate(180deg); }
@@ -3385,7 +3385,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.47 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.48 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -10817,7 +10817,7 @@
     return `
       <div class="proyecto-grupo" id="grupoMaterialObra">
         <div class="proyecto-header"><h3 class="proyecto-nombre">📦 Material de la obra</h3></div>
-        ${vacio ? `<p class="presu-hint" style="margin:6px 0;">Aún no ha llegado material a esta obra.${puedeComprar ? ' Si compras algo para ella, toca «🧾 Compré material» y hazle una foto al ticket.' : ''}</p>`
+        ${vacio ? `<p class="presu-hint mat-obra-nota" style="margin:6px 15px 10px;">Aún no ha llegado material a esta obra.${puedeComprar ? ' Si compras algo para ella, toca «🧾 Compré material» y hazle una foto al ticket.' : ''}</p>`
                 : `<div class="material-resumen">Lo que hay en la obra: 🏬 del almacén, 🧾 comprado para la obra y 🛒 del proveedor</div>
         <div class="dev-alm-lista">${filasArt}${filasProv}${filasAparte}</div>`}
         ${filasFaltan ? `<div class="mat-obra-sub">Falta por llevar</div><div class="dev-alm-lista mat-obra-falta">${filasFaltan}</div>` : ''}
@@ -10826,7 +10826,7 @@
           ${puedeComprar ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-compre-material>🧾 Compré material</button>' : ''}
           ${hayDevolver ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-devolver-sobrante>↩️ Devolver sobrante</button>' : ''}
         </div>
-        ${gestiona ? '' : '<p class="presu-hint" style="margin:8px 0 0;">¿Te falta algo del almacén? Anótalo en Pendientes con «📦 Pedir material».' + (puedeComprar ? ' ¿Lo compraste tú? Toca «🧾 Compré material».' : '') + ' <button type="button" class="ahora-btn" data-ir="pendientes">Ir a Pendientes</button></p>'}
+        ${gestiona ? '' : '<p class="presu-hint mat-obra-nota" style="margin:8px 15px 0;">¿Te falta algo del almacén? Anótalo en Pendientes con «📦 Pedir material».' + (puedeComprar ? ' ¿Lo compraste tú? Toca «🧾 Compré material».' : '') + ' <button type="button" class="ahora-btn" data-ir="pendientes">Ir a Pendientes</button></p>'}
         ${htmlHistorialMaterialObra(envios, mat.compras)}
       </div>`;
   }
