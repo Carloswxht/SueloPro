@@ -1906,6 +1906,10 @@
   .cliente-card-paso.vencido{ color:var(--red); font-weight:700; }
   .cliente-card-paso.hoy{ color:#7A5A12; font-weight:700; }
   .historial-cliente-concepto .hist-etiqueta{ margin-right:5px; }
+  /* v1.42: quien no ve el margen no ve su cuadro ni sus líneas en el presupuestador */
+  body.sin-margen .solo-margen{ display:none !important; }
+  .solo-sin-margen{ display:none !important; }
+  body.sin-margen .solo-sin-margen{ display:flex !important; }
 </style>
 </head>
 <body>
@@ -2227,8 +2231,8 @@
           <input type="number" id="pResiduos" value="0" step="5">
         </div>
 
-        <div class="presu-divider">Margen</div>
-        <div class="presu-group">
+        <div class="presu-divider solo-margen">Margen</div>
+        <div class="presu-group solo-margen">
           <label>Margen comercial (%)</label>
           <input type="number" id="pMargen" value="20" step="1">
         </div>
@@ -2243,19 +2247,20 @@
     <div id="bloqueResultado" class="oculto">
       <div class="presu-resultado">
         <h3>Desglose</h3>
-        <div class="presu-linea"><span>Suelo (con merma)</span><span id="rSuelo">0,00 €</span></div>
-        <div class="presu-linea"><span>Rodapié</span><span id="rRodapie">0,00 €</span></div>
-        <div class="presu-linea"><span>Consumibles</span><span id="rConsumibles">0,00 €</span></div>
-        <div class="presu-linea"><span>Logística</span><span id="rLogistica">0,00 €</span></div>
-        <div class="presu-linea"><span id="rManoObraLabel">Mano de obra</span><span id="rManoObra">0,00 €</span></div>
-        <div class="presu-linea presu-subtotal"><span>Subtotal</span><span id="rSubtotal">0,00 €</span></div>
-        <div class="presu-linea"><span>Margen comercial</span><span id="rMargenValor">0,00 €</span></div>
+        <div class="presu-linea solo-margen"><span>Suelo (con merma)</span><span id="rSuelo">0,00 €</span></div>
+        <div class="presu-linea solo-margen"><span>Rodapié</span><span id="rRodapie">0,00 €</span></div>
+        <div class="presu-linea solo-margen"><span>Consumibles</span><span id="rConsumibles">0,00 €</span></div>
+        <div class="presu-linea solo-margen"><span>Logística</span><span id="rLogistica">0,00 €</span></div>
+        <div class="presu-linea solo-margen"><span id="rManoObraLabel">Mano de obra</span><span id="rManoObra">0,00 €</span></div>
+        <div class="presu-linea presu-subtotal solo-margen"><span>Subtotal</span><span id="rSubtotal">0,00 €</span></div>
+        <div class="presu-linea solo-margen"><span>Margen comercial</span><span id="rMargenValor">0,00 €</span></div>
+        <div class="presu-linea solo-sin-margen"><span>Precio sin IVA</span><span id="rBaseSinIva">0,00 €</span></div>
         <div class="presu-linea" id="rIvaRow"><span>IVA (21%)</span><span id="rIva">0,00 €</span></div>
         <div class="presu-linea presu-total"><span>TOTAL</span><span id="rTotal">0,00 €</span></div>
       </div>
 
       <button type="button" class="presu-btn-generar" id="btnCrearProyecto">✅ Guardar presupuesto</button>
-      <button type="button" class="presu-btn-secundario" id="btnVerPdfInterno">🔒 Ver PDF interno (con margen)</button>
+      <button type="button" class="presu-btn-secundario solo-margen" id="btnVerPdfInterno">🔒 Ver PDF interno (con margen)</button>
       <div id="presuGuardado" class="presu-guardado oculto"></div>
     </div>
   </div>
@@ -3320,7 +3325,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.41 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.42 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -4674,8 +4679,9 @@
   }
 
   // El dictado a veces añade espacios o un punto al final del correo («…@gmail.com.»): se quitan antes de mandarlo.
+  // v1.42: y al pegar un correo copiado de un enlace se cuela «mailto:» delante (pasó con Instalador 1 de El Roble).
   function limpiarCorreo(texto){
-    return String(texto || '').replace(/\s+/g, '').replace(/[.,;:]+$/, '').toLowerCase();
+    return String(texto || '').replace(/\s+/g, '').replace(/^mailto:/i, '').replace(/[?#].*$/, '').replace(/[.,;:]+$/, '').toLowerCase();
   }
   function leerCorreo(id){
     const campo = document.getElementById(id);
@@ -4845,6 +4851,10 @@
   document.getElementById('headerPerfilCerrar').addEventListener('click', cerrarSesion);
 
   function aplicarRestriccionesDePermisos(){
+    // v1.42: sin «Ver el margen» (p. ej. el Comercial) el presupuestador no enseña el margen ni los costes
+    // (solo «Precio sin IVA», IVA y total);
+    // el margen de Ajustes se sigue aplicando igual.
+    document.body.classList.toggle('sin-margen', !tienePermiso('ver_margen_interno'));
     // v1.8: el ＋ solo enseña lo que este rol puede crear
     pintarMenuNuevo();
     // v1.12: el almacén (si la empresa lo tiene encendido) añade «Nueva compra», su tarjeta y su interruptor
@@ -6272,6 +6282,7 @@
     document.getElementById('rManoObra').textContent = euros(costoManoObra);
     document.getElementById('rSubtotal').textContent = euros(subtotal);
     document.getElementById('rMargenValor').textContent = euros(margenValor);
+    document.getElementById('rBaseSinIva').textContent = euros(baseConMargen);
     document.getElementById('rIva').textContent = euros(iva);
     document.getElementById('rTotal').textContent = euros(total);
     document.getElementById('rIvaRow').style.display = incluirIva ? 'flex' : 'none';
