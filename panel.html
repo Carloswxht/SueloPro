@@ -1795,6 +1795,11 @@
   .obra-hero-eyebrow{ font-family:'IBM Plex Mono',monospace; font-size:0.66rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--ocre,#C0932E); }
   .obra-hero-estado{ flex-shrink:0; font-family:'IBM Plex Mono',monospace; font-size:0.66rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; padding:4px 9px; border-radius:20px; }
   .obra-hero-titulo{ font-family:var(--letra-titulo); font-weight:600; font-size:1.32rem; line-height:1.2; color:#F4EFE4; margin:6px 0 8px; }
+  .obra-hero-nombre-fila{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .obra-hero-nombre-fila .obra-hero-titulo{ min-width:0; }
+  .obra-hero-wa{ flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:#25D366; color:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.25); }
+  .obra-hero-wa svg{ width:19px; height:19px; }
+  .obra-hero-wa:active{ opacity:0.75; }
   .obra-hero-titulo-btn{ display:block; background:none; border:none; padding:0; text-align:left; cursor:pointer; }
   .obra-hero-titulo-btn:active{ opacity:0.75; }
   .obra-hero-titulo-flecha{ color:var(--ocre); font-family:var(--letra-texto); font-weight:400; }
@@ -3418,7 +3423,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.54 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.55 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -10631,6 +10636,9 @@
     </div>`;
   }
 
+  // v1.55 (Carlos): sin la fila de «Ubicación» y «WhatsApp»: el WhatsApp es un icono pequeño al lado del
+  // nombre del cliente (solo si se ven sus datos y tiene teléfono) y la ubicación se abre tocando la dirección.
+  const ICONO_WHATSAPP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.43 9.43 0 0 1-1.44-5.02c0-5.21 4.24-9.45 9.45-9.45 2.52 0 4.89.98 6.68 2.77a9.4 9.4 0 0 1 2.76 6.69c0 5.21-4.24 9.45-9.45 9.45zm8.04-17.49A11.3 11.3 0 0 0 12.05.68C5.78.68.68 5.78.68 12.04c0 2 .52 3.96 1.52 5.68L.58 23.32l5.73-1.5a11.3 11.3 0 0 0 5.73 1.46h.01c6.26 0 11.36-5.1 11.36-11.36 0-3.04-1.18-5.89-3.33-8.04z"/></svg>';
   // v1.19: cabecera de la obra (Carlos): nº de obra, cliente y estado; Llamar y WhatsApp; lo que toca ahora
   // (automático, con su botón) y el próximo paso de antes. Lo que no hay, no sale.
   // v1.37 (Carlos): los pendientes ya no salen aquí (se revisan en «Lo que toca hoy» y en su pestaña).
@@ -10651,16 +10659,15 @@
               ? `<button type="button" class="obra-hero-estado" data-cambiar-estado data-etiqueta-obra="${proyecto.id}" data-flecha="1" style="${estiloFaseObra(proyecto)}">${escapeHtml(etiquetaEstadoObra(proyecto))} ▾</button>`
               : `<span class="obra-hero-estado" data-etiqueta-obra="${proyecto.id}" style="${estiloFaseObra(proyecto)}">${escapeHtml(etiquetaEstadoObra(proyecto))}</span>`}
           </div>
+          <div class="obra-hero-nombre-fila">
           ${puedeCliente
             ? `<button type="button" class="obra-hero-titulo obra-hero-titulo-btn" id="btnHeroCliente" aria-label="Ver ficha del cliente">${escapeHtml(titulo)} <span class="obra-hero-titulo-flecha">›</span></button>`
             : `<div class="obra-hero-titulo">${escapeHtml(titulo)}</div>`}
+          ${puedeVerDatosCliente() && numero ? `<a class="obra-hero-wa" href="https://wa.me/${numero}" target="_blank" rel="noopener" aria-label="WhatsApp del cliente" title="WhatsApp">${ICONO_WHATSAPP}</a>` : ''}
+          </div>
           ${direccion
             ? (mapa ? `<a class="obra-hero-direccion" href="${mapa}" target="_blank" rel="noopener">📍 ${escapeHtml(direccion)}</a>` : `<div class="obra-hero-direccion">📍 ${escapeHtml(direccion)}</div>`)
             : ''}
-        </div>
-        <div class="obra-hero-acciones${puedeVerDatosCliente() ? '' : ' una'}">
-          <a class="obra-hero-accion${mapa ? '' : ' inactivo'}" href="${mapa || '#'}" target="_blank" rel="noopener"><span class="ico">📍</span>Ubicación</a>
-          ${puedeVerDatosCliente() ? `<a class="obra-hero-accion${numero ? '' : ' inactivo'}" href="${numero ? 'https://wa.me/' + numero : '#'}" target="_blank" rel="noopener"><span class="ico">💬</span>WhatsApp</a>` : ''}
         </div>
         ${autos ? autos.join('') : ''}
         ${autos && hayPaso ? htmlTareaPaso(proyecto) : ''}
