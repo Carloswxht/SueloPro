@@ -1153,6 +1153,7 @@
   .motivo-estado-btn{ flex-shrink:0; border:1.5px solid currentColor; background:#fff; color:#9C2A20; border-radius:16px; padding:6px 10px; font-family:var(--letra-texto); font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap; }
   .motivo-estado:not(.rojo) .motivo-estado-btn{ color:#7A5A12; }
   .motivo-estado.en-hero{ margin:12px 0 0; }
+  .proy-atrasados{ display:inline-block; margin:6px 0 0; padding:3px 9px; border:1px solid #E7B4AE; border-radius:12px; background:#FDECEA; color:#B3261E; font-family:var(--letra-texto); font-size:0.76rem; font-weight:600; cursor:pointer; }
   .proy-card-actividad{
     font-family:var(--letra-texto); font-size:0.74rem; color:var(--muted2,#968a78); margin:3px 0 0;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -3315,7 +3316,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.36 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.37 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -7627,6 +7628,7 @@
   let gastoPorProyectoCache = {};
   let abonoPorProyectoCache = {};
   let pendientesPorProyectoCache = {};
+  let atrasadosPorProyectoCache = {}; // v1.37: pendientes con fecha pasada, por obra
   let filtroProyectoEstado = 'Todos';
   let equipoParaAsignarCache = [];
   const proyectosListEl = document.getElementById('proyectosList');
@@ -7668,6 +7670,8 @@
     ponerFechaPendiente(document.getElementById('pendienteFecha').value === iso ? '' : iso);
   }));
   document.getElementById('pendienteFecha').addEventListener('change', e => ponerFechaPendiente(e.target.value));
+  // v1.37: ¿alguno con fecha pasada?
+  function hayPendienteAtrasado(lista){ return (lista || []).some(pe => pe && pe.fecha && estadoFechaPaso(pe.fecha) === 'vencido'); }
   function htmlFechaPendiente(pe){
     return pe && pe.fecha ? ` · <span class="paso-fecha ${estadoFechaPaso(pe.fecha)}">${escapeHtml(textoFechaPaso(pe.fecha))}</span>` : '';
   }
@@ -9579,7 +9583,7 @@
         dbFetch('/rest/v1/abonos?select=proyecto,monto', {
           headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
         }).then(r => r.ok ? r.json() : []),
-        dbFetch('/rest/v1/pendientes?select=proyecto&resuelto=eq.false', {
+        dbFetch('/rest/v1/pendientes?select=proyecto,fecha&resuelto=eq.false', {
           headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
         }).then(r => r.ok ? r.json() : [])
       ]);
@@ -9604,9 +9608,11 @@
         abonoPorProyectoCache[key] = (abonoPorProyectoCache[key] || 0) + (parseFloat(a.monto) || 0);
       });
       pendientesPorProyectoCache = {};
+      atrasadosPorProyectoCache = {};
       pendientesTodos.forEach(pe=>{
         const key = pe.proyecto || '';
         pendientesPorProyectoCache[key] = (pendientesPorProyectoCache[key] || 0) + 1;
+        if(pe.fecha && estadoFechaPaso(pe.fecha) === 'vencido') atrasadosPorProyectoCache[key] = (atrasadosPorProyectoCache[key] || 0) + 1;
       });
       renderProyectosFiltroMenu();
       renderProyectosLista();
@@ -9822,13 +9828,14 @@
                 <button type="button" class="proy-camara-btn" data-nombre="${escapeHtml(p.nombre)}" aria-label="Ver fotos de este proyecto">📷</button>
                 ${p.cliente_id && puedeAbrirClientes() ? `<button type="button" class="proy-camara-btn proy-historial-btn" data-cliente-id="${p.cliente_id}" data-nombre="${escapeHtml(p.cliente || p.nombre)}" aria-label="Ver ficha del cliente">👤</button>` : ''}
                 <button type="button" class="proy-camara-btn proy-pendiente-btn" aria-label="Anotar pendiente de obra">
-                  📝${pendientesPorProyectoCache[p.nombre] ? `<span class="proy-pendiente-count">${pendientesPorProyectoCache[p.nombre]}</span>` : ''}
+                  📝
                 </button>
               </div>
             </div>
           </div>
           <p class="proy-card-suelo">${escapeHtml(p.tipo_suelo) || 'Sin especificar'} · ${p.metros_cuadrados ? p.metros_cuadrados + ' m²' : '— m²'}</p>
           ${htmlMotivoEstado(p)}
+          ${atrasadosPorProyectoCache[p.nombre] ? `<button type="button" class="proy-atrasados" data-ver-pendientes>⚠️ ${atrasadosPorProyectoCache[p.nombre] === 1 ? '1 pendiente atrasado' : atrasadosPorProyectoCache[p.nombre] + ' pendientes atrasados'} ›</button>` : ''}
           ${p.ultima_actividad_at ? `<p class="proy-card-actividad">🕒 ${escapeHtml(p.ultima_actividad_texto) || 'Actividad'} · ${tiempoRelativo(p.ultima_actividad_at)}</p>` : ''}
           ${((perfilActual && perfilActual.es_dueno) || tienePermiso('ver_finanzas')) ? `
           <div class="proy-card-stats">
@@ -9873,6 +9880,8 @@
         const proyecto = proyectosVista.find(p => String(p.id) === card.dataset.id);
         if(proyecto) abrirProyectoDetalle(proyecto);
       });
+      const verPend = card.querySelector('[data-ver-pendientes]');
+      if(verPend) verPend.addEventListener('click', ()=>{ try{ localStorage.setItem('fichaObraPestana', 'pendientes'); } catch(err){} }, true);
 
       const instaladorBadge = card.querySelector('.proy-badge-click.instalador');
       const instaladorMenu = card.querySelector('.proy-instalador-menu');
@@ -10159,7 +10168,8 @@
   }
 
   // v1.19: cabecera de la obra (Carlos): nº de obra, cliente y estado; Llamar y WhatsApp; lo que toca ahora
-  // (automático, con su botón), el próximo paso y los pendientes para marcar. Lo que no hay, no sale.
+  // (automático, con su botón) y el próximo paso de antes. Lo que no hay, no sale.
+  // v1.37 (Carlos): los pendientes ya no salen aquí (se revisan en «Lo que toca hoy» y en su pestaña).
   // autos = null mientras carga.
   function htmlCabeceraObra(proyecto, autos, pendientes, fotosObra){
     const numero = normalizarTelefonoWhatsapp(telefonoClienteDe(proyecto));
@@ -10190,7 +10200,6 @@
         </div>
         ${autos ? autos.join('') : ''}
         ${autos && hayPaso ? htmlTareaPaso(proyecto) : ''}
-        ${autos ? (pendientes || []).map(pe => htmlTareaPendiente(pe, fotosObra, true)).join('') : ''}
         ${autos ? '<button type="button" class="obra-ver-mas" hidden></button>' : ''}
       </div>`;
   }
@@ -10817,7 +10826,7 @@
 
     const pestanas = [
       { id: 'obra', label: 'Obra' },
-      { id: 'pendientes', label: 'Pendientes', num: pendientes.length, alerta: true },
+      { id: 'pendientes', label: 'Pendientes', num: pendientes.length, alerta: hayPendienteAtrasado(pendientes) },
       { id: 'material', label: 'Material', num: (datos.materiales || []).filter(m => m.estado !== 'en_obra').length },
       puedeVerFinanzas ? { id: 'dinero', label: 'Dinero' } : null,
       { id: 'fotos', label: 'Fotos', num: (datos.fotos || []).length },
@@ -11053,7 +11062,8 @@
         datos.pendientes = (datos.pendientes || []).filter(pe => pe.id !== id);
         pendientesPorProyectoCache[proyecto.nombre] = datos.pendientes.length;
         const numPend = contenedor.querySelector('.ficha-tab[data-tab="pendientes"] .ficha-tab-num');
-        if(numPend){ if(datos.pendientes.length) numPend.textContent = datos.pendientes.length; else numPend.remove(); }
+        if(numPend){ if(datos.pendientes.length){ numPend.textContent = datos.pendientes.length; numPend.classList.toggle('alerta', hayPendienteAtrasado(datos.pendientes)); } else numPend.remove(); }
+        atrasadosPorProyectoCache[proyecto.nombre] = datos.pendientes.filter(pe => estadoFechaPaso(pe.fecha) === 'vencido').length;
         const vacio = contenedor.querySelector('#pendientesVacio');
         if(vacio && !datos.pendientes.length) vacio.hidden = false;
         await marcarPendienteResuelto(id, proyecto.nombre, peResuelto ? Object.assign({ proyecto_id: proyecto.id }, peResuelto) : null);
