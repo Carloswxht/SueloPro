@@ -3306,6 +3306,25 @@
   const FUNCIONES_URL = SUPABASE_URL + '/functions/v1';
   // SueloPro sirve a cualquier empresa de suelos: la empresa sale de la cuenta de quien entra (yo_suelos).
   // Para crear una cuenta hace falta el enlace de invitación de su empresa: panel.html?unirse=<slug>.
+  // v1.43: el enlace de bienvenida de cada empresa lleva panel.html?empresa=<slug>: la pantalla de entrar sale con
+  // su nombre y sus colores aunque en ese móvil haya entrado antes otra empresa (pasó con Parquet Mix y El Roble).
+  // Solo cambia el aspecto de la pantalla de entrar; no deja crear cuenta (eso sigue siendo ?unirse=).
+  const CLAVE_EMPRESA_ENLACE = 'sueloproEmpresaEnlace';
+  function slugEmpresaEnlace(){
+    try{
+      const params = new URLSearchParams(location.search);
+      const q = params.get('empresa');
+      if(q){
+        const limpio = q.trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 60);
+        if(limpio) sessionStorage.setItem(CLAVE_EMPRESA_ENLACE, limpio);
+        params.delete('empresa');
+        const resto = params.toString();
+        history.replaceState(history.state, '', location.pathname + (resto ? '?' + resto : '') + location.hash);
+      }
+      return sessionStorage.getItem(CLAVE_EMPRESA_ENLACE) || '';
+    } catch(e){ return ''; }
+  }
+  const SLUG_EMPRESA_ENLACE = slugEmpresaEnlace();
   const CLAVE_INVITACION = 'sueloproUnirse';
   function slugInvitacion(){
     try{
@@ -3319,13 +3338,15 @@
     } catch(e){ return ''; }
   }
   const SLUG_INVITACION = slugInvitacion();
+  // La marca de la pantalla de entrar: la del enlace de la empresa, si no la de la invitación, si no la última del móvil.
+  const SLUG_MARCA = SLUG_EMPRESA_ENLACE || SLUG_INVITACION;
   // Nombre de la empresa (de comun.negocios, vía Ajustes); sin él, un texto neutro.
   function empresaActual(){ return (perfilActual && perfilActual.empresa) || {}; }
   function nombreEmpresaBase(){ return empresaActual().nombre || (ajustesConfig && ajustesConfig.negocio_nombre) || ''; }
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.42 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.43 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3855,7 +3876,8 @@
   }
 
   async function solicitarRecuperacionContrasena(email){
-    const redirectTo = encodeURIComponent(location.origin + location.pathname);
+    // v1.43: el correo vuelve al panel con la marca de su empresa (?empresa=), como en MultiBar (?bar=).
+    const redirectTo = encodeURIComponent(location.origin + location.pathname + (SLUG_MARCA ? '?empresa=' + encodeURIComponent(SLUG_MARCA) : ''));
     const res = await fetch(SUPABASE_URL + '/auth/v1/recover?redirect_to=' + redirectTo, {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
@@ -13402,7 +13424,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
       if(reg.active) reg.active.postMessage({ tipo: 'icono-avisos', icono });
     }).catch(() => {});
   }
-  // Marca para la pantalla de entrar: la de la invitación (si se abrió con su enlace) o la última de este móvil.
+  // Marca para la pantalla de entrar: la del enlace de la empresa (?empresa=) o de la invitación (?unirse=), o la última de este móvil.
   let marcaEntrar = null;
   function htmlMarcaEntrar(){
     const m = marcaEntrar;
@@ -13414,17 +13436,17 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   }
   async function pintarMarcaAntesDeEntrar(){
     const guardada = marcaDelMovil();
-    if(guardada && (!SLUG_INVITACION || guardada.slug === SLUG_INVITACION)){
+    if(guardada && (!SLUG_MARCA || guardada.slug === SLUG_MARCA)){
       marcaEntrar = guardada;
       aplicarTema(guardada.tema, guardada.color);
       ponerAppDeEmpresa(guardada);
     }
-    if(!SLUG_INVITACION || (guardada && guardada.slug === SLUG_INVITACION)) return;
+    if(!SLUG_MARCA || (guardada && guardada.slug === SLUG_MARCA)) return;
     try{
       const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/empresa_publica_suelos', {
         method: 'POST',
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ p_slug: SLUG_INVITACION })
+        body: JSON.stringify({ p_slug: SLUG_MARCA })
       });
       const e = res.ok ? await res.json() : null;
       if(!e || !e.slug || perfilActual) return;
