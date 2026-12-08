@@ -677,6 +677,8 @@
   .ahora-item.rojo{ background:#F9E2DE; border-color:#E9B9B2; }
   .ahora-texto{ flex:1; min-width:0; }
   .ahora-btn{ flex-shrink:0; font:inherit; font-size:0.78rem; font-weight:600; padding:7px 11px; border-radius:8px; border:1px solid var(--ocre); background:var(--card); color:var(--walnut); cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .compra-equipo-btns{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .compra-equipo .inicio-card-nombre{ white-space:normal; overflow:visible; text-overflow:clip; }
   .ahora-mas > summary{ list-style:none; cursor:pointer; font-size:0.78rem; font-weight:600; color:var(--walnut-soft); padding:4px 2px 6px; }
   .ahora-mas > summary::-webkit-details-marker{ display:none; }
   .ahora-mas[open] > summary span{ display:inline-block; transform:rotate(180deg); }
@@ -2789,6 +2791,10 @@
       <div class="hoy-bloque-titulo rojo">🏬 Material por comprar</div>
       <div class="inicio-feed" id="hoyAlmLista"></div>
     </div>
+    <div class="hoy-bloque" id="hoyComprasWrap" hidden>
+      <div class="hoy-bloque-titulo">🧾 Compras de tu equipo</div>
+      <div class="inicio-feed" id="hoyComprasLista"></div>
+    </div>
     <div class="hoy-bloque" id="hoyPendWrap">
       <div class="hoy-bloque-titulo">📝 Pendientes de las obras</div>
       <div id="pendientesListaGeneral">
@@ -3008,7 +3014,6 @@
     <p class="pendiente-sheet-proyecto" id="pendienteSheetProyecto"></p>
     <div class="pendiente-chips">
       <button type="button" class="pendiente-chip" data-cat="Pedir material">📦 Pedir material</button>
-      <button type="button" class="pendiente-chip" data-cat="Comprar">🛒 Comprar</button>
       <button type="button" class="pendiente-chip" data-cat="Obra">🏗️ Obra</button>
       <button type="button" class="pendiente-chip" data-cat="Herramienta">🔧 Herramienta</button>
       <button type="button" class="pendiente-chip" data-cat="Otro" id="pendienteChipOtro">✏️ Otro</button>
@@ -3131,10 +3136,10 @@
   <button type="button" class="nav-more-item" data-nuevo="presupuesto"><span class="nav-more-ico">🧮</span><span>Nuevo presupuesto<small>Calcúlalo y manda el PDF</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="obra"><span class="nav-more-ico">🔨</span><span>Nueva obra<small>Ya cerrada, sin presupuesto</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="cita"><span class="nav-more-ico">📅</span><span>Nueva cita<small>Visita, medición, llamada…</small></span></button>
+  <button type="button" class="nav-more-item" data-nuevo="compra"><span class="nav-more-ico">🧾</span><span>Compré material<small>Foto del ticket: para una obra o el almacén</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="pendiente"><span class="nav-more-ico">📌</span><span>Nuevo pendiente<small>Algo que falta en una obra</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="foto"><span class="nav-more-ico">📷</span><span>Nueva foto<small>De una obra</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="gasto"><span class="nav-more-ico">➖</span><span>Nuevo gasto<small>Material, gasolina…</small></span></button>
-  <button type="button" class="nav-more-item" data-nuevo="compra"><span class="nav-more-ico">🧾</span><span>Nueva compra<small>Material para el almacén</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="ingreso"><span class="nav-more-ico">➕</span><span>Nuevo ingreso<small>Un cobro de un cliente</small></span></button>
   <button type="button" class="nav-more-item" data-nuevo="simulacion"><span class="nav-more-ico">✨</span><span>Nueva simulación<small>Manda tu enlace: el cliente sube su foto</small></span></button>
 </div>
@@ -3309,7 +3314,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.34 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.35 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5109,7 +5114,7 @@
     gasto: ()=> puedeVerFinanzasMenu(),
     ingreso: ()=> puedeVerFinanzasMenu(),
     simulacion: ()=> (tienePermiso('gestionar_leads') || tienePermiso('subir_simulaciones')) && !!slugEmpresa(),
-    compra: ()=> !!(almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar)
+    compra: ()=> !!(almacenEstado && almacenEstado.activo)
   };
   const ACCION_NUEVO = {
     lead: ()=>{ irAVista('leads'); document.getElementById('btnNuevoLeadManual').click(); },
@@ -5121,7 +5126,7 @@
     gasto: ()=>{ irAVista('facturacion'); abrirDinero('gasto'); },
     ingreso: ()=>{ irAVista('facturacion'); abrirDinero('ingreso'); },
     simulacion: ()=> compartirEnlaceSimulador(enlaceSimuladorDeSlug(slugEmpresa())),
-    compra: ()=>{ irAVista('almacen'); abrirCompraAlmacen(); }
+    compra: ()=> compreMaterialNuevo()
   };
   function pintarMenuNuevo(){
     let alguno = false;
@@ -5143,14 +5148,15 @@
 
   // Elegir una obra en una lista (para «Nuevo pendiente»). Espera a que se cierre su paso
   // del historial antes de abrir la hoja siguiente, para que «atrás» siga funcionando bien.
-  async function elegirObra(titulo, alElegir){
+  async function elegirObra(titulo, alElegir, opciones){
     const modal = document.getElementById('elegirObraModal');
     const lista = document.getElementById('elegirObraLista');
     document.getElementById('elegirObraTitulo').textContent = titulo;
     lista.innerHTML = '<div class="loading">Cargando obras…</div>';
     modal.classList.add('active');
     await cargarProyectosActivos();
-    const obras = proyectosActivosLista.slice();
+    const obras = (opciones && opciones.obras ? opciones.obras : proyectosActivosLista).slice();
+    if(opciones && opciones.extra) obras.push(opciones.extra);
     if(!obras.length){
       lista.innerHTML = '<p class="presu-hint">Aún no hay obras. Crea una con ＋ → «Nueva obra» o desde un presupuesto aceptado.</p>';
       return;
@@ -9281,7 +9287,7 @@
 
   // ---------- «Lo que toca hoy» (v2.70): Urgente + lo de hoy de la Agenda + Pendientes ----------
   function actualizarTodoAlDia(){
-    const vacio = ['hoyUrgenteWrap', 'hoyAgendaWrap', 'hoyPendWrap', 'hoyAlmWrap'].every(id => document.getElementById(id).hidden);
+    const vacio = ['hoyUrgenteWrap', 'hoyAgendaWrap', 'hoyPendWrap', 'hoyAlmWrap', 'hoyComprasWrap'].every(id => document.getElementById(id).hidden);
     document.getElementById('hoyTodoAlDia').hidden = !vacio;
   }
   async function pintarAgendaDeHoy(){
@@ -9305,6 +9311,7 @@
     pintarAgendaDeHoy();
     cargarPendientesGeneral();
     pintarAlmacenHoy();
+    pintarComprasEquipoHoy();
   }
 
   async function cargarUrgente(){
@@ -10520,10 +10527,10 @@
     const hayEnvios = Array.isArray(envios) && envios.length > 0;
     const faltan = hayEnvios ? pendientesPrevisto(previstoDeObra(p), envios, p.id).filter(l => l.resto > 0) : [];
     const gestiona = gestionaMaterial();
-    const puedeComprar = gestiona && puedeComprarParaObra(p, mat);
+    const puedeComprar = puedeComprarParaObra(p, mat);
     const puedeEnv = gestiona && hayEnvios && puedeEnviarObra(p, envios);
     const hayDevolver = gestiona && enObraAlmacen(datos.almacenObra).length > 0;
-    if(!arts.length && !prov.length && !aparte.length && !hayEnvios && !puedeComprar && !(gestiona === false && puedeComprarParaObra(p, mat))) return '';
+    if(!arts.length && !prov.length && !aparte.length && !hayEnvios && !puedeComprar) return '';
     const filasArt = arts.map(a => {
       const alm = parseFloat(a.del_almacen) || 0, comp = parseFloat(a.comprado) || 0, volvio = parseFloat(a.volvio) || 0, queda = parseFloat(a.en_obra) || 0;
       const origen = [alm ? '🏬 Del almacén ' + numAlm(alm) : '', comp ? '🧾 Comprado ' + numAlm(comp) : '', volvio ? '↩️ Volvió ' + numAlm(volvio) : ''].filter(Boolean).join(' · ');
@@ -10548,7 +10555,7 @@
     return `
       <div class="proyecto-grupo" id="grupoMaterialObra">
         <div class="proyecto-header"><h3 class="proyecto-nombre">📦 Material de la obra</h3></div>
-        ${vacio ? `<p class="presu-hint" style="margin:6px 0;">Aún no ha llegado material a esta obra.${gestiona ? ' Si compras algo para ella, toca «🧾 Compré material» y hazle una foto al ticket.' : ''}</p>`
+        ${vacio ? `<p class="presu-hint" style="margin:6px 0;">Aún no ha llegado material a esta obra.${puedeComprar ? ' Si compras algo para ella, toca «🧾 Compré material» y hazle una foto al ticket.' : ''}</p>`
                 : `<div class="material-resumen">Lo que hay en la obra: 🏬 del almacén, 🧾 comprado para la obra y 🛒 del proveedor</div>
         <div class="dev-alm-lista">${filasArt}${filasProv}${filasAparte}</div>`}
         ${filasFaltan ? `<div class="mat-obra-sub">Falta por llevar</div><div class="dev-alm-lista mat-obra-falta">${filasFaltan}</div>` : ''}
@@ -10557,7 +10564,7 @@
           ${puedeComprar ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-compre-material>🧾 Compré material</button>' : ''}
           ${hayDevolver ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-devolver-sobrante>↩️ Devolver sobrante</button>' : ''}
         </div>
-        ${gestiona ? '' : '<p class="presu-hint" style="margin:8px 0 0;">¿Te falta algo? Anótalo en Pendientes: «📦 Pedir material» (del almacén) o «🛒 Comprar» (lo compras tú). <button type="button" class="ahora-btn" data-ir="pendientes">Ir a Pendientes</button></p>'}
+        ${gestiona ? '' : '<p class="presu-hint" style="margin:8px 0 0;">¿Te falta algo del almacén? Anótalo en Pendientes con «📦 Pedir material».' + (puedeComprar ? ' ¿Lo compraste tú? Toca «🧾 Compré material».' : '') + ' <button type="button" class="ahora-btn" data-ir="pendientes">Ir a Pendientes</button></p>'}
         ${htmlHistorialMaterialObra(envios, mat.compras)}
       </div>`;
   }
@@ -10838,7 +10845,7 @@
         ${pendientes.map(pe => htmlTareaPendiente(pe, datos.fotos)).join('')}
         <p class="pendientes-vacio" id="pendientesVacio"${pendientes.length ? ' hidden' : ''}>No hay pendientes en esta obra.</p>
         <button type="button" class="btn-anotar-pendiente" id="btnAnotarPendienteFicha">➕ Anotar pendiente</button>
-        ${puedeComprarParaObra(proyecto, datos.matObra) ? '<button type="button" class="btn-anotar-pendiente pend-ya-compre" data-compre-material>🛒 Ya lo compré</button>' : ''}
+        ${puedeComprarParaObra(proyecto, datos.matObra) ? '<button type="button" class="btn-anotar-pendiente pend-ya-compre" data-compre-material>🧾 Compré material</button>' : ''}
       </div>
 
 `)}
@@ -12636,7 +12643,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
       });
       if(!res.ok) throw new Error();
       const filas = await res.json();
-      proyectosActivosLista = filas.filter(p => p.nombre).map(p => ({ id: p.id, nombre: p.nombre }));
+      proyectosActivosLista = filas.filter(p => p.nombre).map(p => ({ id: p.id, nombre: p.nombre, estado: p.estado, fecha_inicio: p.fecha_inicio || null, fecha_fin: p.fecha_fin || null }));
     } catch(err){
       proyectosActivosLista = [];
     }
@@ -14589,6 +14596,103 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     wrap.hidden = false;
     actualizarTodoAlDia();
   }
+  // v1.35: «🧾 Compras de tu equipo» (Carlos): el dueño (o quien ve los precios) ve lo que compraron
+  // los demás en los últimos 3 días; «✓ Visto» lo quita de este móvil.
+  const CLAVE_COMPRAS_VISTAS = 'sueloproComprasVistas';
+  function comprasVistas(){ try{ return JSON.parse(localStorage.getItem(CLAVE_COMPRAS_VISTAS) || '[]'); } catch(err){ return []; } }
+  function marcarCompraVista(id){
+    const v = comprasVistas().filter(x => x !== id);
+    v.unshift(id);
+    try{ localStorage.setItem(CLAVE_COMPRAS_VISTAS, JSON.stringify(v.slice(0, 100))); } catch(err){}
+  }
+  function textoLineasCompra(lineas){
+    const l = lineas || [];
+    const txt = l.slice(0, 3).map(x => numAlm(x.cantidad) + ' ' + unidadSegun(x.cantidad, x.unidad) + ' ' + x.articulo).join(' · ');
+    return l.length > 3 ? txt + ' · y ' + plural(l.length - 3, 'más', 'más') : txt;
+  }
+  async function pintarComprasEquipoHoy(){
+    const wrap = document.getElementById('hoyComprasWrap');
+    const lista = document.getElementById('hoyComprasLista');
+    let compras = [];
+    try{
+      await cargarAlmacenEstado();
+      if(almacenEstado && almacenEstado.activo && almacenEstado.ve_precios) compras = await rpc('compras_recientes_suelos', { p_dias: 3 });
+    } catch(err){ compras = []; }
+    const vistas = comprasVistas();
+    compras = (Array.isArray(compras) ? compras : []).filter(c => c && c.compra && !vistas.includes(c.compra));
+    if(!compras.length){ wrap.hidden = true; lista.innerHTML = ''; actualizarTodoAlDia(); return; }
+    lista.innerHTML = compras.map(c => {
+      const f = c.fecha || (c.creada ? String(c.creada).slice(0, 10) : '');
+      const dias = f ? diasEntreISO(f, hoyISO()) : null;
+      const cuando = dias === 0 ? 'hoy' : dias === 1 ? 'ayer' : f ? fechaObraTexto(f) : '';
+      const destino = c.proyecto ? 'obra ' + c.proyecto : 'para el almacén';
+      return `<div class="inicio-card compra-equipo" data-compra="${escapeHtml(c.compra)}">
+        <div class="inicio-card-info">
+          <div class="inicio-card-nombre">🧾 ${escapeHtml(c.autor || 'Alguien')} compró ${escapeHtml(euros(c.total || 0))}${c.proveedor ? ' en ' + escapeHtml(c.proveedor) : ''}</div>
+          <div class="inicio-card-detalle">${escapeHtml(destino)}${cuando ? ' · ' + escapeHtml(cuando) : ''}</div>
+          <div class="inicio-card-detalle">${escapeHtml(textoLineasCompra(c.lineas))}</div>
+          <div class="compra-equipo-btns">
+            ${c.ticket_url ? `<a class="ahora-btn" href="${escapeHtml(c.ticket_url)}" target="_blank" rel="noopener">🧾 Ver el ticket</a>` : ''}
+            ${c.proyecto_id ? `<button type="button" class="ahora-btn" data-ver-obra="${escapeHtml(String(c.proyecto_id))}">Ver obra</button>` : ''}
+            <button type="button" class="ahora-btn" data-compra-vista>✓ Visto</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    lista.querySelectorAll('[data-compra-vista]').forEach(b => b.addEventListener('click', ()=>{
+      const card = b.closest('.compra-equipo');
+      marcarCompraVista(card.dataset.compra);
+      card.remove();
+      if(!lista.querySelector('.compra-equipo')){ wrap.hidden = true; actualizarTodoAlDia(); }
+    }));
+    lista.querySelectorAll('[data-ver-obra]').forEach(b => b.addEventListener('click', async ()=>{
+      localStorage.setItem('fichaObraPestana', 'material');
+      irAVista('proyectos');
+      let p = null;
+      for(let i = 0; i < 30 && !p; i++){
+        p = (proyectosVista || []).find(x => String(x.id) === b.dataset.verObra) || null;
+        if(!p) await new Promise(r => setTimeout(r, 100));
+      }
+      if(p) abrirProyectoDetalle(p);
+    }));
+    wrap.hidden = false;
+    actualizarTodoAlDia();
+  }
+
+  // v1.35: ＋ Nuevo → «🧾 Compré material». Adivina la obra: si solo hay una en marcha, va directa;
+  // si hay varias, primero la de hoy. Quien compra para el almacén también tiene «🏬 Para el almacén».
+  // Al abrir la hoja, abre la cámara para el ticket.
+  function obrasParaComprar(){
+    const hoy = hoyISO();
+    const peso = p => {
+      if(p.estado === 'en_proceso' && (!p.fecha_inicio || p.fecha_inicio <= hoy) && (!p.fecha_fin || p.fecha_fin >= hoy)) return 0;
+      if(p.estado === 'en_proceso') return 1;
+      if(p.fecha_inicio === hoy) return 2;
+      return 3;
+    };
+    return (proyectosActivosLista || []).filter(p => ['aceptado', 'en_proceso'].includes(p.estado))
+      .map((p, i) => ({ p, i, w: peso(p) }))
+      .sort((a, b) => a.w - b.w || String(a.p.fecha_inicio || '9999').localeCompare(String(b.p.fecha_inicio || '9999')) || a.i - b.i)
+      .map(x => x.p);
+  }
+  async function compreMaterialNuevo(){
+    await cargarAlmacenEstado();
+    if(!almacenEstado || !almacenEstado.activo){ toast(MENSAJES_ERROR.SIN_PERMISO); return; }
+    await cargarProyectosActivos();
+    const obras = obrasParaComprar();
+    const alAlmacen = !!almacenEstado.puede_comprar;
+    const abrir = async (obra)=>{
+      await abrirCompraAlmacen(null, obra ? { obra } : undefined);
+      const cam = document.getElementById('almTicketCamara');
+      if(cam && document.getElementById('almCompraSheet').classList.contains('active')) cam.click();
+    };
+    if(!obras.length && !alAlmacen){ toast('No tienes ninguna obra aceptada o en marcha para apuntarle la compra.'); return; }
+    if(obras.length === 1 && !alAlmacen) return abrir(obras[0]);
+    if(!obras.length) return abrir(null);
+    elegirObra('¿Para qué obra es la compra?', o => abrir(o.almacen ? null : o),
+      { obras, extra: alAlmacen ? { almacen: true, nombre: '🏬 Para el almacén' } : null });
+  }
+
   function pintarAlmacenAjustes(){
     const caja = document.getElementById('almAjustes');
     if(!caja) return;
