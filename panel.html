@@ -3385,7 +3385,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.49 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.50 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -8049,7 +8049,13 @@
     if(puestos.length) partes.push('Instalador asignado: ' + puestos.map(nombreInstalador).join(', '));
     if(quitados.length) partes.push('Instalador quitado: ' + quitados.map(nombreInstalador).join(', '));
     const ok = await guardarEnProyecto(proyecto, { instaladores_ids: nuevos }, 'instalador_asignado', partes.join(' · '), document.getElementById('btnGuardarInstalador'));
-    if(ok){ cerrarInstaladorSheet(); toast(nuevos.length ? 'Instalador guardado.' : 'Obra sin instalador.'); }
+    if(ok){
+      cerrarInstaladorSheet(); toast(nuevos.length ? 'Instalador guardado.' : 'Obra sin instalador.');
+      // v1.50: el aviso «Falta asignar quién la instala» se va de la lista en la que estés.
+      const vista = (document.querySelector('.view.active') || {}).id;
+      if(vista === 'view-urgente') cargarUrgente();
+      else if(vista === 'view-proyectos') cargarProyectosVista();
+    }
   });
 
   // v2.55: cambiar el estado desde la cabecera de la ficha de la obra.
@@ -8812,6 +8818,13 @@
         return { tipo: 'terminar', texto: 'Tenía que terminar ' + hace(d) + ' (' + fechaObraTexto(p.fecha_fin) + '): ¿terminaste?', rojo: d >= 2 };
       }
     }
+    // v1.50: obra aceptada o en obra sin nadie que la instale (Carlos: no salía en ningún sitio). Rojo si ya está
+    // en obra o empieza en 2 días o menos.
+    if(['aceptado', 'en_proceso'].includes(p.estado) && !(Array.isArray(p.instaladores_ids) && p.instaladores_ids.length) && puedeAsignarInstalador()){
+      const dias = p.fecha_inicio ? diasEntreISO(hoyISO(), p.fecha_inicio) : null;
+      const cuando = p.estado === 'aceptado' && dias != null && dias >= 0 ? ' · empieza ' + textoCuandoEmpieza(dias, p.fecha_inicio) : '';
+      return { tipo: 'instalador', texto: 'Falta asignar quién la instala' + cuando, rojo: p.estado === 'en_proceso' || (dias != null && dias <= 2) };
+    }
     return null;
   }
   // v1.30: botones de «¿Empezó?» y «¿Terminaste?» (sirven en cualquier pantalla: los atiende el vigilante de abajo).
@@ -8823,6 +8836,7 @@
   }
   function botonesObraUrgente(p){
     const m = motivoEstadoObra(p);
+    if(m && m.tipo === 'instalador') return `<div class="proy-respuesta"><button type="button" class="proy-respuesta-si" data-asignar-obra="${p.id}">👷 Asignar instalador</button></div>`;
     if(!m || (m.tipo !== 'empezar' && m.tipo !== 'terminar')) return '';
     const b = botonesInicioFin(p, m, 'proy-respuesta-si', 'proy-respuesta-no');
     return `<div class="proy-respuesta">${b.si}${b.otro}</div>`;
@@ -8835,6 +8849,12 @@
       return `<div class="motivo-estado${m.rojo ? ' rojo' : ''} ${clase || ''}">
         <div class="motivo-estado-texto"><strong>${m.tipo === 'empezar' ? '🔧' : '🏁'} ${escapeHtml(m.texto)}</strong>${b.otro}</div>
         ${b.si}
+      </div>`;
+    }
+    if(m.tipo === 'instalador'){
+      return `<div class="motivo-estado${m.rojo ? ' rojo' : ''} ${clase || ''}">
+        <div class="motivo-estado-texto"><strong>👷 ${escapeHtml(m.texto)}</strong></div>
+        <button type="button" class="motivo-estado-btn" data-asignar-obra="${p.id}">👷 Asignar</button>
       </div>`;
     }
     if(m.tipo === 'fecha'){
@@ -8855,14 +8875,15 @@
       || (proyectosCargadosTodos || []).find(x => String(x.id) === String(id)) || null;
   }
   document.addEventListener('click', async (e)=>{
-    const boton = e.target.closest && e.target.closest('[data-ya-enviado], [data-poner-fecha]');
+    const boton = e.target.closest && e.target.closest('[data-ya-enviado], [data-poner-fecha], [data-asignar-obra]');
     if(!boton) return;
     e.stopPropagation(); e.preventDefault();
-    const id = boton.dataset.yaEnviado || boton.dataset.ponerFecha;
+    const id = boton.dataset.yaEnviado || boton.dataset.ponerFecha || boton.dataset.asignarObra;
     let p = obraPorIdEnPantalla(id);
     if(!p){ try{ p = (await db.listar('proyectos', { id }))[0]; } catch(err){} }
     if(!p) return;
     if(boton.dataset.ponerFecha){ abrirArranqueSheet(p); return; }
+    if(boton.dataset.asignarObra){ abrirInstaladorSheet(p); return; }
     boton.disabled = true;
     if(await marcarPdfComoEnviado(p, true)){
       marcarLeadsPresupuestoEnviado(p);
@@ -10458,7 +10479,7 @@
     } else if(m && (m.tipo === 'empezar' || m.tipo === 'terminar')){
       const b = botonesInicioFin(proyecto, m, 'ahora-btn', 'auto-ya');
       items.push(fila((m.tipo === 'empezar' ? '🔧 ' : '🏁 ') + escapeHtml(m.texto), b.si, m.rojo, b.otro));
-    } else if(m){
+    } else if(m && m.tipo === 'pdf'){
       items.push(fila('📤 ' + escapeHtml(m.texto) + '.', `<button type="button" class="ahora-btn" data-enviar-pdf="${proyecto.id}">📄 Enviar PDF</button>`, m.rojo,
         puedeCambiarEstadoObra() ? `<button type="button" class="auto-ya" data-ya-enviado="${proyecto.id}">✓ Ya se lo mandé</button>` : ''));
     }
