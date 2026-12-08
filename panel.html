@@ -3385,7 +3385,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.48 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.49 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -10489,7 +10489,7 @@
       if(fl.lineas.length){
         const faltaAlm = fl.faltanAlmacen.length ? `<span class="envio-prox-falta"><br>⚠️ Falta en el almacén: ${escapeHtml(textoFaltanAlmacen(fl.faltanAlmacen))}. Cómpralo antes.</span>` : '';
         items.push(fila('🚚 La obra empieza ' + escapeHtml(textoCuandoEmpieza(diasEmp, proyecto.fecha_inicio)) + ': prepara el material y envíalo a la obra.' + faltaAlm,
-          gestionaMaterial() ? '<button type="button" class="ahora-btn" data-enviar-obra>🚚 Enviar</button>' : '', diasEmp <= 1 || fl.faltanAlmacen.length > 0));
+          gestionaMaterial() ? '<button type="button" class="ahora-btn" data-enviar-obra>🚚 Enviar material</button>' : '', diasEmp <= 1 || fl.faltanAlmacen.length > 0));
       }
     }
     // 5) Material que falta llevar
@@ -14936,7 +14936,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
           <div class="inicio-card-detalle">Llevar: ${escapeHtml(textoLineasLlevar(x.lineas))}</div>
           ${falta ? `<div class="inicio-card-detalle envio-prox-falta">⚠️ Falta en el almacén: ${escapeHtml(textoFaltanAlmacen(x.faltanAlmacen))}</div>` : ''}
           <div class="envio-prox-btns">
-            <button type="button" class="ahora-btn" data-envio-enviar>🚚 Enviar</button>
+            <button type="button" class="ahora-btn" data-envio-enviar>🚚 Enviar material</button>
             ${falta && puedeComprar ? '<button type="button" class="ahora-btn" data-envio-comprar>🧾 Comprar lo que falta</button>' : ''}
           </div>
         </div>
