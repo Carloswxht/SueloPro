@@ -1237,6 +1237,7 @@
   .proy-instalador-menu-item:active{ background:var(--stone); }
   .proy-badge.presupuesto{ background:#FBEFD3; color:#8A6A1E; }
   .proy-badge.aceptado{ background:#E3DCF0; color:#5B3E8A; }
+  .prev-cambio.sin-material{ background:#DCEEDD; color:#2C6B3F; border-color:#BFE0C4; }
   .proy-badge.en_proceso{ background:#DCE8F0; color:#2F5A73; }
   .proy-badge.finalizado{ background:#DCEEDD; color:#2C6B3F; }
   .proy-badge.cancelado{ background:#F5DBD8; color:var(--red); }
@@ -1807,6 +1808,8 @@
   button.obra-hero-estado{ border:none; cursor:pointer; }
   .estado-sheet-lista{ display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:6px 0 12px; }
   .estado-sheet-lista .proy-estado-menu-item{ padding:14px 16px; font-size:0.95rem; }
+  .estado-actual{ display:flex; flex-direction:column; gap:6px; margin:0 0 8px; font-size:0.9rem; color:var(--walnut); }
+  .estado-actual-tag{ align-self:flex-start; padding:4px 10px; border-radius:999px; font-weight:700; font-size:0.85rem; }
   /* v2.75: «¿Qué te ha dicho?» */
   .resp-botones{ display:flex; flex-direction:column; gap:10px; margin:12px 0 6px; }
   .resp-boton{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:15px 16px; border:1px solid var(--line); border-radius:12px; background:#fff; font-family:var(--letra-texto); font-size:1rem; font-weight:600; color:var(--walnut); cursor:pointer; }
@@ -2837,7 +2840,7 @@
     </div>
     <div class="hoy-bloque" id="hoyEnviosWrap" hidden>
       <div class="hoy-bloque-titulo">🚚 Próximos envíos</div>
-      <p class="presu-hint" style="margin:-4px 2px 8px;">Obras que empiezan en los próximos 7 días y el material que falta llevarles.</p>
+      <p class="presu-hint" style="margin:-4px 2px 8px;">Obras que empiezan en los próximos 7 días (o ya en obra) y el material que falta llevarles.</p>
       <div class="inicio-feed" id="hoyEnviosLista"></div>
     </div>
     <div class="hoy-bloque" id="hoyComprasWrap" hidden>
@@ -3043,8 +3046,13 @@
   <div class="foto-modal-box cita-box">
     <h3>Estado de la obra</h3>
     <p class="pendiente-sheet-proyecto" id="estadoSheetProyecto"></p>
+    <div id="estadoSheetActual"></div>
     <div class="estado-sheet-lista" id="estadoSheetLista"></div>
-    <button type="button" class="foto-modal-cancelar" id="btnCerrarEstado">Cancelar</button>
+    <div id="estadoCancelarWrap" hidden>
+      <div class="presu-group"><label for="estadoCancelarMotivo">¿Por qué se cancela?</label><input type="text" id="estadoCancelarMotivo" maxlength="200" placeholder="Ej.: el cliente vende el piso"></div>
+      <button type="button" class="presu-btn-generar" id="btnEstadoCancelarOk">🚫 Cancelar la obra</button>
+    </div>
+    <button type="button" class="foto-modal-cancelar" id="btnCerrarEstado">Cerrar</button>
   </div>
 </div>
 
@@ -3279,7 +3287,7 @@
     <div class="presu-group"><label for="envioNota">Nota <span class="opt">(opcional)</span></label><input type="text" id="envioNota" maxlength="300" placeholder="Ej.: lo lleva Juan en la furgoneta"></div>
     <p class="envio-aviso" id="envioAviso" hidden></p>
     <button type="button" class="presu-btn-generar" id="btnEnvioGuardar">🚚 Enviar a obra</button>
-    <button type="button" class="presu-btn-secundario oculto" id="btnEnvioSoloEmpezar">🔧 Empezar la obra sin enviar material</button>
+    <button type="button" class="presu-btn-secundario oculto" id="btnEnvioSoloEmpezar">✓ No hace falta material</button>
     <button type="button" class="foto-modal-cancelar" id="btnCancelarEnvio">Cancelar</button>
   </div>
 </div>
@@ -3401,7 +3409,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.52 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.53 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -7787,8 +7795,88 @@
     enviar_pdf:'Presupuesto', urgente:'Presupuesto', creado:'Presupuesto', espera:'Presupuesto' };
   // v1.15: la etiqueta de un presupuesto dice si ya se mandó (igual que el lead: «Presupuesto enviado»).
   // Solo cambia el texto: el estado en la base sigue siendo «presupuesto».
+  // v1.53 (Carlos): estados de la obra en orden lógico y automáticos. En la base siguen los de siempre
+  // (presupuesto, aceptado, en_proceso, finalizado, rechazado, cancelado); la «fase» se calcula:
+  // Aceptada · falta fecha → Programada → Falta instalador → Falta enviar material → Material enviado → En obra.
+  // Ninguna se salta: sin instalador no se envía material y sin material (o «No hace falta material») no empieza.
+  const FASES_OBRA = [
+    ['sin_enviar', 'Presupuesto sin enviar'], ['enviado', 'Presupuesto enviado'], ['falta_fecha', 'Aceptada · falta fecha'],
+    ['programada', 'Programada'], ['falta_instalador', 'Falta instalador'], ['falta_material', 'Falta enviar material'],
+    ['material_listo', 'Material enviado'], ['en_obra', 'En obra'], ['terminada', 'Terminada'],
+    ['no_aceptada', 'No aceptada'], ['cancelada', 'Cancelada']
+  ];
+  const FASE_LABEL = Object.fromEntries(FASES_OBRA);
+  const ESTILO_FASE = {
+    falta_fecha: 'background:#FBEFD3; color:#8A6A1E;', falta_instalador: 'background:#F5DBD8; color:var(--red);',
+    falta_material: 'background:#FBEFD3; color:#8A6A1E;', material_listo: 'background:#DCEEDD; color:#2C6B3F;',
+    programada: 'background:#E3DCF0; color:#5B3E8A;'
+  };
+  function tieneInstalador(p){ return !!(p && Array.isArray(p.instaladores_ids) && p.instaladores_ids.length); }
+  // «✓ No hace falta material» (lo pone el cliente, reparación…): se apunta en material_previsto.sin_material.
+  function sinMaterialObra(p){ const g = p && p.material_previsto; return !!(g && typeof g === 'object' && g.sin_material); }
+  // Envíos de cada obra (id → lista; null = la base aún no tiene la función). Se cargan con cargarMaterialObras.
+  const enviosObraCache = {};
+  // true = todo el material enviado (o no hace falta); false = falta; null = no se sabe (sin cargar o sin la función).
+  function materialListoObra(p){
+    if(sinMaterialObra(p)) return true;
+    if(!p || !(p.id in enviosObraCache)) return null;
+    const envios = enviosObraCache[p.id];
+    if(!Array.isArray(envios)) return null;
+    const prev = previstoDeObra(p);
+    if(prev && prev.lineas.length) return pendientesPrevisto(prev, envios, p.id).every(l => !(l.resto > 0));
+    return envios.length > 0;
+  }
+  async function cargarMaterialObras(proyectos){
+    const obras = (proyectos || []).filter(p => ['aceptado', 'en_proceso'].includes(p.estado) && !sinMaterialObra(p));
+    await Promise.all(obras.map(async p => {
+      const [envios, mat] = await Promise.all([cargarEnviosObra(p.id), cargarMaterialDeObra(p.id)]);
+      enviosObraCache[p.id] = envios;
+      if(mat) matObraCache[p.id] = mat;
+    }));
+  }
+  // La obra está «cerca» desde los días de aviso de Ajustes (por defecto 3) antes de empezar.
+  function obraCerca(p){ return !!(p && p.fecha_inicio) && diasEntreISO(hoyISO(), p.fecha_inicio) <= diasAvisoMaterial(); }
+  function faseObra(p){
+    if(!p) return '';
+    switch(p.estado){
+      case 'presupuesto': return p.presupuesto_enviado_at ? 'enviado' : 'sin_enviar';
+      case 'en_proceso': return 'en_obra';
+      case 'finalizado': return 'terminada';
+      case 'rechazado': return 'no_aceptada';
+      case 'cancelado': return 'cancelada';
+      case 'aceptado': {
+        if(!p.fecha_inicio) return 'falta_fecha';
+        const cerca = obraCerca(p);
+        if(!tieneInstalador(p)) return cerca ? 'falta_instalador' : 'programada';
+        if(materialListoObra(p) === true) return 'material_listo';
+        return cerca ? 'falta_material' : 'programada';
+      }
+    }
+    return '';
+  }
+  // v1.53 (Carlos): presupuesto enviado y 20 días sin respuesta → «No aceptada» (se puede reabrir desde el estado).
+  const DIAS_SIN_RESPUESTA = 20;
+  function diasDesdeEnvioPresupuesto(p){
+    return p && p.presupuesto_enviado_at ? Math.floor((Date.now() - new Date(p.presupuesto_enviado_at).getTime()) / 86400000) : 0;
+  }
+  async function cerrarPresupuestosSinRespuesta(proyectos){
+    if(!puedeCambiarEstadoObra()) return;
+    const viejos = (proyectos || []).filter(p => p.estado === 'presupuesto' && diasDesdeEnvioPresupuesto(p) >= DIAS_SIN_RESPUESTA);
+    for(const p of viejos){
+      try{
+        const filas = await db.actualizar('proyectos', { id: p.id }, { estado: 'rechazado' });
+        if(!filas || !filas.length) continue;
+        p.estado = 'rechazado';
+        registrarHistorial(p, 'cambio_estado', 'Sin respuesta en ' + DIAS_SIN_RESPUESTA + ' días desde que se envió el presupuesto: pasa a «No aceptada»', { proyecto_id: p.id });
+        leadSegunEstadoObra(p, 'rechazado').catch(()=>{});
+        if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[p.nombre];
+      } catch(err){ /* sin conexión: se intentará la próxima vez */ }
+    }
+  }
+  function estiloFaseObra(p){ return (p && p.estado === 'aceptado' && ESTILO_FASE[faseObra(p)]) || estiloEstadoProyecto(p && p.estado); }
   function etiquetaEstadoObra(p){
     if(!p) return '';
+    if(p.estado === 'aceptado') return FASE_LABEL[faseObra(p)] || 'Aceptada';
     const base = ESTADO_PROYECTO_LABEL[p.estado] || p.estado || '';
     if(base !== 'Presupuesto') return base;
     if(p.presupuesto_enviado_at) return 'Presupuesto enviado';
@@ -8142,17 +8230,39 @@
   // v2.55: cambiar el estado desde la cabecera de la ficha de la obra.
   const estadoSheet = document.getElementById('estadoSheet');
   let estadoSheetProyecto = null;
-  const ESTADOS_OBRA_MENU = [
-    ['presupuesto','🧾'], ['aceptado','🤝'], ['en_proceso','🔧'], ['finalizado','✅'],
-    ['rechazado','🚫'], ['cancelado','❌']
-  ];
+  // v1.53 (Carlos): el estado ya no se elige de una lista: cambia solo según cómo va la obra. Aquí solo salen
+  // los pasos que tienen sentido desde el estado de ahora (aceptar, no aceptado, cancelar con motivo, reabrir…).
+  // Empezar la obra no está aquí: se hace con «¿Empezó?», que pide instalador y material.
+  const PASOS_FASE = {
+    sin_enviar: 'Envíale el PDF del presupuesto.', enviado: 'Esperando la respuesta del cliente (a los ' + DIAS_SIN_RESPUESTA + ' días sin respuesta pasa a «No aceptada»).',
+    falta_fecha: 'Ponle fechas a la obra.', programada: 'Todo en orden. Unos días antes se pide el instalador y el material.',
+    falta_instalador: 'Asigna quién la instala.', falta_material: 'Envía el material a la obra (o marca «No hace falta material»).',
+    material_listo: 'Lista para empezar: el día de inicio se pregunta «¿Empezó?».', en_obra: 'Al acabar, «¿Terminaste?».',
+    terminada: 'Obra terminada.', no_aceptada: 'El cliente no la aceptó.', cancelada: 'Obra cancelada.'
+  };
+  function accionesEstadoObra(p){
+    const a = [];
+    if(p.estado === 'presupuesto'){ a.push(['aceptar', '🤝 El cliente aceptó el presupuesto']); a.push(['rechazar', '❌ No aceptado']); }
+    if(p.estado === 'aceptado') a.push(['a_presupuesto', '↩️ Aún no lo ha aceptado (vuelve a presupuesto)']);
+    if(p.estado === 'en_proceso') a.push(['terminar', '🏁 Ya está terminada']);
+    if(p.estado === 'finalizado') a.push(['a_obra', '↩️ No estaba terminada (vuelve a «En obra»)']);
+    if(p.estado === 'rechazado') a.push(['reabrir', '↺ Reabrir el presupuesto']);
+    if(p.estado === 'cancelado') a.push(['reabrir', '↺ Reabrir la obra']);
+    if(['aceptado', 'en_proceso'].includes(p.estado)) a.push(['cancelar', '🚫 Cancelar obra']);
+    return a;
+  }
   function abrirEstadoSheet(proyecto){
     if(!puedeCambiarEstadoObra()){ toast('No tienes permiso para cambiar el estado.'); return; }
     estadoSheetProyecto = proyecto;
     document.getElementById('estadoSheetProyecto').textContent = proyecto.nombre || '';
-    document.getElementById('estadoSheetLista').innerHTML = ESTADOS_OBRA_MENU.map(([e, ico]) =>
-      `<button type="button" class="proy-estado-menu-item ${proyecto.estado === e ? 'active' : ''}" data-estado="${e}">${ico} ${ESTADO_PROYECTO_LABEL[e]}${proyecto.estado === e ? ' · actual' : ''}</button>`
-    ).join('');
+    const fase = faseObra(proyecto);
+    document.getElementById('estadoSheetActual').innerHTML = `<p class="estado-actual"><span class="estado-actual-tag" style="${estiloFaseObra(proyecto)}">${escapeHtml(etiquetaEstadoObra(proyecto))}</span>
+      <span>${escapeHtml(PASOS_FASE[fase] || '')}</span></p><p class="presu-hint" style="margin:0 0 8px;">El estado cambia solo según cómo va la obra. Aquí puedes:</p>`;
+    document.getElementById('estadoSheetLista').innerHTML = accionesEstadoObra(proyecto).map(([k, t]) =>
+      `<button type="button" class="proy-estado-menu-item" data-accion-estado="${k}">${t}</button>`).join('');
+    document.getElementById('estadoCancelarWrap').hidden = true;
+    document.getElementById('estadoCancelarMotivo').value = '';
+    document.getElementById('btnEstadoCancelarOk').disabled = false;
     estadoSheet.classList.add('active');
   }
   function cerrarEstadoSheet(){
@@ -8160,24 +8270,65 @@
     estadoSheetProyecto = null;
   }
   document.getElementById('btnCerrarEstado').addEventListener('click', cerrarEstadoSheet);
+  // Cambia el estado guardado de la obra (con historial y Deshacer). extra: otros campos a la vez.
+  async function cambiarEstadoObraA(proyecto, nuevo, texto, extra){
+    const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
+    const cambios = Object.assign({ estado: nuevo }, extra || {});
+    if(nuevo === 'finalizado') cambios.finalizado_en = new Date().toISOString();
+    try{
+      const filas = await db.actualizar('proyectos', { id: proyecto.id }, cambios);
+      if(!filas || !filas.length) throw errorDeBase('SIN_PERMISO');
+      Object.assign(proyecto, cambios);
+      await registrarHistorial(proyecto, 'cambio_estado', texto, { proyecto_id: proyecto.id });
+      if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
+      const promesaLeads = trasCambioEstadoObra(proyecto, nuevo);
+      const etiqueta = etiquetaEstadoObra(proyecto);
+      ofrecerDeshacer('Estado: «' + etiqueta + '»', ()=> deshacerCambioObra(proyecto, antes, promesaLeads));
+      refrescarTrasDeshacer(proyecto);
+      return true;
+    } catch(err){
+      toast(mensajeErrorObra(err, 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
+      return false;
+    }
+  }
   document.getElementById('estadoSheetLista').addEventListener('click', async (e)=>{
-    const item = e.target.closest('[data-estado]');
+    const item = e.target.closest('[data-accion-estado]');
     const proyecto = estadoSheetProyecto;
     if(!item || !proyecto) return;
-    const nuevo = item.dataset.estado;
-    if(nuevo === proyecto.estado){ cerrarEstadoSheet(); return; }
-    const etiqueta = ESTADO_PROYECTO_LABEL[nuevo] || nuevo;
-    const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
-    const cambios = { estado: nuevo };
-    if(nuevo === 'finalizado') cambios.finalizado_en = new Date().toISOString();
-    document.querySelectorAll('#estadoSheetLista button').forEach(b => b.disabled = true);
-    const ok = await guardarEnProyecto(proyecto, cambios, 'cambio_estado', `Estado cambiado a "${etiqueta}"`, null);
-    document.querySelectorAll('#estadoSheetLista button').forEach(b => b.disabled = false);
-    if(ok){
-      cerrarEstadoSheet();
-      const promesaLeads = trasCambioEstadoObra(proyecto, nuevo);
-      ofrecerDeshacer('Estado: «' + etiqueta + '»', ()=> deshacerCambioObra(proyecto, antes, promesaLeads));
+    const accion = item.dataset.accionEstado;
+    if(accion === 'cancelar'){
+      document.getElementById('estadoCancelarWrap').hidden = false;
+      document.getElementById('estadoCancelarMotivo').focus();
+      return;
     }
+    document.querySelectorAll('#estadoSheetLista button').forEach(b => b.disabled = true);
+    let ok = false;
+    if(accion === 'aceptar') ok = await cambiarEstadoObraA(proyecto, 'aceptado', 'Presupuesto aceptado por el cliente: pasa a «Aceptada»');
+    else if(accion === 'rechazar') ok = await cambiarEstadoObraA(proyecto, 'rechazado', 'Presupuesto no aceptado por el cliente');
+    else if(accion === 'a_presupuesto') ok = await cambiarEstadoObraA(proyecto, 'presupuesto', 'Vuelve a presupuesto: el cliente aún no lo ha aceptado');
+    else if(accion === 'terminar'){ cerrarEstadoSheet(); ok = await terminarObra(proyecto); return; }
+    else if(accion === 'a_obra') ok = await cambiarEstadoObraA(proyecto, 'en_proceso', 'No estaba terminada: vuelve a «En obra»', { finalizado_en: null });
+    else if(accion === 'reabrir'){
+      // No aceptada → presupuesto otra vez (los 20 días cuentan desde hoy). Cancelada → donde lo dejó (aceptada si ya era obra).
+      if(proyecto.estado === 'rechazado') ok = await cambiarEstadoObraA(proyecto, 'presupuesto', 'Presupuesto reabierto',
+        proyecto.presupuesto_enviado_at ? { presupuesto_enviado_at: new Date().toISOString() } : null);
+      else {
+        const era = proyecto.fecha_inicio || tieneInstalador(proyecto) ? 'aceptado' : 'presupuesto';
+        ok = await cambiarEstadoObraA(proyecto, era, 'Obra reabierta: vuelve a «' + ESTADO_PROYECTO_LABEL[era] + '»');
+      }
+    }
+    document.querySelectorAll('#estadoSheetLista button').forEach(b => b.disabled = false);
+    if(ok) cerrarEstadoSheet();
+  });
+  document.getElementById('btnEstadoCancelarOk').addEventListener('click', async ()=>{
+    const proyecto = estadoSheetProyecto;
+    if(!proyecto) return;
+    const motivo = document.getElementById('estadoCancelarMotivo').value.trim();
+    if(!motivo){ toast('Escribe por qué se cancela.'); document.getElementById('estadoCancelarMotivo').focus(); return; }
+    const b = document.getElementById('btnEstadoCancelarOk');
+    b.disabled = true;
+    if(await cambiarEstadoObraA(proyecto, 'cancelado', '🚫 Obra cancelada: ' + motivo)) cerrarEstadoSheet();
+    else b.disabled = false;
   });
 
   const leadManualSheet = document.getElementById('leadManualSheet');
@@ -8876,13 +9027,16 @@
   // v1.20: si ya se había enviado y luego se cambió, lo dice («falta enviarle la nueva versión») y cuenta desde el cambio.
   // v1.50 (Carlos): falta instalador. Las fechas se ponen por obras y la gente se asigna cerca del día, así que
   // el aviso sale desde el día antes de empezar (o si ya está en obra sin nadie). Solo a quien puede asignar.
+  // v1.53 (Carlos): el aviso sale desde los días de aviso de Ajustes (por defecto 3), porque el instalador va
+  // antes que el material (así ayuda a llevarlo). En rojo desde el día antes.
   function faltaInstaladorObra(p){
-    if(!p || !['aceptado', 'en_proceso'].includes(p.estado) || (Array.isArray(p.instaladores_ids) && p.instaladores_ids.length) || !puedeAsignarInstalador()) return null;
-    if(p.estado === 'en_proceso') return { texto: 'Está en obra y falta asignar quién la instala' };
-    if(!p.fecha_inicio) return null;
+    if(!p || !['aceptado', 'en_proceso'].includes(p.estado) || tieneInstalador(p) || !puedeAsignarInstalador()) return null;
+    if(p.estado === 'en_proceso') return { texto: 'Está en obra y falta asignar quién la instala', rojo: true };
+    if(!p.fecha_inicio || !obraCerca(p)) return null;
     const dias = diasEntreISO(hoyISO(), p.fecha_inicio);
-    if(dias > 1) return null;
-    return { texto: (dias === 1 ? 'Empieza mañana (' + fechaObraTexto(p.fecha_inicio) + ')' : dias === 0 ? 'Empieza hoy' : 'Tenía que empezar el ' + fechaObraTexto(p.fecha_inicio)) + ' y falta asignar quién la instala' };
+    const cuando = dias > 1 ? 'Empieza en ' + dias + ' días (' + fechaObraTexto(p.fecha_inicio) + ')'
+      : dias === 1 ? 'Empieza mañana (' + fechaObraTexto(p.fecha_inicio) + ')' : dias === 0 ? 'Empieza hoy' : 'Tenía que empezar el ' + fechaObraTexto(p.fecha_inicio);
+    return { texto: cuando + ' y falta asignar quién la instala', rojo: dias <= 1 };
   }
   function motivoEstadoObra(p){
     if(!p) return null;
@@ -8897,7 +9051,7 @@
     }
     if(p.estado === 'aceptado' && !p.fecha_inicio) return { tipo: 'fecha', texto: 'Aceptada: falta poner cuándo empieza', rojo: false };
     const sinInst = faltaInstaladorObra(p);
-    if(sinInst) return { tipo: 'instalador', texto: sinInst.texto, rojo: true };
+    if(sinInst) return { tipo: 'instalador', texto: sinInst.texto, rojo: sinInst.rojo };
     // v1.30: el día que empieza (o después) se pregunta «¿Empezó?»; pasada la fecha de fin, «¿Terminaste?».
     if(puedeCambiarEstadoObra()){
       const hoy = hoyISO();
@@ -8995,7 +9149,7 @@
             <span class="inicio-card-nombre">${escapeHtml(p.nombre)}</span>
             <span class="inicio-card-detalle">${escapeHtml(p.direccion) || p.tipo_suelo || 'Ver detalle'}</span>
           </div>
-          <span class="inicio-card-tag" data-etiqueta-obra="${p.id}" style="${estiloEstadoProyecto(p.estado)}">${etiquetaEstadoObra(p)}</span>
+          <span class="inicio-card-tag" data-etiqueta-obra="${p.id}" style="${estiloFaseObra(p)}">${etiquetaEstadoObra(p)}</span>
         </div>
         <div class="inicio-obra-pendientes" id="inicioPendientes-${p.id}"><div class="loading" style="padding:8px 4px;">Cargando pendientes…</div></div>
         <div class="dinero-panel-row">
@@ -9196,6 +9350,7 @@
       try{
         const proyectos = await fetchProyectos();
         const proyectosActivos = proyectos.filter(p => !['finalizado','cancelado','rechazado'].includes(p.estado));
+        await cargarMaterialObras(proyectosActivos).catch(()=>{});
         renderInicioFeedInstalador(feedEl, proyectosActivos);
         pintarPlanObras(feedEl, proyectosActivos.filter(p => Array.isArray(p.instaladores_ids) && p.instaladores_ids.includes(sesionActual && sesionActual.user.id)));
       } catch(err){
@@ -9646,6 +9801,8 @@
         puedeVerLeadsInicio() ? db.listar('leads', {}).catch(()=> []) : Promise.resolve([]),
         cargarDatosAgenda().catch(()=>{})
       ]);
+      await cerrarPresupuestosSinRespuesta(proyectos);
+      await cargarMaterialObras(proyectos).catch(()=>{});
       const activos = proyectos.filter(p => !['finalizado','cancelado','rechazado'].includes(p.estado));
       const lista = calcularUrgentes(proyectos, leadsTodos);
       // v2.66: la obra que espera respuesta de ese cliente (por teléfono), para cerrarla desde Urgente
@@ -9750,7 +9907,7 @@
           const motivo = motivoEstadoObra(p);
           detalle = motivo ? motivo.texto : (p.tipo_suelo || p.nombre);
           etiqueta = etiquetaEstadoObra(p);
-          estilo = estiloEstadoProyecto(p.estado);
+          estilo = estiloFaseObra(p);
         }
         // v2.68: sin presupuesto real (solo el rápido, que es orientativo) no se puede «aceptar»: hay que hacerlo.
         const soloRapido = u.tipo === 'reenviar' && !u.obra && u.lead.formulario !== 'Presupuestador';
@@ -9855,6 +10012,8 @@
     if(!cliente && !direccion){ toast('Escribe el nombre del cliente o la dirección.'); return; }
     if(inicio && fin && fin < inicio){ toast('La fecha de fin es anterior a la de inicio.'); return; }
     if(inicio && !fin) fin = inicio;
+    // v1.53: una obra que ya está en marcha necesita quién la instala (los pasos no se saltan).
+    if(estado === 'en_proceso' && !(puedeAsignarInstalador() && npQuienSel.size)){ toast('Para crearla «En obra», elige quién la instala.'); return; }
     const btn = document.getElementById('btnGuardarNuevoProyecto');
     btn.disabled = true; btn.textContent = 'Creando…';
     try{
@@ -9906,6 +10065,9 @@
       proyectosCargadosTodos = soloVeProyectosAsignados()
         ? todos.filter(p => Array.isArray(p.instaladores_ids) && p.instaladores_ids.includes(sesionActual && sesionActual.user.id))
         : todos;
+      // v1.53: presupuestos sin respuesta en 20 días → No aceptada; y el material de cada obra (para su estado).
+      await cerrarPresupuestosSinRespuesta(proyectosCargadosTodos);
+      await cargarMaterialObras(proyectosCargadosTodos).catch(()=>{});
 
 
       try{
@@ -10116,7 +10278,7 @@
   function renderProyectosLista(){
     proyectosVista = filtroProyectoEstado === 'Todos'
       ? proyectosCargadosTodos
-      : proyectosCargadosTodos.filter(p => p.estado === filtroProyectoEstado);
+      : proyectosCargadosTodos.filter(p => faseObra(p) === filtroProyectoEstado);
 
     if(proyectosVista.length === 0){
       const msg = filtroProyectoEstado === 'Todos'
@@ -10133,10 +10295,7 @@
             <h3 class="proy-card-nombre">${escapeHtml(p.nombre)}</h3>
             <div class="proy-card-top-derecha">
               <div class="proy-estado-wrap">
-                <span class="proy-badge proy-badge-click ${p.estado}" data-etiqueta-obra="${p.id}" data-flecha="1">${etiquetaEstadoObra(p)} ▾</span>
-                <div class="proy-estado-menu">
-                  ${ESTADOS_OBRA_MENU.map(([e, ico]) => `<button type="button" class="proy-estado-menu-item ${p.estado === e ? 'active' : ''}" data-estado="${e}">${ico} ${ESTADO_PROYECTO_LABEL[e]}</button>`).join('')}
-                </div>
+                <span class="proy-badge proy-badge-click ${p.estado}" style="${p.estado === 'aceptado' ? (ESTILO_FASE[faseObra(p)] || '') : ''}" data-etiqueta-obra="${p.id}"${puedeCambiarEstadoObra() ? ' data-flecha="1"' : ''}>${etiquetaEstadoObra(p)}${puedeCambiarEstadoObra() ? ' ▾' : ''}</span>
               </div>
               ${((perfilActual && perfilActual.es_dueno) || tienePermiso('asignar_instalador')) ? `
               <div class="proy-instalador-wrap">
@@ -10256,46 +10415,13 @@
         });
       }
 
+      // v1.53: el estado ya no se elige de una lista: abre la hoja con los pasos que se pueden dar.
       const badge = card.querySelector('.proy-badge-click:not(.instalador)');
-      const estadoMenu = card.querySelector('.proy-estado-menu');
-      if(badge && estadoMenu){
+      if(badge && puedeCambiarEstadoObra()){
         badge.addEventListener('click', (e)=>{
           e.stopPropagation();
-          document.querySelectorAll('.proy-estado-menu.open, .proy-instalador-menu.open').forEach(m=>{ if(m !== estadoMenu) m.classList.remove('open'); });
-          estadoMenu.classList.toggle('open');
-        });
-        estadoMenu.querySelectorAll('.proy-estado-menu-item').forEach(item=>{
-          item.addEventListener('click', async (e)=>{
-            e.stopPropagation();
-            estadoMenu.classList.remove('open');
-            const proyecto = proyectosVista.find(p => String(p.id) === card.dataset.id);
-            if(!proyecto) return;
-            const nuevoEstado = item.dataset.estado;
-            const nuevoLabel = ESTADO_PROYECTO_LABEL[nuevoEstado] || nuevoEstado;
-            if(nuevoEstado === proyecto.estado) return;
-            const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
-            try{
-              const patchBody = { estado: nuevoEstado };
-              if(nuevoEstado === 'finalizado') patchBody.finalizado_en = new Date().toISOString();
-              const res = await dbFetch('/rest/v1/proyectos?id=eq.' + proyecto.id, {
-                method: 'PATCH',
-                headers: { 'Content-Type':'application/json', 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Prefer':'return=minimal' },
-                body: JSON.stringify(patchBody)
-              });
-              if(!res.ok) throw new Error();
-              proyecto.estado = nuevoEstado;
-              if(nuevoEstado === 'finalizado') proyecto.finalizado_en = patchBody.finalizado_en;
-              await registrarHistorial(proyecto, 'cambio_estado', `Estado cambiado a "${nuevoLabel}"`);
-              const promesaLeads = trasCambioEstadoObra(proyecto, nuevoEstado);
-              badge.textContent = etiquetaEstadoObra(proyecto) + ' ▾';
-              badge.className = 'proy-badge proy-badge-click ' + nuevoEstado;
-              estadoMenu.querySelectorAll('.proy-estado-menu-item').forEach(b=> b.classList.toggle('active', b === item));
-              if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
-              ofrecerDeshacer('Estado: «' + nuevoLabel + '»', ()=> deshacerCambioObra(proyecto, antes, promesaLeads));
-            } catch(err){
-              toast('No se pudo actualizar el estado.');
-            }
-          });
+          const proyecto = proyectosVista.find(p => String(p.id) === card.dataset.id);
+          if(proyecto) abrirEstadoSheet(proyecto);
         });
       }
 
@@ -10473,6 +10599,7 @@
       datos.costeAlmacen = await costePromesa;
       datos.almacenObra = await almObraPromesa;
       datos.envios = await enviosPromesa;
+      enviosObraCache[proyecto.id] = datos.envios;
       datos.matObra = await matObraPromesa;
       if(datos.matObra) matObraCache[proyecto.id] = datos.matObra; else delete matObraCache[proyecto.id];
       try{ await cargarAlmacenEstado(); } catch(err){ /* sin almacén: el previsto sale sin «Hay» */ }
@@ -10506,8 +10633,8 @@
           <div class="obra-hero-fila">
             <span class="obra-hero-eyebrow">Obra${proyecto.id ? ' · nº ' + proyecto.id : ''}</span>
             ${puedeCambiarEstadoObra()
-              ? `<button type="button" class="obra-hero-estado" data-cambiar-estado data-etiqueta-obra="${proyecto.id}" data-flecha="1" style="${estiloEstadoProyecto(proyecto.estado)}">${escapeHtml(etiquetaEstadoObra(proyecto))} ▾</button>`
-              : `<span class="obra-hero-estado" data-etiqueta-obra="${proyecto.id}" style="${estiloEstadoProyecto(proyecto.estado)}">${escapeHtml(etiquetaEstadoObra(proyecto))}</span>`}
+              ? `<button type="button" class="obra-hero-estado" data-cambiar-estado data-etiqueta-obra="${proyecto.id}" data-flecha="1" style="${estiloFaseObra(proyecto)}">${escapeHtml(etiquetaEstadoObra(proyecto))} ▾</button>`
+              : `<span class="obra-hero-estado" data-etiqueta-obra="${proyecto.id}" style="${estiloFaseObra(proyecto)}">${escapeHtml(etiquetaEstadoObra(proyecto))}</span>`}
           </div>
           ${puedeCliente
             ? `<button type="button" class="obra-hero-titulo obra-hero-titulo-btn" id="btnHeroCliente" aria-label="Ver ficha del cliente">${escapeHtml(titulo)} <span class="obra-hero-titulo-flecha">›</span></button>`
@@ -10582,14 +10709,16 @@
         const numero = normalizarTelefonoWhatsapp(telefonoClienteDe(proyecto));
         const nombre = ((proyecto.cliente || '').trim().split(/\s+/)[0]) || '';
         const texto = 'Hola' + (nombre ? ' ' + nombre : '') + ', ¿pudiste ver el presupuesto que te enviamos? Si tienes cualquier duda, dime y lo vemos.';
-        items.push(fila('⏳ Le enviaste el presupuesto hace ' + dias + ' días y no hay respuesta: pregúntale si lo ha visto.',
+        const quedan = DIAS_SIN_RESPUESTA - dias;
+        items.push(fila('⏳ Le enviaste el presupuesto hace ' + dias + ' días y no hay respuesta: pregúntale si lo ha visto.'
+          + (quedan > 0 && quedan <= 10 ? ' Si no contesta, ' + (quedan === 1 ? 'mañana' : 'en ' + quedan + ' días') + ' pasa a «No aceptada».' : ''),
           numero ? `<a class="ahora-btn" href="https://wa.me/${numero}?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">💬 Preguntar</a>` : '', dias >= 7));
       }
     }
     // 3) Obra sin instalador: desde el día antes de empezar (v1.50)
     const sinInst = faltaInstaladorObra(proyecto);
     if(sinInst){
-      items.push(fila('👷 ' + escapeHtml(sinInst.texto) + '.', '<button type="button" class="ahora-btn" data-asignar-instalador>Asignar</button>', true));
+      items.push(fila('👷 ' + escapeHtml(sinInst.texto) + '.', '<button type="button" class="ahora-btn" data-asignar-instalador>Asignar</button>', sinInst.rojo));
     }
     // 4) En obra sin fechas (la aceptada sin fecha ya sale arriba)
     if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedeCambiarFechasObra()){
@@ -10598,13 +10727,23 @@
     // 4b) La obra empieza pronto y aún queda material previsto por llevar (v1.30; v1.45: con los días de
     // antelación de Ajustes y lo que falta en el almacén para llevarlo).
     const diasEmp = proyecto.fecha_inicio ? diasEntreISO(hoyISO(), proyecto.fecha_inicio) : null;
-    if(proyecto.estado === 'aceptado' && diasEmp != null && diasEmp >= 1 && diasEmp <= diasAvisoMaterial() && Array.isArray(o.envios)){
+    // v1.53: solo cuando ya hay instalador (va antes que el material) y no se marcó «No hace falta material».
+    const btnEnviar = gestionaMaterial() ? '<button type="button" class="ahora-btn" data-enviar-obra>🚚 Enviar material</button>' : '';
+    const conMaterial = tieneInstalador(proyecto) && !sinMaterialObra(proyecto) && Array.isArray(o.envios);
+    if(conMaterial && proyecto.estado === 'aceptado' && diasEmp != null && diasEmp >= 1 && diasEmp <= diasAvisoMaterial()){
       const fl = faltaPorLlevarObra(proyecto, o.envios);
       if(fl.lineas.length){
         const faltaAlm = fl.faltanAlmacen.length ? `<span class="envio-prox-falta"><br>⚠️ Falta en el almacén: ${escapeHtml(textoFaltanAlmacen(fl.faltanAlmacen))}. Cómpralo antes.</span>` : '';
         items.push(fila('🚚 La obra empieza ' + escapeHtml(textoCuandoEmpieza(diasEmp, proyecto.fecha_inicio)) + ': prepara el material y envíalo a la obra.' + faltaAlm,
-          gestionaMaterial() ? '<button type="button" class="ahora-btn" data-enviar-obra>🚚 Enviar material</button>' : '', diasEmp <= 1 || fl.faltanAlmacen.length > 0));
+          btnEnviar, diasEmp <= 1 || fl.faltanAlmacen.length > 0));
+      } else if(!previstoDeObra(proyecto) && !o.envios.length){
+        items.push(fila('📋 La obra empieza ' + escapeHtml(textoCuandoEmpieza(diasEmp, proyecto.fecha_inicio)) + ' y no tiene material previsto: apunta qué hay que llevar o marca «No hace falta material».', btnEnviar, diasEmp <= 1));
       }
+    }
+    // v1.53: en obra y aún queda material por llevar (p. ej. empezó sin llevarlo todo).
+    if(conMaterial && proyecto.estado === 'en_proceso'){
+      const fl = faltaPorLlevarObra(proyecto, o.envios);
+      if(fl.lineas.length) items.push(fila('🚚 Falta llevar a la obra: ' + escapeHtml(textoLineasLlevar(fl.lineas)) + '.', btnEnviar, true));
     }
     // 5) Material que falta llevar
     const nFalta = (datos.materiales || []).filter(x => x.estado === 'falta').length;
@@ -10768,9 +10907,11 @@
     }).join('') : '<p class="presu-hint" style="margin:6px 0;">Esta obra no tiene presupuesto para calcularlo. Puedes apuntarlo a mano.</p>';
     const origen = prev ? (prev.ajustado ? '✏️ Ajustado a mano' + (prev.base ? ' · ' + textoBasePrevisto(prev.base) : '')
                                          : 'Calculado del presupuesto: ' + textoBasePrevisto(prev.base)) : '';
+    const sinMat = sinMaterialObra(p);
     return `
       <div class="proyecto-grupo" id="grupoPrevisto">
         <div class="proyecto-header"><h3 class="proyecto-nombre">📋 Material previsto</h3></div>
+        ${sinMat ? `<div class="prev-cambio sin-material">✓ No hace falta ${envios && envios.length ? 'más ' : ''}material para esta obra.${puede ? ' <button type="button" class="ahora-btn" data-sin-material-quitar>Sí hace falta</button>' : ''}</div>` : ''}
         ${origen ? `<div class="material-resumen">${escapeHtml(origen)}</div>` : ''}
         ${prev && prev.cambio ? `<div class="prev-cambio">⚠️ El presupuesto cambió desde que ajustaste el material (ahora: ${escapeHtml(textoBasePrevisto(prev.calc.base))}).${puede ? ' <button type="button" class="ahora-btn" data-previsto-recalcular>↺ Recalcular</button>' : ''}</div>` : ''}
         <div class="dev-alm-lista">${filas}</div>
@@ -10901,7 +11042,7 @@
     const prov = proveedorDeEnvios(envios);
     const aparte = (datos.gastos || []).filter(g => esGastoMaterial(g) && !/^🏬/.test(g.concepto || ''));
     const hayEnvios = Array.isArray(envios) && envios.length > 0;
-    const faltan = hayEnvios ? pendientesPrevisto(previstoDeObra(p), envios, p.id).filter(l => l.resto > 0) : [];
+    const faltan = hayEnvios && !sinMaterialObra(p) ? pendientesPrevisto(previstoDeObra(p), envios, p.id).filter(l => l.resto > 0) : [];
     const gestiona = gestionaMaterial();
     const puedeComprar = puedeComprarParaObra(p, mat);
     const puedeEnv = gestiona && hayEnvios && puedeEnviarObra(p, envios);
@@ -11375,6 +11516,10 @@
     contenedor.querySelectorAll('[data-compre-material]').forEach(b => b.addEventListener('click', ()=> abrirCompraAlmacen(null, { obra: proyecto })));
     contenedor.querySelectorAll('[data-enviar-obra]').forEach(b => b.addEventListener('click', ()=> abrirEnvioSheet(proyecto, datos.envios || [], {})));
     contenedor.querySelectorAll('[data-previsto-recalcular]').forEach(b => b.addEventListener('click', ()=> guardarPrevisto(proyecto, null, b)));
+    contenedor.querySelectorAll('[data-sin-material-quitar]').forEach(b => b.addEventListener('click', async ()=>{
+      b.disabled = true;
+      if(await marcarSinMaterial(proyecto, false)) await recargarFichaObra(proyecto); else b.disabled = false;
+    }));
     contenedor.querySelectorAll('[data-editar-paso]').forEach(b => b.addEventListener('click', ()=>{ if(puedePlanificarObra()) abrirPasoSheet(proyecto); }));
     const obraFeedbackWrap = contenedor.querySelector('#obraFeedbackWrap');
     if(obraFeedbackWrap) conectarBotonesFeedback(proyecto, obraFeedbackWrap);
@@ -11924,7 +12069,7 @@
               <span class="inicio-card-nombre">${escapeHtml(p.nombre)}</span>
               <span class="inicio-card-detalle">${escapeHtml(textoFechasObra(p))}${p.tipo_suelo ? ' · ' + escapeHtml(p.tipo_suelo) : ''}</span>
             </div>
-            <span class="inicio-card-tag" data-etiqueta-obra="${p.id}" style="${estiloEstadoProyecto(p.estado)}">${escapeHtml(etiquetaEstadoObra(p))}</span>
+            <span class="inicio-card-tag" data-etiqueta-obra="${p.id}" style="${estiloFaseObra(p)}">${escapeHtml(etiquetaEstadoObra(p))}</span>
           </div>`).join('');
     }
     const bloque = document.createElement('div');
@@ -11940,13 +12085,13 @@
   }
 
   function renderProyectosFiltroMenu(){
-    const ORDEN_FILTRO = ['presupuesto','aceptado','en_proceso','finalizado','rechazado','cancelado'];
+    // v1.53: el filtro va por los estados automáticos (solo los que tienen alguna obra, y el que esté puesto).
     const counts = { Todos: proyectosCargadosTodos.length };
-    ORDEN_FILTRO.forEach(e => counts[e] = proyectosCargadosTodos.filter(p => p.estado === e).length);
-    const items = ['Todos', ...ORDEN_FILTRO];
+    FASES_OBRA.forEach(([f]) => counts[f] = proyectosCargadosTodos.filter(p => faseObra(p) === f).length);
+    const items = ['Todos', ...FASES_OBRA.map(([f]) => f).filter(f => counts[f] || f === filtroProyectoEstado)];
     proyFilterMenu.innerHTML = items.map(e => `
       <button type="button" class="filter-menu-item ${filtroProyectoEstado === e ? 'active' : ''}" data-estado="${e}">
-        ${e === 'Todos' ? 'Todos' : ESTADO_PROYECTO_LABEL[e]} <b>${counts[e] || 0}</b>
+        ${e === 'Todos' ? 'Todos' : FASE_LABEL[e]} <b>${counts[e] || 0}</b>
       </button>
     `).join('');
     proyFilterMenu.querySelectorAll('.filter-menu-item').forEach(el=>{
@@ -11957,7 +12102,7 @@
         renderProyectosLista();
       });
     });
-    proyFilterBtnLabel.textContent = filtroProyectoEstado === 'Todos' ? 'Filtro' : 'Filtro: ' + ESTADO_PROYECTO_LABEL[filtroProyectoEstado];
+    proyFilterBtnLabel.textContent = filtroProyectoEstado === 'Todos' ? 'Filtro' : 'Filtro: ' + (FASE_LABEL[filtroProyectoEstado] || filtroProyectoEstado);
     proyFilterBtn.classList.toggle('active', filtroProyectoEstado !== 'Todos');
   }
 
@@ -15032,8 +15177,11 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     let obras = [];
     try{
       const proyectos = await fetchProyectos();
-      obras = proyectos.filter(p => p.estado === 'aceptado' && p.fecha_inicio && p.fecha_inicio >= hoy && p.fecha_inicio <= hasta && previstoDeObra(p))
-        .sort((a, b) => String(a.fecha_inicio).localeCompare(String(b.fecha_inicio)));
+      // v1.53: solo con instalador (va antes que el material) y sin «No hace falta material»; también las que ya
+      // tenían que empezar y las que están en obra con material por llevar.
+      obras = proyectos.filter(p => tieneInstalador(p) && !sinMaterialObra(p)
+          && ((p.estado === 'aceptado' && p.fecha_inicio && p.fecha_inicio <= hasta) || p.estado === 'en_proceso'))
+        .sort((a, b) => String(a.fecha_inicio || '').localeCompare(String(b.fecha_inicio || '')));
     } catch(err){ return ocultar(); }
     if(!obras.length) return ocultar();
     try{ await cargarAlmacenEstado(); } catch(err){}
@@ -15046,21 +15194,25 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     const reservado = {};
     const avisoDias = diasAvisoMaterial();
     const filas = datos.filter(x => Array.isArray(x.envios)).map(x => {
+      enviosObraCache[x.p.id] = x.envios;
       const fl = faltaPorLlevarObra(x.p, x.envios, reservado);
-      return fl.lineas.length ? Object.assign({ dias: diasEntreISO(hoy, x.p.fecha_inicio) }, x, fl) : null;
+      const dias = x.p.fecha_inicio ? diasEntreISO(hoy, x.p.fecha_inicio) : 0;
+      // Aceptada, dentro de los días de aviso, sin material previsto y sin nada enviado: que apunten qué llevar.
+      const sinPrevisto = x.p.estado === 'aceptado' && !fl.lineas.length && !previstoDeObra(x.p) && !x.envios.length && dias <= avisoDias;
+      return fl.lineas.length || sinPrevisto ? Object.assign({ dias, sinPrevisto }, x, fl) : null;
     }).filter(Boolean);
     if(!filas.length) return ocultar();
     const puedeComprar = !!(almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar);
     lista.innerHTML = filas.map((x, i) => {
-      const pronto = x.dias <= avisoDias;
+      const pronto = x.dias <= avisoDias || x.p.estado === 'en_proceso';
       const falta = x.faltanAlmacen.length;
       const dir = (x.p.direccion || '').trim();
       return `<div class="inicio-card${pronto && (x.dias <= 1 || falta) ? ' atencion' : pronto ? ' envio-pronto' : ''}" data-i="${i}">
         <div class="inicio-card-info">
           <div class="inicio-card-nombre">🚚 ${escapeHtml(x.p.nombre || 'Obra')}</div>
-          <div class="inicio-card-detalle">Empieza ${escapeHtml(textoCuandoEmpieza(x.dias, x.p.fecha_inicio))}${x.envios.length ? ' · ya hay ' + plural(x.envios.length, 'envío', 'envíos') : ''}</div>
+          <div class="inicio-card-detalle">${escapeHtml(x.p.estado === 'en_proceso' ? 'En obra: falta llevar material' : x.dias < 0 ? 'Tenía que empezar ' + (x.dias === -1 ? 'ayer' : 'hace ' + (-x.dias) + ' días') + ' (' + fechaObraTexto(x.p.fecha_inicio) + ')' : 'Empieza ' + textoCuandoEmpieza(x.dias, x.p.fecha_inicio))}${x.envios.length ? ' · ya hay ' + plural(x.envios.length, 'envío', 'envíos') : ''}</div>
           ${dir ? `<div class="inicio-card-detalle">📍 ${escapeHtml(dir)}</div>` : ''}
-          <div class="inicio-card-detalle">Llevar: ${escapeHtml(textoLineasLlevar(x.lineas))}</div>
+          <div class="inicio-card-detalle">${x.sinPrevisto ? '📋 No tiene material previsto: apunta qué hay que llevar o marca «No hace falta material».' : 'Llevar: ' + escapeHtml(textoLineasLlevar(x.lineas))}</div>
           ${falta ? `<div class="inicio-card-detalle envio-prox-falta">⚠️ Falta en el almacén: ${escapeHtml(textoFaltanAlmacen(x.faltanAlmacen))}</div>` : ''}
           <div class="envio-prox-btns">
             <button type="button" class="ahora-btn" data-envio-enviar>🚚 Enviar material</button>
@@ -15734,10 +15886,18 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     const b = document.getElementById('btnEnvioGuardar');
     b.textContent = envioConfirmado ? '🚚 Enviar igualmente' : '🚚 Enviar a obra';
   }
-  function puedeEmpezarDesdeEnvio(p){ return p.estado === 'aceptado' && puedeCambiarEstadoObra(); }
+  function puedeEmpezarDesdeEnvio(p){ return p.estado === 'aceptado' && puedeCambiarEstadoObra() && tieneInstalador(p); }
+  let envioViajesAntes = 0;   // v1.53: viajes que ya había (con alguno, la obra puede empezar aunque falte algo)
   async function abrirEnvioSheet(proyecto, envios, opciones){
     const o = opciones || {};
+    // v1.53 (Carlos): primero el instalador, después el material (así el instalador ayuda a llevarlo).
+    if(!tieneInstalador(proyecto)){
+      toast('Primero asigna quién instala la obra: así puede ayudar a llevar el material.');
+      if(puedeAsignarInstalador()) abrirInstaladorSheet(proyecto);
+      return;
+    }
     envioProyecto = proyecto;
+    envioViajesAntes = Array.isArray(envios) ? envios.length : 0;
     envioConfirmado = false;
     try{ await cargarAlmacenEstado(); } catch(err){}
     const prev = previstoDeObra(proyecto);
@@ -15750,7 +15910,9 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     const puedeEmpezar = puedeEmpezarDesdeEnvio(proyecto);
     document.getElementById('envioEmpiezaWrap').hidden = !puedeEmpezar;
     document.getElementById('envioEmpieza').checked = puedeEmpezar && (!!o.empieza || (!envios.length && (!proyecto.fecha_inicio || proyecto.fecha_inicio <= hoyISO())));
-    document.getElementById('btnEnvioSoloEmpezar').classList.toggle('oculto', !puedeEmpezar);
+    const bSin = document.getElementById('btnEnvioSoloEmpezar');
+    bSin.textContent = envios.length ? '✓ No hace falta más material' : '✓ No hace falta material (lo pone el cliente o es una reparación)';
+    bSin.classList.toggle('oculto', !('material_previsto' in proyecto) || sinMaterialObra(proyecto));
     document.getElementById('envioNota').value = '';
     document.getElementById('envioAviso').hidden = true;
     ['btnEnvioGuardar', 'btnEnvioSoloEmpezar'].forEach(id => { document.getElementById(id).disabled = false; });
@@ -15769,7 +15931,18 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   async function guardarEnvioObra(soloEmpezar){
     const proyecto = envioProyecto;
     if(!proyecto) return;
-    const empieza = puedeEmpezarDesdeEnvio(proyecto) && (soloEmpezar || document.getElementById('envioEmpieza').checked);
+    const empieza = puedeEmpezarDesdeEnvio(proyecto) && document.getElementById('envioEmpieza').checked;
+    // v1.53: «✓ No hace falta material»: se apunta en la obra y, si empieza hoy, pasa a «En obra».
+    if(soloEmpezar){
+      const b = document.getElementById('btnEnvioSoloEmpezar');
+      ['btnEnvioGuardar', 'btnEnvioSoloEmpezar'].forEach(id => { document.getElementById(id).disabled = true; });
+      const ok = await marcarSinMaterial(proyecto, true, envioViajesAntes > 0);
+      if(!ok){ ['btnEnvioGuardar', 'btnEnvioSoloEmpezar'].forEach(id => { document.getElementById(id).disabled = false; }); return; }
+      cerrarEnvioSheet();
+      if(empieza){ if(await empezarObra(proyecto, { hoy: true, sinDeshacer: true })) toast('✓ Sin material. La obra pasa a «En obra».'); }
+      else { toast(envioViajesAntes ? '✓ Apuntado: no hace falta más material.' : '✓ Apuntado: esta obra no necesita material.'); refrescarTrasDeshacer(proyecto); }
+      return;
+    }
     const lineas = [];
     const faltan = [];
     if(!soloEmpezar){
@@ -15792,7 +15965,8 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
         if(lineas.length > 40){ toast('Como mucho 40 materiales por viaje.'); return; }
       }
       if(!lineas.length){
-        if(!empieza){ toast('Pon cuánto llevas de algún material.'); return; }
+        // v1.53: sin material no empieza: o ya se llevó algo antes, o «No hace falta material».
+        if(!empieza || !envioViajesAntes){ toast(empieza ? 'Pon lo que llevas, o toca «No hace falta material».' : 'Pon cuánto llevas de algún material.'); return; }
         soloEmpezar = true;
       }
       if(faltan.length && !envioConfirmado){
@@ -15805,13 +15979,14 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
       }
     }
     const nota = document.getElementById('envioNota').value.trim();
-    const btn = document.getElementById(soloEmpezar ? 'btnEnvioSoloEmpezar' : 'btnEnvioGuardar');
+    const btn = document.getElementById('btnEnvioGuardar');
     const antes = btn.textContent;
     ['btnEnvioGuardar', 'btnEnvioSoloEmpezar'].forEach(id => { document.getElementById(id).disabled = true; });
     btn.textContent = soloEmpezar ? 'Guardando…' : 'Enviando…';
     try{
       if(!soloEmpezar){
         await rpc('enviar_obra_suelos', { p_proyecto: proyecto.id, p_lineas: lineas, p_empieza: empieza, p_fecha: hoyISO(), p_nota: nota || null });
+        enviosObraCache[proyecto.id] = await cargarEnviosObra(proyecto.id);
         if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
         try{ await cargarAlmacenEstado(true); } catch(err){}
       }
@@ -15833,10 +16008,31 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   document.getElementById('btnEnvioGuardar').addEventListener('click', ()=> guardarEnvioObra(false));
   document.getElementById('btnEnvioSoloEmpezar').addEventListener('click', ()=> guardarEnvioObra(true));
 
+  // v1.53: «✓ No hace falta material» (lo pone el cliente, reparación…) o quitarlo. Se guarda en material_previsto
+  // sin tocar lo ajustado. mas = ya se había llevado algo («No hace falta más material»).
+  async function marcarSinMaterial(proyecto, valor, mas){
+    const g = proyecto.material_previsto && typeof proyecto.material_previsto === 'object' ? proyecto.material_previsto : {};
+    const nuevo = Object.assign({}, g);
+    if(valor){ nuevo.sin_material = true; nuevo.sin_material_at = new Date().toISOString(); }
+    else { delete nuevo.sin_material; delete nuevo.sin_material_at; }
+    const guardar = Object.keys(nuevo).length ? nuevo : null;
+    try{
+      const filas = await db.actualizar('proyectos', { id: proyecto.id }, { material_previsto: guardar });
+      if(!filas || !filas.length) throw errorDeBase('SIN_PERMISO');
+      proyecto.material_previsto = guardar;
+      registrarHistorial(proyecto, 'material', valor ? (mas ? '✓ No hace falta más material' : '✓ No hace falta material para esta obra') : '📋 Sí hace falta material (se quita «No hace falta material»)', { proyecto_id: proyecto.id });
+      if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
+      return true;
+    } catch(err){
+      toast(mensajeErrorObra(err, 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
+      return false;
+    }
+  }
   // v1.30: la obra empieza (pasa a «En obra»). o.hoy: empieza hoy de verdad → la fecha de inicio pasa a hoy
   // y el fin se mueve los mismos días (si se puede planificar). Sin o.hoy, las fechas no se tocan.
   async function empezarObra(proyecto, o){
     o = o || {};
+    if(!tieneInstalador(proyecto)){ toast('Antes de empezar, asigna quién instala la obra.'); return false; }
     const hoy = hoyISO();
     const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
     const cambios = { estado: 'en_proceso' };
@@ -15883,13 +16079,26 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     }
   }
   // «✓ Sí, empezó»: si queda material previsto por llevar, se ofrece enviarlo (con «La obra empieza hoy»).
+  // v1.53 (Carlos): no se salta ningún paso: primero el instalador; luego el material (todo enviado, algo
+  // enviado si se empieza con lo que hay, o «No hace falta material»).
   async function obraEmpezo(proyecto, boton){
-    const envios = await cargarEnviosObra(proyecto.id);
-    if(envios){
+    if(!tieneInstalador(proyecto)){
+      if(boton) boton.disabled = false;
+      toast('Antes de empezar, asigna quién instala la obra.');
+      if(puedeAsignarInstalador()) abrirInstaladorSheet(proyecto);
+      return;
+    }
+    const [envios, mat] = await Promise.all([cargarEnviosObra(proyecto.id), cargarMaterialDeObra(proyecto.id)]);
+    enviosObraCache[proyecto.id] = envios;
+    if(mat) matObraCache[proyecto.id] = mat;
+    if(envios && !sinMaterialObra(proyecto)){
       try{ await cargarAlmacenEstado(); } catch(err){}
-      if(pendientesPrevisto(previstoDeObra(proyecto), envios, proyecto.id).some(l => l.resto > 0)){
+      const prev = previstoDeObra(proyecto);
+      const falta = pendientesPrevisto(prev, envios, proyecto.id).some(l => l.resto > 0);
+      if(falta || !envios.length){
         if(boton) boton.disabled = false;
-        abrirEnvioSheet(proyecto, envios, { empieza: true });
+        if(gestionaMaterial()) abrirEnvioSheet(proyecto, envios, { empieza: true });
+        else toast('Antes de empezar hay que llevar el material a la obra. Avisa a tu encargado.');
         return;
       }
     }
