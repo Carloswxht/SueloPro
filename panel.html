@@ -3401,7 +3401,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.51 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.52 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -10100,6 +10100,19 @@
     }
   }
 
+  // v1.52 (Carlos): las obras, por fecha de inicio: de la que empieza antes a la que falta más.
+  // Primero las que están en marcha o por empezar (con fecha), luego las que no tienen fecha y al final las
+  // terminadas (la última terminada arriba).
+  function ordenarObrasPorInicio(lista){
+    const grupo = p => p.estado === 'finalizado' ? 2 : (p.fecha_inicio ? 0 : 1);
+    return lista.slice().sort((a, b) => {
+      const ga = grupo(a), gb = grupo(b);
+      if(ga !== gb) return ga - gb;
+      if(ga === 0) return a.fecha_inicio.localeCompare(b.fecha_inicio);
+      if(ga === 2) return String(b.fecha_fin || b.fecha_inicio || '').localeCompare(String(a.fecha_fin || a.fecha_inicio || ''));
+      return 0;
+    });
+  }
   function renderProyectosLista(){
     proyectosVista = filtroProyectoEstado === 'Todos'
       ? proyectosCargadosTodos
@@ -10168,7 +10181,7 @@
     if(filtroProyectoEstado === 'Todos'){
       // v2.64: arriba los presupuestos que esperan respuesta del cliente; debajo, las obras (aceptadas).
       const esperando = proyectosVista.filter(p => ESTADOS_ESPERANDO_RESPUESTA.includes(p.estado));
-      const obras = proyectosVista.filter(p => ESTADOS_QUE_CUENTAN_INGRESO.includes(p.estado));
+      const obras = ordenarObrasPorInicio(proyectosVista.filter(p => ESTADOS_QUE_CUENTAN_INGRESO.includes(p.estado)));
       const cerrados = proyectosVista.filter(p => !esperando.includes(p) && !obras.includes(p));
       proyectosListEl.innerHTML =
         `<h3 class="proy-grupo-titulo">🧾 Presupuestos esperando respuesta<span>${esperando.length}</span><small>Aún no son obras: cuando el cliente diga que sí, toca «✅ Aceptado».</small></h3>`
@@ -10177,7 +10190,7 @@
         + (obras.length ? obras.map(tarjetaProyecto).join('') : '<p class="proy-grupo-vacio">Ninguna obra todavía.</p>')
         + (cerrados.length ? `<h3 class="proy-grupo-titulo">🚫 No aceptados y cancelados<span>${cerrados.length}</span></h3>` + cerrados.map(tarjetaProyecto).join('') : '');
     } else {
-      proyectosListEl.innerHTML = proyectosVista.map(tarjetaProyecto).join('');
+      proyectosListEl.innerHTML = ordenarObrasPorInicio(proyectosVista).map(tarjetaProyecto).join('');
     }
     proyectosListEl.querySelectorAll('.proy-card').forEach(card=>{
       card.addEventListener('click', ()=>{
