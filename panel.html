@@ -575,6 +575,10 @@
   }
   .pendiente-chip:active{ background:var(--stone); }
   .pendiente-chip.activa{ background:var(--walnut); color:var(--stone-light); border-color:var(--walnut); }
+  /* v1.32: atajos de material en «Pedir material» / «Comprar» */
+  .pend-rapidos{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+  .pend-rapido{ border:1px dashed var(--line); background:var(--card); color:var(--walnut); border-radius:999px; padding:6px 11px; font-size:0.8rem; font-family:inherit; }
+  .pend-ya-compre{ margin-top:8px; }
   #pendienteOtroWrap textarea{
     width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
     font-family:var(--letra-texto); font-size:0.9rem; resize:vertical;
@@ -2999,15 +3003,15 @@
     <h3>Anotar pendiente</h3>
     <p class="pendiente-sheet-proyecto" id="pendienteSheetProyecto"></p>
     <div class="pendiente-chips">
+      <button type="button" class="pendiente-chip" data-cat="Pedir material">📦 Pedir material</button>
+      <button type="button" class="pendiente-chip" data-cat="Comprar">🛒 Comprar</button>
       <button type="button" class="pendiente-chip" data-cat="Obra">🏗️ Obra</button>
-      <button type="button" class="pendiente-chip" data-cat="Pegante">🧴 Pegante</button>
-      <button type="button" class="pendiente-chip" data-cat="Madera/Tarima">🪵 Madera/Tarima</button>
-      <button type="button" class="pendiente-chip" data-cat="Rodapié">📏 Rodapié</button>
       <button type="button" class="pendiente-chip" data-cat="Herramienta">🔧 Herramienta</button>
       <button type="button" class="pendiente-chip" data-cat="Otro" id="pendienteChipOtro">✏️ Otro</button>
     </div>
     <div class="oculto" id="pendienteOtroWrap">
       <label class="pendiente-nota-label" for="pendienteNotaOtro" id="pendienteNotaLabel">Observación (opcional)</label>
+      <div class="pend-rapidos oculto" id="pendienteRapidos"></div>
       <textarea id="pendienteNotaOtro" rows="3" placeholder="Escribe o dicta qué hace falta…"></textarea>
       <p class="pendiente-escuchando oculto" id="pendienteEscuchando">🔴 Escuchando… habla y toca «Parar» al terminar.</p>
       <div class="pend-fotos">
@@ -3293,7 +3297,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.31 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.32 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -7625,6 +7629,20 @@
   }
 
   /* ---------- PENDIENTES DE OBRA ---------- */
+  // v1.32 (Carlos): «📦 Pedir material» = lo que se pide al almacén; «🛒 Comprar» = lo que compra quien está
+  // en la obra (al marcarlo hecho se abre «🧾 Compré material» con el ticket y se cierra al guardar la compra).
+  // Las categorías de antes (Pegante, Madera/Tarima, Rodapié) siguen valiendo en los pendientes que ya hay.
+  const TEXTOS_PENDIENTE = {
+    'Pedir material': { label: '¿Qué material necesitas del almacén? (y cuánto)', ej: 'Ej.: 4 cartuchos de adhesivo de rodapié' },
+    'Comprar': { label: '¿Qué vas a comprar para la obra?', ej: 'Ej.: 2 rollos de cinta de carrocero' },
+    'Obra': { label: '¿Qué falta hacer en la obra?', ej: 'Ej.: Falta quitar el rodapié de la habitación' },
+    'Otro': { label: '¿Qué falta?', ej: 'Escribe o dicta qué hace falta…' }
+  };
+  const MATERIALES_PENDIENTE = ['Cola de madera', 'Adhesivo de rodapié', 'Sellador', 'Masilla', 'Rodapié', 'Perfiles', 'Manta', 'Tarima'];
+  function etiquetaPendiente(pe){
+    const c = pe && pe.categoria;
+    return c === 'Pedir material' ? '📦 Pedir material' : c === 'Comprar' ? '🛒 Comprar' : 'Pendiente';
+  }
   let pendienteProyectoActivo = null;
   let pendienteCategoriaElegida = null;
   let pendienteProyectoIdActivo = null;
@@ -7636,6 +7654,7 @@
     document.getElementById('pendienteSheetProyecto').textContent = nombreProyecto;
     document.getElementById('pendienteOtroWrap').classList.add('oculto');
     document.getElementById('pendienteNotaOtro').value = '';
+    document.getElementById('pendienteRapidos').classList.add('oculto');
     pendienteCategoriaElegida = null;
     document.querySelectorAll('.pendiente-chip').forEach(c => c.classList.remove('activa'));
     vaciarFotosPendiente();
@@ -7921,8 +7940,19 @@
       pendienteCategoriaElegida = chip.dataset.cat;
       document.querySelectorAll('.pendiente-chip').forEach(c => c.classList.toggle('activa', c === chip));
       const cat = chip.dataset.cat;
-      document.getElementById('pendienteNotaLabel').textContent = cat === 'Obra' ? '¿Qué falta hacer en la obra?' : (cat === 'Otro' ? '¿Qué falta?' : 'Observación (opcional)');
-      document.getElementById('pendienteNotaOtro').placeholder = cat === 'Obra' ? 'Ej.: Falta quitar el rodapié de la habitación' : 'Escribe o dicta qué hace falta…';
+      const textos = TEXTOS_PENDIENTE[cat] || { label: 'Observación (opcional)', ej: 'Escribe o dicta qué hace falta…' };
+      document.getElementById('pendienteNotaLabel').textContent = textos.label;
+      document.getElementById('pendienteNotaOtro').placeholder = textos.ej;
+      // v1.32: en «Pedir material» y «Comprar», atajos que escriben el material (se añade la cantidad).
+      const rapidos = document.getElementById('pendienteRapidos');
+      const conRapidos = cat === 'Pedir material' || cat === 'Comprar';
+      rapidos.classList.toggle('oculto', !conRapidos);
+      rapidos.innerHTML = conRapidos ? MATERIALES_PENDIENTE.map(m => `<button type="button" class="pend-rapido">${escapeHtml(m)}</button>`).join('') : '';
+      rapidos.querySelectorAll('.pend-rapido').forEach(b => b.addEventListener('click', ()=>{
+        const caja = document.getElementById('pendienteNotaOtro');
+        caja.value = (caja.value.trim() ? caja.value.trim() + ', ' : '') + b.textContent + ' ';
+        caja.focus();
+      }));
       document.getElementById('pendienteOtroWrap').classList.remove('oculto');
     });
   });
@@ -7930,7 +7960,7 @@
     pararDictado();
     if(!pendienteCategoriaElegida){ toast('Elige qué falta.'); return; }
     const nota = document.getElementById('pendienteNotaOtro').value.trim();
-    if((pendienteCategoriaElegida === 'Otro' || pendienteCategoriaElegida === 'Obra') && !nota){ toast('Escribe o dicta qué falta.'); return; }
+    if(['Otro', 'Obra', 'Pedir material', 'Comprar'].includes(pendienteCategoriaElegida) && !nota){ toast(pendienteCategoriaElegida === 'Comprar' ? 'Escribe o dicta qué vas a comprar.' : 'Escribe o dicta qué falta.'); return; }
     guardarPendiente(pendienteCategoriaElegida, nota);
   });
 
@@ -8212,7 +8242,7 @@
           const fs = fotosDePendiente(pe, fotosPend);
           return `
           <div class="tarea-fila${fs.length ? ' con-fotos' : ''}" data-fila="pend-${pe.id}">
-            <span class="tarea-cuerpo"><span class="tarea-label">Pendiente${fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : ''}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></span>
+            <span class="tarea-cuerpo"><span class="tarea-label">${etiquetaPendiente(pe)}${fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : ''}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></span>
             <button type="button" class="tarea-check" data-pend="${pe.id}" data-proyecto="${escapeHtml(g.nombre)}" aria-label="Marcar como resuelto">✓</button>
             ${htmlFotosPendiente(pe, fs)}
           </div>`;
@@ -8301,6 +8331,8 @@
       listaEl.querySelectorAll('.tarea-check[data-pend]').forEach(btn => btn.addEventListener('click', async () => {
         const fila = btn.closest('.tarea-fila');
         if(fila.classList.contains('saliendo')) return;
+        const peX = (todos || []).find(x => String(x.id) === btn.dataset.pend);
+        if(await abrirCompraDePendiente(peX, btn.dataset.proyecto)) return;
         quitarFila(fila);
         const nombreProyecto = btn.dataset.proyecto;
         await marcarPendienteResuelto(parseInt(btn.dataset.pend), nombreProyecto, (todos || []).find(x => String(x.id) === btn.dataset.pend));
@@ -10229,7 +10261,7 @@
     const cuenta = fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : '';
     return `
       <div class="tarea-fila${fs.length && !compacto ? ' con-fotos' : ''}" data-tarea-card="pendiente-${pe.id}">
-        <button type="button" class="tarea-cuerpo" data-ir="pendientes"><span class="tarea-label">Pendiente${cuenta}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></button>
+        <button type="button" class="tarea-cuerpo" data-ir="pendientes"><span class="tarea-label">${etiquetaPendiente(pe)}${cuenta}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></button>
         <button type="button" class="tarea-check" data-tarea="pendiente" data-id="${pe.id}" aria-label="Marcar como resuelto">✓</button>
         ${compacto ? '' : htmlFotosPendiente(pe, fs)}
       </div>`;
@@ -10313,7 +10345,7 @@
       <div class="proyecto-grupo" id="grupoAlmacenObra">
         <div class="proyecto-header"><h3 class="proyecto-nombre">🏬 Del almacén</h3></div>
         <div class="dev-alm-lista">${filas}</div>
-        ${hay ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-devolver-sobrante>↩️ Devolver sobrante</button>' : ''}
+        ${hay && gestionaMaterial() ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-devolver-sobrante>↩️ Devolver sobrante</button>' : ''}
       </div>`;
   }
 
@@ -10327,8 +10359,8 @@
   function puedeAjustarPrevisto(p){ return !!p && ('material_previsto' in p) && !['cancelado', 'rechazado'].includes(p.estado); }
   function htmlMaterialPrevisto(p, envios){
     const prev = previstoDeObra(p);
-    const puede = puedeAjustarPrevisto(p);
-    const puedeEnv = puedeEnviarObra(p, envios);
+    const puede = puedeAjustarPrevisto(p) && gestionaMaterial();
+    const puedeEnv = puedeEnviarObra(p, envios) && gestionaMaterial();
     if(!prev && !puede && !puedeEnv) return '';
     const lineas = prev ? pendientesPrevisto(prev, envios, p.id) : [];
     const filas = lineas.length ? lineas.map(l => {
@@ -10415,6 +10447,8 @@
       return r && Array.isArray(r.articulos) ? r : null;
     } catch(err){ return null; }
   }
+  // v1.32 (Carlos): para el instalador la pestaña Material es solo para mirar; pide material o compra desde Pendientes.
+  function gestionaMaterial(){ return tienePermiso('comprar_material') || puedePlanificarObra(); }
   function puedeComprarParaObra(p, mat){ return !!p && !!mat && !!mat.activo && ['aceptado', 'en_proceso'].includes(p.estado); }
   // Lo del proveedor (líneas de los envíos sin artículo del almacén), sumado por material.
   function proveedorDeEnvios(envios){
@@ -10435,7 +10469,8 @@
     const lista = datos.materiales || [];
     // La lista de «Lo que hace falta» sale si tiene algo, o si la obra aún no tiene previsto ni material.
     const conMaterial = !!previstoDeObra(p) || hayEnvios || (datos.matObra && (datos.matObra.articulos || []).length);
-    return previsto + htmlMaterialDeObra(p, datos) + (lista.length || !conMaterial || !datos.matObra ? htmlMaterialObra(lista) : '');
+    const verLista = gestionaMaterial() ? (lista.length || !conMaterial || !datos.matObra) : lista.length;
+    return previsto + htmlMaterialDeObra(p, datos) + (verLista ? htmlMaterialObra(lista, !gestionaMaterial()) : '');
   }
   function htmlMaterialDeObra(p, datos){
     const mat = datos.matObra, envios = datos.envios;
@@ -10445,10 +10480,11 @@
     const aparte = (datos.gastos || []).filter(g => esGastoMaterial(g) && !/^🏬/.test(g.concepto || ''));
     const hayEnvios = Array.isArray(envios) && envios.length > 0;
     const faltan = hayEnvios ? pendientesPrevisto(previstoDeObra(p), envios, p.id).filter(l => l.resto > 0) : [];
-    const puedeComprar = puedeComprarParaObra(p, mat);
-    const puedeEnv = hayEnvios && puedeEnviarObra(p, envios);
-    const hayDevolver = enObraAlmacen(datos.almacenObra).length > 0;
-    if(!arts.length && !prov.length && !aparte.length && !hayEnvios && !puedeComprar) return '';
+    const gestiona = gestionaMaterial();
+    const puedeComprar = gestiona && puedeComprarParaObra(p, mat);
+    const puedeEnv = gestiona && hayEnvios && puedeEnviarObra(p, envios);
+    const hayDevolver = gestiona && enObraAlmacen(datos.almacenObra).length > 0;
+    if(!arts.length && !prov.length && !aparte.length && !hayEnvios && !puedeComprar && !(gestiona === false && puedeComprarParaObra(p, mat))) return '';
     const filasArt = arts.map(a => {
       const alm = parseFloat(a.del_almacen) || 0, comp = parseFloat(a.comprado) || 0, volvio = parseFloat(a.volvio) || 0, queda = parseFloat(a.en_obra) || 0;
       const origen = [alm ? '🏬 Del almacén ' + numAlm(alm) : '', comp ? '🧾 Comprado ' + numAlm(comp) : '', volvio ? '↩️ Volvió ' + numAlm(volvio) : ''].filter(Boolean).join(' · ');
@@ -10473,7 +10509,7 @@
     return `
       <div class="proyecto-grupo" id="grupoMaterialObra">
         <div class="proyecto-header"><h3 class="proyecto-nombre">📦 Material de la obra</h3></div>
-        ${vacio ? '<p class="presu-hint" style="margin:6px 0;">Aún no ha llegado material a esta obra. Si compras algo para ella, toca «🧾 Compré material» y hazle una foto al ticket.</p>'
+        ${vacio ? `<p class="presu-hint" style="margin:6px 0;">Aún no ha llegado material a esta obra.${gestiona ? ' Si compras algo para ella, toca «🧾 Compré material» y hazle una foto al ticket.' : ''}</p>`
                 : `<div class="material-resumen">Lo que hay en la obra: 🏬 del almacén, 🧾 comprado para la obra y 🛒 del proveedor</div>
         <div class="dev-alm-lista">${filasArt}${filasProv}${filasAparte}</div>`}
         ${filasFaltan ? `<div class="mat-obra-sub">Falta por llevar</div><div class="dev-alm-lista mat-obra-falta">${filasFaltan}</div>` : ''}
@@ -10482,6 +10518,7 @@
           ${puedeComprar ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-compre-material>🧾 Compré material</button>' : ''}
           ${hayDevolver ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-devolver-sobrante>↩️ Devolver sobrante</button>' : ''}
         </div>
+        ${gestiona ? '' : '<p class="presu-hint" style="margin:8px 0 0;">¿Te falta algo? Anótalo en Pendientes: «📦 Pedir material» (del almacén) o «🛒 Comprar» (lo compras tú). <button type="button" class="ahora-btn" data-ir="pendientes">Ir a Pendientes</button></p>'}
         ${htmlHistorialMaterialObra(envios, mat.compras)}
       </div>`;
   }
@@ -10762,6 +10799,7 @@
         ${pendientes.map(pe => htmlTareaPendiente(pe, datos.fotos)).join('')}
         <p class="pendientes-vacio" id="pendientesVacio"${pendientes.length ? ' hidden' : ''}>No hay pendientes en esta obra.</p>
         <button type="button" class="btn-anotar-pendiente" id="btnAnotarPendienteFicha">➕ Anotar pendiente</button>
+        ${puedeComprarParaObra(proyecto, datos.matObra) ? '<button type="button" class="btn-anotar-pendiente pend-ya-compre" data-compre-material>🛒 Ya lo compré</button>' : ''}
       </div>
 
 `)}
@@ -10947,6 +10985,10 @@
         const clave = btn.dataset.tarea === 'paso' ? 'paso' : 'pendiente-' + btn.dataset.id;
         const tarjetas = [...contenedor.querySelectorAll('[data-tarea-card="' + clave + '"]')];
         if(!tarjetas.length || tarjetas[0].classList.contains('saliendo')) return;
+        if(btn.dataset.tarea !== 'paso'){
+          const peC = (datos.pendientes || []).find(pe => String(pe.id) === String(btn.dataset.id));
+          if(peC && await abrirCompraDePendiente(Object.assign({ proyecto_id: proyecto.id }, peC), proyecto.nombre)) return;
+        }
         tarjetas.forEach(t => t.classList.add('saliendo'));
         setTimeout(()=>{ tarjetas.forEach(t => { t.hidden = true; }); limitarFilasObra(contenedor.querySelector('.obra-hero')); }, 250);
         if(btn.dataset.tarea === 'paso'){
@@ -11159,8 +11201,8 @@
       </div>`;
   }
 
-  function htmlMaterialObra(materiales){
-    const puedeQuitar = puedePlanificarObra();
+  function htmlMaterialObra(materiales, soloVer){
+    const puedeQuitar = puedePlanificarObra() && !soloVer;
     const cuenta = { falta: 0, pedido: 0, en_obra: 0 };
     materiales.forEach(m => { if(cuenta[m.estado] !== undefined) cuenta[m.estado]++; });
     const partes = [];
@@ -11171,15 +11213,15 @@
       <div class="material-linea">
         <span class="material-nombre">${escapeHtml(m.material)}</span>
         ${m.cantidad != null && m.cantidad !== '' ? `<span class="material-cantidad">${escapeHtml(String(m.cantidad).replace('.', ','))} ${escapeHtml(m.unidad || '')}</span>` : ''}
-        <button type="button" class="material-estado ${escapeHtml(m.estado)}" data-id="${m.id}" aria-label="Cambiar estado">${ESTADOS_MATERIAL[m.estado] || escapeHtml(m.estado)}</button>
+        <button type="button" class="material-estado ${escapeHtml(m.estado)}" data-id="${m.id}" aria-label="Cambiar estado"${soloVer ? ' disabled' : ''}>${ESTADOS_MATERIAL[m.estado] || escapeHtml(m.estado)}</button>
         ${puedeQuitar ? `<button type="button" class="proyecto-gasto-borrar material-borrar" data-id="${m.id}" aria-label="Quitar de la lista">🗑</button>` : ''}
       </div>`).join('');
     return `
       <div class="proyecto-grupo" id="grupoMaterial">
         <div class="proyecto-header"><h3 class="proyecto-nombre">📝 Lo que hace falta</h3></div>
-        ${partes.length ? `<div class="material-resumen">${partes.join(' · ')} · toca el estado para cambiarlo</div>` : '<p class="presu-hint" style="padding:0 15px 10px;">Apunta aquí lo que hace falta llevar a la obra.</p>'}
+        ${partes.length ? `<div class="material-resumen">${partes.join(' · ')}${soloVer ? '' : ' · toca el estado para cambiarlo'}</div>` : '<p class="presu-hint" style="padding:0 15px 10px;">Apunta aquí lo que hace falta llevar a la obra.</p>'}
         ${lineas}
-        <div class="material-form">
+        ${soloVer ? '' : `<div class="material-form">
           <div class="material-rapidos-titulo">¿Qué hace falta? Toca uno:</div>
           <div class="material-rapidos" id="matRapidos">
             ${MATERIALES_RAPIDOS.map(r => `<button type="button" class="material-rapido" data-nombre="${escapeHtml(r.nombre)}" data-unidad="${escapeHtml(r.unidad)}">${escapeHtml(r.nombre)}</button>`).join('')}
@@ -11191,7 +11233,7 @@
             <label>Unidad<select id="matUnidad">${UNIDADES_MATERIAL.map(u => `<option value="${u}">${u}</option>`).join('')}</select></label>
             <button type="button" class="obra-guardar" id="btnAnadirMaterial">Añadir</button>
           </div>
-        </div>
+        </div>`}
       </div>`;
   }
 
@@ -15217,6 +15259,20 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     else if(!(await terminarObra(p))) boton.disabled = false;
   }, true);
 
+  // v1.32: ✓ en un pendiente «🛒 Comprar»: se abre la compra para esa obra (con el ticket) y el pendiente
+  // se cierra al guardarla. Devuelve true si se abrió (sin almacén, el ✓ funciona como siempre).
+  async function abrirCompraDePendiente(pe, nombreObra){
+    if(!pe || pe.categoria !== 'Comprar' || pe.proyecto_id == null) return false;
+    try{ await cargarAlmacenEstado(); } catch(err){ return false; }
+    if(!almacenEstado || !almacenEstado.activo) return false;
+    await abrirCompraAlmacen(null, { obra: { id: pe.proyecto_id, nombre: nombreObra }, pendiente: pe });
+    if(document.getElementById('almCompraSheet').classList.contains('active')){
+      avisoLeerTicket('🛒 ' + (pe.nota || 'Compra') + ' · ' + (puedeLeerTicket() ? 'hazle una foto al ticket y toca «✨ Leer ticket». ' : 'apunta lo que compraste. ') + 'El pendiente se cierra al guardar.');
+      return true;
+    }
+    return false;
+  }
+
   // Cuando algo llega a una obra (material «En obra» o pendiente resuelto): ¿sale del almacén?
   async function ofrecerSalidaAlmacen(texto, obra, cantidad, unidad){
     try{
@@ -15240,6 +15296,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   // v1.31: «🧾 Compré material» desde la obra (opciones.obra): quien ve la obra compra para ella
   // (el instalador también), aunque no tenga «comprar_material». Lo comprado suma al almacén y sale a la obra.
   let almCompraObraFija = null;
+  let almCompraPendiente = null;   // v1.32: el pendiente «🛒 Comprar» que se cierra al guardar la compra
   const UNIDADES_ARTICULO = ['uds', 'cartuchos', 'botes', 'sacos', 'cubos', 'rollos', 'cajas', 'm²', 'ml', 'l', 'kg'];
   async function abrirCompraAlmacen(ids, opciones){
     const obraFija = (opciones && opciones.obra) || null;
@@ -15248,6 +15305,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     const arts = articulosAlmacen();
     if(!arts.length && !obraFija){ toast('Primero añade algún artículo al almacén.'); return; }
     almCompraObraFija = obraFija;
+    almCompraPendiente = (opciones && opciones.pendiente) || null;
     document.getElementById('almCompraTitulo').textContent = obraFija ? '🧾 Compré material' : '🧾 Nueva compra';
     almTicketBlob = null;
     pintarFotoMini(document.getElementById('almTicketMini'), null, null, '🧾');
@@ -15490,6 +15548,12 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
       await cargarAlmacenEstado(true);
       if(document.getElementById('view-almacen').classList.contains('active')){ pintarVistaAlmacen(); pintarMovimientosAlmacen(); }
       pintarAlmacenEnInicio();
+      const pend = almCompraPendiente; almCompraPendiente = null;
+      if(pend && obraFija){
+        try{ await db.actualizar('pendientes', { id: pend.id }, { resuelto: true, resuelto_at: new Date().toISOString() }); } catch(err){}
+        if(typeof pendientesPorProyectoCache !== 'undefined' && obraFija.nombre in pendientesPorProyectoCache) pendientesPorProyectoCache[obraFija.nombre] = Math.max(0, pendientesPorProyectoCache[obraFija.nombre] - 1);
+        if(document.getElementById('view-urgente') && document.getElementById('view-urgente').classList.contains('active') && typeof cargarUrgente === 'function') cargarUrgente();
+      }
       if(obraFija && document.getElementById('view-proyecto-detalle').classList.contains('active')) await recargarFichaObra(obraFija);
     } catch(err){
       toast(err.message || 'No se pudo guardar la compra.');
