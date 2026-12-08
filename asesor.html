@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¿Qué suelo te conviene?</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Responde unas preguntas rápidas y te decimos qué suelo encaja mejor con tu casa.">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1E252D">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="¿Qué suelo te conviene?">
+<meta property="og:description" content="Responde unas preguntas rápidas y te decimos qué suelo encaja mejor con tu casa.">
+<meta property="og:image" content="https://suelos.autonomialab.es/icons/icon-512.png">
+<link rel="stylesheet" href="formularios.css?v=1.58">
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand" id="marcaEmpresa">&nbsp;</div>
+  </div>
+</header>
+
+<section class="sim-hero">
+  <div class="wrap">
+    <span class="sim-eyebrow">Asesor de suelo</span>
+    <h1 class="sim-title" id="fmTitulo">Descubre tu <em>suelo</em> en un minuto.</h1>
+  </div>
+</section>
+
+<section class="sim-section-espacio">
+  <div class="wrap">
+    <div class="sim-card" id="fmCard"></div>
+    <div id="fmOtros"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-brand" id="pieMarca"></div>
+    <div class="footer-bottom">
+      <span id="pieTexto"></span>
+      <span><a href="legal.html" id="pieLegal">Aviso legal y privacidad</a> · Formularios de SueloPro</span>
+    </div>
+  </div>
+</footer>
+
+<script src="formularios.js?v=1.58"></script>
+<script>
+  // 🧭 Asesor de suelo (v1.58): las preguntas del asesor de la web de La Giralda. No crea lead:
+  // recomienda un material (solo de los que la empresa tiene) y lleva a pedir presupuesto con él,
+  // a pedir visita o al simulador, según lo que tenga encendido la empresa.
+  const TEXTOS = {
+    maciza: 'La calidez de la madera real bajo el pie. Perfecta si valoras la sensación auténtica por encima de todo.',
+    multicapa: 'El punto medio entre madera real y resistencia: más estable que la maciza, se lleva mejor con el suelo radiante y la humedad, sin perder la sensación de madera.',
+    laminada: 'La mejor resistencia al uso diario, con precio ajustado. Ideal para una casa con mucha actividad.',
+    vinilica: '100 % impermeable. La opción más segura si hay humedad, mascotas o vas a alquilar la vivienda.',
+    wpc: 'Antideslizante y sin mantenimiento, pensada para terrazas y piscinas al sol.'
+  };
+  // Si dos empatan, gana la primera de esta lista (y la empresa tiene que tenerla).
+  const ORDEN = ['laminada', 'vinilica', 'multicapa', 'maciza', 'wpc'];
+  let puntos, camino;
+  function reiniciar(){ puntos = { maciza: 0, multicapa: 0, laminada: 0, vinilica: 0 }; camino = []; }
+  const PASOS = {
+    inicio: { p: 20, label: 'Pregunta 1 de 5', q: '¿Dónde vas a poner el suelo nuevo?', ops: [
+      { t: 'Dentro de casa (habitación, salón, cocina…)', sig: 'humedad' },
+      { t: 'Fuera de casa (terraza o piscina)', sig: 'exterior' } ] },
+    exterior: { p: 90, label: 'Última pregunta', q: '¿La zona está techada y protegida del sol y la lluvia, o queda al aire libre?', ops: [
+      { t: 'Techada y protegida', fin: ['vinilica'] },
+      { t: 'Al aire libre o junto a la piscina', fin: ['wpc', 'vinilica'] } ] },
+    humedad: { p: 40, label: 'Pregunta 2 de 5', q: '¿Esa zona se moja a menudo? (cocina, baño, lavadero…)', ops: [
+      { t: 'No, se mantiene seca', sig: 'trafico' },
+      { t: 'Sí, se moja bastante', suma: { vinilica: 3 }, sig: 'trafico' } ] },
+    trafico: { p: 60, label: 'Pregunta 3 de 5', q: '¿Hay mascotas, niños pequeños o mucho trajín en casa?', ops: [
+      { t: 'Sí', suma: { laminada: 1, vinilica: 1, maciza: -1 }, sig: 'preferencia' },
+      { t: 'No especialmente', sig: 'preferencia' } ] },
+    preferencia: { p: 80, label: 'Pregunta 4 de 5', q: '¿Qué es más importante para ti?', ops: [
+      { t: 'Que no se raye con el uso diario', suma: { laminada: 2 }, sig: 'uso' },
+      { t: 'Que al pisar se sienta madera de verdad', sig: 'maderareal' } ] },
+    maderareal: { p: 88, label: 'Un último detalle', q: '¿Madera maciza de punta a punta, o multicapa (más estable con la humedad y apta para suelo radiante)?', ops: [
+      { t: '100 % madera maciza', suma: { maciza: 2 }, sig: 'uso' },
+      { t: 'Multicapa, más estable', suma: { multicapa: 2 }, sig: 'uso' } ] },
+    uso: { p: 95, label: 'Última pregunta', q: '¿Es tu vivienda habitual o un alquiler vacacional?', ops: [
+      { t: 'Vivienda propia o alquiler de larga temporada', suma: { maciza: 1, multicapa: 1 }, fin: 'puntos' },
+      { t: 'Alquiler vacacional (Airbnb…)', suma: { vinilica: 1, laminada: 1 }, fin: 'puntos' } ] }
+  };
+  function elegir(fin){
+    const tiene = materialesEmpresa();
+    if(Array.isArray(fin)) return fin.find(k => tiene.includes(k)) || tiene[0];
+    // por puntos: el mejor que la empresa tenga (laminada siempre suma 0 como mínimo)
+    const lista = ORDEN.filter(k => k !== 'wpc' && tiene.includes(k));
+    if(!lista.length) return tiene[0];
+    return lista.reduce((a, b) => (puntos[b] || 0) > (puntos[a] || 0) ? b : a);
+  }
+  function paso(clave){
+    const s = PASOS[clave];
+    mostrarTitulo(clave === 'inicio');
+    tarjeta().innerHTML = `${progreso(s.p)}<div class="sim-step-label">${s.label}</div>
+      <h2 class="sim-step-title">${escapeHtml(s.q)}</h2>
+      ${s.ops.map((o, i) => `<button type="button" class="sim-opcion" data-i="${i}"><span class="sim-opcion-circulo"></span><span>${escapeHtml(o.t)}</span></button>`).join('')}
+      ${camino.length ? '<button type="button" class="sim-back" id="fmVolver">← Volver</button>' : ''}`;
+    tarjeta().querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', ()=>{
+      const o = s.ops[parseInt(b.dataset.i, 10)];
+      b.classList.add('activa');
+      camino.push({ clave, puntos: Object.assign({}, puntos) });
+      Object.entries(o.suma || {}).forEach(([k, v]) => { puntos[k] = (puntos[k] || 0) + v; });
+      setTimeout(()=> o.fin ? resultado(elegir(o.fin === 'puntos' ? 'puntos' : o.fin)) : paso(o.sig), 200);
+    }));
+    const v = document.getElementById('fmVolver');
+    if(v) v.addEventListener('click', ()=>{ const ant = camino.pop(); puntos = ant.puntos; paso(ant.clave); });
+  }
+  function resultado(k){
+    mostrarTitulo(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const m = MATERIALES_FORM[k];
+    const wa = telefonoWhatsapp(EMPRESA && EMPRESA.telefono);
+    const botones = [];
+    if(opcionEncendida('presupuesto')) botones.push(`<a class="btn btn-primary" href="${enlaceForm('presupuesto.html', '&material=' + k)}">📋 Pedir presupuesto con este suelo</a>`);
+    if(opcionEncendida('simulador')) botones.push(`<a class="btn btn-primary fm-btn-sec" href="${enlaceForm('simulador.html')}">📷 Ver cómo quedaría en mi casa</a>`);
+    if(opcionEncendida('visita')) botones.push(`<a class="btn btn-primary fm-btn-sec" href="${enlaceForm('visita.html')}">🏠 Pedir una visita</a>`);
+    if(!botones.length && wa) botones.push(`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola, el asesor de suelo me recomienda ' + m.texto.toLowerCase() + ' y quería información: ')}">💬 Pedir información por WhatsApp</a>`);
+    tarjeta().innerHTML = `<div class="fm-resultado">
+        <div class="fm-resultado-icono">🧭</div>
+        <div class="fm-resultado-etq">Te recomendamos</div>
+        <h3>${escapeHtml(m.texto)}</h3>
+        <p>${escapeHtml(TEXTOS[k] || m.sub)}</p>
+        ${botones.join('')}
+        <button type="button" class="sim-back" id="fmOtraVez">↺ Volver a empezar</button>
+      </div>`;
+    document.getElementById('fmOtraVez').addEventListener('click', ()=>{ reiniciar(); paso('inicio'); });
+    pintarOtros('asesor');
+    document.getElementById('fmOtros').innerHTML = '';
+  }
+  reiniciar();
+  SP.iniciar({ opcion: 'asesor', titulo: 'Asesor de suelo', alListo: ()=> paso('inicio') });
+</script>
+</body>
+</html>

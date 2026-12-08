@@ -1,0 +1,309 @@
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Montserrat:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --letra-titulo:'Montserrat',sans-serif; --letra-texto:'Inter',sans-serif; --radio-boton:8px;
+    --stone: #EDEFF2;
+    --stone-light: #F6F7F9;
+    --card: #FFFFFF;
+    --walnut: #1E252D;
+    --walnut-soft: #353F4A;
+    --oak: #353F4A;
+    --oak-deep: #353F4A;
+    --azulejo: #33544D;
+    --azulejo-light: #4E766D;
+    --ocre: #6E8FAF;
+    --line: rgba(30,37,45,0.14);
+    --shadow: 0 12px 30px rgba(42,33,24,0.10);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--stone);
+    color:var(--walnut);
+    font-family:var(--letra-texto);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{
+    font-family:var(--letra-titulo);
+    font-weight:600;
+    letter-spacing:-0.01em;
+    color:var(--walnut);
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; letter-spacing:0.03em; }
+  a{color:inherit;}
+  img{max-width:100%; display:block;}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 28px;}
+
+  /* ---------- HEADER (idéntico al index) ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:var(--walnut); background:color-mix(in srgb, var(--walnut) 94%, transparent);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 28px; max-width:1180px; margin:0 auto;
+  }
+  .brand{
+    display:flex; align-items:baseline; gap:6px;
+    font-family:var(--letra-titulo); font-weight:600; font-size:1.28rem;
+    letter-spacing:-0.01em;
+  }
+  .brand .word-oak{ color:var(--ocre); }
+  .brand .word-cream{ color:var(--stone-light); }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 20px; border-radius:var(--radio-boton);
+    font-weight:600; font-size:0.92rem; text-decoration:none;
+    border:1px solid transparent; cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn-primary{ background:var(--oak-deep); color:var(--stone-light); }
+  .btn-primary:hover{background:var(--walnut); transform:translateY(-1px);}
+  .btn-wa{
+    background:var(--azulejo); color:var(--stone-light);
+    box-shadow:0 10px 26px rgba(51,84,77,0.28);
+  }
+  .btn-wa:hover{ background:#284440; transform:translateY(-1px); box-shadow:0 14px 32px rgba(51,84,77,0.38); }
+
+  /* ---------- HERO DEL SIMULADOR ---------- */
+  .sim-hero{
+    padding:64px 0 8px; text-align:center;
+  }
+  .sim-eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:0.78rem;
+    letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--azulejo); margin-bottom:18px;
+  }
+  .sim-eyebrow::before{ content:""; width:22px; height:1px; background:var(--azulejo); }
+  .sim-title{
+    font-size:clamp(1.7rem, 4.2vw, 2.5rem);
+    line-height:1.2; max-width:680px; margin:0 auto 16px;
+  }
+  .sim-title em{ font-style:italic; color:var(--oak-deep); }
+  .sim-sub{
+    max-width:520px; margin:0 auto 8px; color:var(--walnut-soft); font-size:1.02rem;
+  }
+
+  /* ---------- TARJETA DEL SIMULADOR ---------- */
+  .sim-card{
+    max-width:560px; margin:36px auto 0; background:var(--card);
+    border-radius:6px; box-shadow:var(--shadow); padding:32px 28px 28px;
+    border:1px solid var(--line);
+  }
+  .sim-step-label{
+    font-family:'IBM Plex Mono', monospace; font-size:0.72rem; text-transform:uppercase;
+    letter-spacing:0.08em; color:var(--oak-deep); margin-bottom:6px;
+  }
+  .sim-step-title{ font-size:1.25rem; margin-bottom:18px; }
+
+  .drop-zone{
+    border:2px dashed var(--line); border-radius:6px;
+    padding:36px 20px; text-align:center; cursor:pointer;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .drop-zone:hover, .drop-zone.dragover{ border-color:var(--ocre); background:color-mix(in srgb, var(--ocre) 6%, transparent); }
+  .drop-zone-icon{ font-size:2.2rem; margin-bottom:10px; }
+  .drop-zone-text{ font-weight:600; margin-bottom:4px; }
+  .drop-zone-hint{ font-size:0.82rem; color:var(--walnut-soft); }
+  #simFotoInput, #simCamaraInput{ display:none; }
+  /* Cámara dentro de la web (para que Android no cierre la página al abrir la cámara) */
+  .sim-camara{ position:fixed; inset:0; z-index:300; background:#000; display:none; flex-direction:column; }
+  .sim-camara.active{ display:flex; }
+  .sim-camara-top{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; color:#fff; font-family:var(--letra-texto); font-size:0.86rem; }
+  .sim-camara-cerrar{ background:rgba(255,255,255,0.15); color:#fff; border:none; border-radius:20px; padding:8px 14px; font-family:var(--letra-texto); font-size:0.86rem; font-weight:600; cursor:pointer; }
+  .sim-camara-visor{ position:relative; flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .sim-camara-marco{ position:relative; overflow:hidden; background:#000; width:100%; aspect-ratio:3/4; }
+  .sim-camara-marco video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .sim-camara-flash{ position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .15s; }
+  .sim-camara-flash.on{ opacity:0.7; transition:none; }
+  .sim-camara-aviso{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:24px; text-align:center; color:#fff; font-family:var(--letra-texto); font-size:0.92rem; line-height:1.45; }
+  .sim-camara-aviso[hidden], .sim-camara-aviso button[hidden]{ display:none; }
+  .sim-camara-aviso button{ background:#fff; color:#000; border:none; border-radius:10px; padding:12px 16px; font-family:var(--letra-texto); font-size:0.9rem; font-weight:600; cursor:pointer; min-width:230px; }
+  .sim-camara-pista{ text-align:center; color:rgba(255,255,255,0.8); font-family:var(--letra-texto); font-size:0.82rem; padding:8px 16px 0; }
+  .sim-camara-abajo{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:12px 18px calc(env(safe-area-inset-bottom) + 20px); }
+  .sim-camara-disparar{ width:76px; height:76px; border-radius:50%; border:5px solid #fff; background:rgba(255,255,255,0.25); cursor:pointer; padding:0; }
+  .sim-camara-disparar:active{ background:#fff; }
+  .sim-camara-disparar:disabled{ opacity:0.4; }
+  .sim-camara-girar{ justify-self:start; background:rgba(255,255,255,0.15); color:#fff; border:none; border-radius:50%; width:46px; height:46px; font-size:1.2rem; cursor:pointer; }
+  @media (orientation: landscape) and (max-height: 560px){
+    .sim-camara{ flex-direction:row; flex-wrap:wrap; }
+    .sim-camara-top{ position:absolute; top:0; left:0; right:110px; z-index:2; padding:8px 14px; background:linear-gradient(rgba(0,0,0,0.55), transparent); }
+    .sim-camara-visor{ flex:1; height:100%; }
+    .sim-camara-pista{ display:none; }
+    .sim-camara-abajo{ width:110px; height:100%; grid-template-columns:1fr; grid-template-rows:1fr auto 1fr; justify-items:center; padding:12px 10px; }
+    .sim-camara-girar{ justify-self:center; align-self:start; }
+  }
+  .sim-preview.sim-preview-compacta{ margin-bottom:14px; }
+  .sim-preview.sim-preview-compacta img{ max-height:190px; }
+  /* Pasos 2 y 3: menos espacio arriba para que el paso entre en una pantalla */
+  /* Foto de portada de la empresa (diseño a medida) detrás del título */
+  body.con-portada .sim-hero{ padding:56px 0 40px; margin-bottom:8px;
+    background:linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.6)), var(--portada) center/cover no-repeat, var(--walnut); }
+  body.con-portada .sim-hero .sim-title, body.con-portada .sim-hero .sim-eyebrow{ color:#fff; }
+  body.con-portada .sim-hero .sim-title em{ color:var(--ocre); }
+  body.con-portada .sim-hero .sim-eyebrow::before{ background:rgba(255,255,255,0.7); }
+  body.sim-pasos .sim-hero{ padding:16px 0 0; }
+  body.con-portada.sim-pasos .sim-hero{ padding:16px 0 14px; }
+  body.sim-pasos .sim-eyebrow{ margin-bottom:0; }
+  body.sim-pasos .sim-card{ margin-top:12px; padding-top:18px; }
+  .sim-pregunta .sim-step-title{ margin-bottom:12px; }
+  .sim-pregunta .sim-opcion{ padding:13px 15px; margin-bottom:8px; }
+  body.sim-pasos .sim-step-title{ margin-bottom:12px; }
+  body.sim-pasos .sim-group{ margin-bottom:10px; }
+  .sim-preview.sim-preview-mini img{ max-height:140px; }
+  .drop-zone-opciones{ display:flex; gap:10px; margin-top:18px; }
+  .drop-zone-opcion{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px;
+    border-radius:var(--radio-boton); border:1px solid var(--line); background:var(--card); cursor:pointer;
+    font-family:var(--letra-texto); font-size:0.86rem; font-weight:600; color:var(--walnut);
+  }
+  .drop-zone-opcion span{ font-size:1.5rem; line-height:1; }
+  .drop-zone-opcion.principal{ background:var(--oak-deep); border-color:var(--oak-deep); color:var(--stone-light); }
+
+  .sim-preview{ position:relative; border-radius:6px; overflow:hidden; margin-bottom:18px; }
+  .sim-preview img{ width:100%; display:block; max-height:340px; object-fit:cover; }
+  .sim-preview-cambiar{
+    position:absolute; bottom:10px; right:10px;
+    background:rgba(42,33,24,0.82); color:var(--stone-light);
+    font-size:0.78rem; padding:7px 12px; border-radius:4px; border:none; cursor:pointer;
+  }
+
+  .sim-group{ margin-bottom:16px; }
+  .sim-group label{
+    display:block; font-size:0.84rem; font-weight:600; margin-bottom:6px; color:var(--walnut);
+  }
+  .sim-group input{
+    width:100%; padding:12px 13px; border-radius:6px; border:1px solid var(--line);
+    background:#fff; font-family:var(--letra-texto); font-size:0.95rem; color:var(--walnut);
+  }
+  .sim-group input:focus{ outline:none; border-color:var(--ocre); }
+
+  .sim-consentimiento{
+    display:flex; align-items:flex-start; gap:10px; margin:16px 0 4px;
+    font-size:0.82rem; color:var(--walnut-soft); line-height:1.4; cursor:pointer;
+  }
+  .sim-consentimiento input{ width:18px; height:18px; flex-shrink:0; margin-top:1px; accent-color:var(--ocre); }
+
+  .sim-btn-enviar{
+    width:100%; justify-content:center; border:none; margin-top:6px;
+  }
+  .sim-status{ font-size:0.84rem; text-align:center; min-height:20px; margin-top:12px; }
+  .sim-status-ok{ color:var(--azulejo); font-weight:600; }
+  .sim-status-error{ color:#B3401F; font-weight:600; }
+  .sim-back{
+    background:none; border:none; color:var(--walnut-soft); font-size:0.84rem;
+    cursor:pointer; margin-top:14px; text-decoration:underline;
+  }
+
+  .sim-opcion{
+    display:flex; align-items:center; gap:12px; width:100%;
+    padding:14px 15px; margin-bottom:10px; border-radius:6px; border:1px solid var(--line);
+    background:#fff; font-family:var(--letra-texto); font-size:0.95rem; color:var(--walnut);
+    cursor:pointer; text-align:left; transition:border-color .15s ease, background .15s ease;
+  }
+  .sim-opcion:hover{ border-color:var(--ocre); }
+  .sim-opcion.activa{ border-color:var(--ocre); background:color-mix(in srgb, var(--ocre) 8%, transparent); font-weight:600; }
+  .sim-opcion-circulo{
+    width:18px; height:18px; border-radius:50%; border:2px solid var(--line); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .sim-opcion.activa .sim-opcion-circulo{ border-color:var(--ocre); }
+  .sim-opcion.activa .sim-opcion-circulo::after{
+    content:""; width:9px; height:9px; border-radius:50%; background:var(--ocre);
+  }
+
+  .sim-exito{ text-align:center; padding:8px 0; }
+  .sim-exito-icon{ font-size:2.6rem; margin-bottom:14px; }
+  .sim-exito h3{ font-size:1.3rem; margin-bottom:10px; }
+  .sim-exito p{ color:var(--walnut-soft); margin-bottom:6px; }
+  .sim-exito .sim-exito-wa-texto{ margin-top:18px; color:var(--walnut); font-weight:600; }
+  .sim-exito-wa{ width:100%; justify-content:center; margin-top:8px; }
+
+  /* ---------- SEGUIMIENTO: un solo bloque, tres caminos ---------- */
+  .sim-avance-eyebrow{
+    display:flex; align-items:center; gap:10px;
+    font-family:'IBM Plex Mono', monospace; font-size:0.74rem;
+    letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--azulejo); margin:34px auto 12px; max-width:560px;
+  }
+  .sim-avance-eyebrow::after{ content:""; flex:1; height:1px; background:var(--line); }
+  .sim-avance-bloque{
+    max-width:560px; margin:0 auto; background:var(--card); border:1px solid var(--line);
+    border-radius:6px; box-shadow:var(--shadow); overflow:hidden;
+  }
+  .sim-avance-fila{
+    position:relative; display:flex; align-items:center; justify-content:space-between;
+    gap:16px; padding:20px 22px; text-decoration:none;
+    border-top:1px solid var(--line); transition:background .15s ease, padding-left .15s ease;
+  }
+  .sim-avance-fila:first-child{ border-top:none; }
+  .sim-avance-fila:hover, .sim-avance-fila:active, .sim-avance-fila:focus-visible{
+    background:rgba(201,162,39,0.06); padding-left:28px;
+  }
+  .sim-avance-texto{ flex:1; min-width:0; }
+  .sim-avance-pregunta{
+    display:block; font-family:var(--letra-titulo); font-style:italic; font-weight:500;
+    font-size:1.02rem; color:var(--oak-deep); margin-bottom:4px;
+  }
+  .sim-avance-sub{ display:block; font-size:0.83rem; color:var(--walnut-soft); line-height:1.45; }
+  .sim-avance-flecha{
+    flex-shrink:0; width:36px; height:36px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--line); color:var(--oak-deep); font-size:1rem;
+    transition:background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .sim-avance-fila:hover .sim-avance-flecha, .sim-avance-fila:active .sim-avance-flecha{
+    background:var(--oak-deep); border-color:var(--oak-deep); color:var(--stone-light); transform:translateX(3px);
+  }
+  .sim-avance-fila.sim-avance-principal{
+    border-left:3px solid var(--ocre); padding-left:19px;
+  }
+  .sim-avance-fila.sim-avance-principal:hover, .sim-avance-fila.sim-avance-principal:active{ padding-left:27px; }
+
+  .sim-section-espacio{ padding-bottom:64px; }
+
+  /* ---------- FOOTER (idéntico al index) ---------- */
+  footer{ background:var(--walnut); color:#CFC5B5; padding:36px 0 26px; margin-top:56px; text-align:center; }
+  .footer-brand{font-family:var(--letra-titulo); color:var(--stone-light); font-size:1.15rem; margin-bottom:18px;}
+  .footer-brand .word-oak{ color:var(--ocre); }
+  .footer-bottom a{ color:inherit; }
+  .footer-bottom{
+    border-top:1px solid #453626; padding-top:18px;
+    display:flex; flex-direction:column; align-items:center; font-size:0.78rem; color:#8B8071;
+    gap:6px;
+  }
+
+  @media (max-width:640px){
+    .sim-hero{ padding:48px 0 4px; }
+    .sim-card{ margin-top:26px; padding:24px 18px 22px; }
+  }
+
+  /* ---------- Formularios de SueloPro (presupuesto, visita, asesor; v1.58) ---------- */
+  .fm-progreso{ height:4px; background:var(--line); border-radius:4px; overflow:hidden; margin-bottom:14px; }
+  .fm-progreso span{ display:block; height:100%; background:var(--ocre); transition:width .25s ease; }
+  .fm-nota{ font-size:0.86rem; color:var(--walnut-soft); margin:-6px 0 14px; }
+  .fm-nota button{ background:none; border:none; color:var(--oak-deep); text-decoration:underline; font:inherit; cursor:pointer; padding:0; }
+  .fm-m2{ text-align:center; font-family:var(--letra-titulo); font-size:2.1rem; font-weight:600; color:var(--oak-deep); margin:4px 0 10px; }
+  .fm-rango{ width:100%; accent-color:var(--ocre); margin-bottom:6px; height:28px; }
+  .fm-rango-pistas{ display:flex; justify-content:space-between; font-size:0.76rem; color:var(--walnut-soft); margin-bottom:14px; }
+  .fm-chips{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px; }
+  .fm-chip{ flex:1 1 140px; padding:14px 12px; border-radius:var(--radio-boton); border:1px solid var(--line); background:#fff;
+    font-family:var(--letra-texto); font-size:0.92rem; color:var(--walnut); cursor:pointer; text-align:center; }
+  .fm-chip.activo{ border-color:var(--ocre); background:color-mix(in srgb, var(--ocre) 10%, transparent); font-weight:600; }
+  .fm-chip.activo::before{ content:"✓ "; color:var(--oak-deep); }
+  .fm-pisos{ display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:6px; }
+  .fm-pisos .sim-opcion{ justify-content:center; padding:12px 4px; margin:0; }
+  .fm-resultado{ text-align:center; }
+  .fm-resultado-icono{ font-size:2.6rem; margin-bottom:6px; }
+  .fm-resultado-etq{ font-family:'IBM Plex Mono', monospace; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--azulejo); }
+  .fm-resultado h3{ font-size:1.45rem; margin:6px 0 10px; }
+  .fm-resultado p{ color:var(--walnut-soft); margin-bottom:18px; }
+  .fm-resultado .btn{ width:100%; justify-content:center; border:none; margin-bottom:10px; }
+  .fm-btn-sec{ background:transparent; color:var(--walnut); border:1px solid var(--line) !important; }
+  .fm-sin-servicio{ text-align:center; }
+  .fm-sin-servicio p{ color:var(--walnut-soft); margin-bottom:14px; }

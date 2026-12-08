@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pide tu presupuesto</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Cuéntanos qué suelo quieres y cuántos metros, y te mandamos un presupuesto orientativo por WhatsApp.">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1E252D">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Pide tu presupuesto">
+<meta property="og:description" content="Cuéntanos qué suelo quieres y cuántos metros, y te mandamos un presupuesto orientativo por WhatsApp.">
+<meta property="og:image" content="https://suelos.autonomialab.es/icons/icon-512.png">
+<link rel="stylesheet" href="formularios.css?v=1.58">
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand" id="marcaEmpresa">&nbsp;</div>
+  </div>
+</header>
+
+<section class="sim-hero">
+  <div class="wrap">
+    <span class="sim-eyebrow">Presupuesto orientativo</span>
+    <h1 class="sim-title" id="fmTitulo">Pide tu <em>presupuesto</em> en un minuto.</h1>
+  </div>
+</section>
+
+<section class="sim-section-espacio">
+  <div class="wrap">
+    <div class="sim-card" id="fmCard"></div>
+    <div id="fmOtros"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-brand" id="pieMarca"></div>
+    <div class="footer-bottom">
+      <span id="pieTexto"></span>
+      <span><a href="legal.html" id="pieLegal">Aviso legal y privacidad</a> · Formularios de SueloPro</span>
+    </div>
+  </div>
+</footer>
+
+<script src="formularios.js?v=1.58"></script>
+<script>
+  // 📋 «Pide presupuesto» (v1.58): las preguntas de la web de La Giralda. Entra como lead «Presupuesto»
+  // con material, m², rodapié, muebles y acceso; con eso el panel calcula el presupuesto rápido.
+  // El cliente no ve el precio aquí: la empresa lo revisa y se lo manda por WhatsApp.
+  const params = new URLSearchParams(location.search);
+  const P = { material: null, m2: 40, rodapies: false, muebles: false, estancia: null, piso: 0, nombre: '', telefono: '' };
+  const TOTAL = 5;
+
+  function pasoMaterial(){
+    mostrarTitulo(true);
+    const mats = materialesEmpresa();
+    tarjeta().innerHTML = `${progreso(15)}<div class="sim-step-label">Pregunta 1 de ${TOTAL}</div>
+      <h2 class="sim-step-title">¿Qué suelo te interesa?</h2>
+      ${mats.map(k => `<button type="button" class="sim-opcion ${P.material === k ? 'activa' : ''}" data-mat="${k}">
+        <span class="sim-opcion-circulo"></span><span><b>${escapeHtml(MATERIALES_FORM[k].texto)}</b><br><small>${escapeHtml(MATERIALES_FORM[k].sub)}</small></span></button>`).join('')}
+      <button type="button" class="sim-opcion ${P.material === 'nose' ? 'activa' : ''}" data-mat="nose"><span class="sim-opcion-circulo"></span><span>Aún no lo sé${opcionEncendida('asesor') ? '' : ' (os lo pregunto)'}</span></button>`;
+    tarjeta().querySelectorAll('[data-mat]').forEach(b => b.addEventListener('click', ()=>{
+      if(b.dataset.mat === 'nose' && opcionEncendida('asesor')){ location.href = enlaceForm('asesor.html'); return; }
+      P.material = b.dataset.mat;
+      tarjeta().querySelectorAll('[data-mat]').forEach(x => x.classList.toggle('activa', x === b));
+      setTimeout(pasoMetros, 200);
+    }));
+  }
+  function notaMaterial(){
+    if(!P.material || P.material === 'nose') return '';
+    return `<p class="fm-nota">Suelo: <b>${escapeHtml(MATERIALES_FORM[P.material].texto)}</b> · <button type="button" id="fmCambiarMat">cambiar</button></p>`;
+  }
+  function conectarNotaMaterial(){ const b = document.getElementById('fmCambiarMat'); if(b) b.addEventListener('click', pasoMaterial); }
+  function pasoMetros(){
+    mostrarTitulo(false);
+    tarjeta().innerHTML = `${progreso(35)}<div class="sim-step-label">Pregunta 2 de ${TOTAL}</div>${notaMaterial()}
+      <h2 class="sim-step-title">¿Cuántos metros cuadrados, más o menos?</h2>
+      <div class="fm-m2" id="fmM2">${P.m2} m²</div>
+      <input type="range" class="fm-rango" id="fmRango" min="5" max="250" step="1" value="${P.m2}" aria-label="Metros cuadrados">
+      <div class="fm-rango-pistas"><span>5 m²</span><span>Un salón ≈ 25 m²</span><span>250 m²</span></div>
+      <button type="button" class="btn btn-primary sim-btn-enviar" id="fmSig">Siguiente</button>
+      <button type="button" class="sim-back" id="fmVolver">← Volver</button>`;
+    const r = document.getElementById('fmRango');
+    r.addEventListener('input', ()=>{ P.m2 = parseInt(r.value, 10); document.getElementById('fmM2').textContent = P.m2 + ' m²'; });
+    document.getElementById('fmSig').addEventListener('click', pasoExtras);
+    document.getElementById('fmVolver').addEventListener('click', pasoMaterial);
+    conectarNotaMaterial();
+  }
+  function pasoExtras(){
+    mostrarTitulo(false);
+    tarjeta().innerHTML = `${progreso(55)}<div class="sim-step-label">Pregunta 3 de ${TOTAL}</div>${notaMaterial()}
+      <h2 class="sim-step-title">¿Necesitas algo más? <small style="font-weight:400">(puedes marcar las dos o ninguna)</small></h2>
+      <div class="fm-chips">
+        <button type="button" class="fm-chip ${P.rodapies ? 'activo' : ''}" data-extra="rodapies">Rodapié nuevo</button>
+        <button type="button" class="fm-chip ${P.muebles ? 'activo' : ''}" data-extra="muebles">Ayuda con muebles</button>
+      </div>
+      <button type="button" class="btn btn-primary sim-btn-enviar" id="fmSig">Siguiente</button>
+      <button type="button" class="sim-back" id="fmVolver">← Volver</button>`;
+    tarjeta().querySelectorAll('[data-extra]').forEach(c => c.addEventListener('click', ()=>{
+      P[c.dataset.extra] = !P[c.dataset.extra]; c.classList.toggle('activo', P[c.dataset.extra]);
+    }));
+    document.getElementById('fmSig').addEventListener('click', pasoAcceso);
+    document.getElementById('fmVolver').addEventListener('click', pasoMetros);
+    conectarNotaMaterial();
+  }
+  function pasoAcceso(){
+    mostrarTitulo(false);
+    const ops = ['Casa o planta baja', 'Hay ascensor', 'Sin ascensor (escaleras)'];
+    tarjeta().innerHTML = `${progreso(75)}<div class="sim-step-label">Pregunta 4 de ${TOTAL}</div>${notaMaterial()}
+      <h2 class="sim-step-title">¿Cómo se sube el material?</h2>
+      ${ops.map(o => `<button type="button" class="sim-opcion ${P.estancia === o ? 'activa' : ''}" data-acc="${escapeHtml(o)}"><span class="sim-opcion-circulo"></span><span>${escapeHtml(o)}</span></button>`).join('')}
+      <div id="fmPisoCaja"></div>
+      <button type="button" class="sim-back" id="fmVolver">← Volver</button>`;
+    const pintarPiso = ()=>{
+      const caja = document.getElementById('fmPisoCaja');
+      if(P.estancia !== 'Sin ascensor (escaleras)'){ caja.innerHTML = ''; return; }
+      caja.innerHTML = `<p class="fm-nota" style="margin:8px 0 8px">¿En qué planta?</p><div class="fm-pisos">
+        ${[1,2,3,4,5].map(n => `<button type="button" class="sim-opcion ${P.piso === n ? 'activa' : ''}" data-piso="${n}">${n === 5 ? '5.º o más' : n + '.º'}</button>`).join('')}</div>`;
+      caja.querySelectorAll('[data-piso]').forEach(b => b.addEventListener('click', ()=>{ P.piso = parseInt(b.dataset.piso, 10); setTimeout(pasoDatos, 200); }));
+    };
+    tarjeta().querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', ()=>{
+      P.estancia = b.dataset.acc;
+      tarjeta().querySelectorAll('[data-acc]').forEach(x => x.classList.toggle('activa', x === b));
+      if(P.estancia === 'Sin ascensor (escaleras)'){ P.piso = 0; pintarPiso(); }
+      else { P.piso = 0; setTimeout(pasoDatos, 200); }
+    }));
+    pintarPiso();
+    document.getElementById('fmVolver').addEventListener('click', pasoExtras);
+    conectarNotaMaterial();
+  }
+  function pasoDatos(){
+    mostrarTitulo(false);
+    tarjeta().innerHTML = htmlDatosContacto({
+      cabecera: progreso(95) + `<div class="sim-step-label">Última pregunta</div>`,
+      pregunta: '¿A quién y a qué WhatsApp te lo enviamos?', etiquetaTelefono: 'WhatsApp',
+      boton: 'Pedir presupuesto', nombre: P.nombre, telefono: P.telefono, volver: pasoAcceso
+    });
+    conectarDatosContacto({
+      volver: pasoAcceso,
+      datos: ()=>({
+        formulario: 'Presupuesto',
+        material: P.material && P.material !== 'nose' ? MATERIALES_FORM[P.material].texto : '(no lo sabe)',
+        metros_cuadrados: String(P.m2),
+        rodapies: P.rodapies ? 'Sí' : 'No',
+        muebles_pesados: P.muebles ? 'Sí' : 'No',
+        estancia: P.estancia || '(no indicado)',
+        piso: P.piso || 0
+      }),
+      alEnviar: nombre => renderExito({
+        icono: '📋', nombre, actual: 'presupuesto',
+        texto: 'Te mandamos por WhatsApp un presupuesto orientativo. El precio final se cierra por escrito después de medir en tu casa.',
+        mensajeWa: 'acabo de pedir un presupuesto' + (P.material && P.material !== 'nose' ? ' de ' + MATERIALES_FORM[P.material].texto.toLowerCase() : '') + ' (unos ' + P.m2 + ' m²) y quería comentar algo: '
+      })
+    });
+  }
+
+  SP.iniciar({ opcion: 'presupuesto', titulo: 'Presupuesto', alListo: ()=>{
+    const m = (params.get('material') || '').toLowerCase();
+    if(MATERIALES_FORM[m] && materialesEmpresa().includes(m)){ P.material = m; pasoMetros(); }
+    else pasoMaterial();
+  } });
+</script>
+</body>
+</html>
