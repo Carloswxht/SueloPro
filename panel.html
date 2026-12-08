@@ -441,6 +441,21 @@
   .alm-foto-fila .btn-dictar{ padding:9px 12px; border-radius:8px; font-family:var(--letra-texto); font-size:0.84rem; cursor:pointer; }
   .alm-foto-mini{ width:46px; height:46px; border-radius:9px; background:var(--stone-light); border:1px solid var(--line); display:flex; align-items:center; justify-content:center; font-size:1.3rem; overflow:hidden; flex:none; }
   .alm-foto-mini img{ width:100%; height:100%; object-fit:cover; }
+  /* v1.28: devolver lo que sobró de una obra */
+  .dev-alm-lista{ padding:0 15px 6px; }
+  .dev-alm-linea{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:0.88rem; }
+  .dev-alm-linea:last-child{ border-bottom:none; }
+  .dev-alm-nombre{ font-weight:600; color:var(--walnut); }
+  .dev-alm-meta{ display:block; font-size:0.76rem; color:var(--walnut-soft); font-weight:400; margin-top:2px; }
+  .dev-alm-cant{ font-family:var(--letra-texto); font-size:0.84rem; font-weight:600; white-space:nowrap; color:var(--walnut); flex:none; }
+  .dev-alm-btn{ margin:4px 15px 14px; }
+  .dev-fila{ border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; background:var(--stone-light); }
+  .dev-fila-cab{ display:flex; justify-content:space-between; gap:8px; font-size:0.88rem; margin-bottom:8px; }
+  .dev-fila-cab b{ color:var(--walnut); }
+  .dev-fila-cab span{ color:var(--walnut-soft); font-size:0.78rem; text-align:right; }
+  .dev-fila-ctrl{ display:flex; gap:8px; align-items:center; }
+  .dev-fila-ctrl input{ flex:1; min-width:0; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-size:0.95rem; color:var(--walnut); }
+  .dev-fila-ctrl button{ flex:none; padding:9px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--walnut); font-family:var(--letra-texto); font-size:0.84rem; cursor:pointer; }
   .alm-linea{ border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; background:var(--stone-light); display:flex; flex-direction:column; gap:8px; }
   .alm-linea-fila{ display:flex; gap:8px; align-items:flex-end; }
   .alm-linea select{ flex:1; min-width:0; padding:10px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:var(--letra-texto); font-size:0.92rem; color:var(--walnut); }
@@ -3087,6 +3102,26 @@
   </div>
 </div>
 
+<!-- v1.28: devolver de una vez lo que sobró de una obra (con foto opcional) -->
+<div class="foto-modal" id="devObraSheet">
+  <div class="foto-modal-box">
+    <h3>↩️ Devolver sobrante</h3>
+    <p class="pendiente-sheet-proyecto" id="devObraNombre"></p>
+    <p class="presu-hint" style="margin:0 0 10px;">Escribe cuánto vuelve al almacén de cada cosa. Lo que dejes vacío se queda en la obra.</p>
+    <div id="devObraFilas"></div>
+    <div class="presu-group">
+      <label>Foto de lo que devuelves <span class="opt">(opcional)</span></label>
+      <div class="alm-foto-fila"><span class="alm-foto-mini" id="devObraFotoMini">📦</span><button type="button" class="btn-dictar" id="btnDevObraCamara">📷 Cámara</button><button type="button" class="btn-dictar" id="btnDevObraGaleria">🖼️ Galería</button><button type="button" class="btn-dictar oculto" id="btnDevObraQuitar">Quitar</button></div>
+      <input type="file" id="devObraFotoInput" accept="image/*" hidden>
+      <input type="file" id="devObraFotoCamara" accept="image/*" capture="environment" hidden>
+    </div>
+    <div class="presu-group"><label for="devObraNota">Nota <span class="opt">(opcional)</span></label><input type="text" id="devObraNota" maxlength="300" placeholder="Ej.: un bote abierto por la mitad"></div>
+    <button type="button" class="presu-btn-generar" id="btnDevObraGuardar">Guardar devolución</button>
+    <button type="button" class="presu-btn-secundario" id="btnDevObraNada">✓ No sobró nada</button>
+    <button type="button" class="foto-modal-cancelar" id="btnCancelarDevObra">Cancelar</button>
+  </div>
+</div>
+
 <!-- v1.12: ALMACÉN · compra a mano (con foto del ticket y de cada artículo) -->
 <div class="foto-modal" id="almCompraSheet">
   <div class="foto-modal-box">
@@ -3163,7 +3198,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.27 · 7 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.28 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3184,7 +3219,9 @@
     NO_ES_TICKET: 'Esa foto no parece un ticket ni una factura.',
     NO_SE_PUDO_LEER: 'No se pudo leer el ticket. Haz otra foto más cerca y con luz, o apúntalo a mano.',
     IA_NO_DISPONIBLE: 'La lectura de tickets no está disponible ahora. Apúntalo a mano.',
-    IA_OCUPADA: 'La lectura de tickets está ocupada. Prueba en un minuto.'
+    IA_OCUPADA: 'La lectura de tickets está ocupada. Prueba en un minuto.',
+    DEVUELVE_DE_MAS: 'No puedes devolver más de lo que se llevó la obra.',
+    ALMACEN_APAGADO: 'El almacén está apagado (Ajustes → Almacén).'
   };
 
   function errorDeBase(codigo){
@@ -3274,7 +3311,7 @@
     };
   })();
 
-  const RPC_LECTURA = ['listar_suelos', 'yo_suelos', 'equipo_suelos', 'almacen_suelos', 'movimientos_almacen_suelos', 'coste_almacen_obras_suelos'];
+  const RPC_LECTURA = ['listar_suelos', 'yo_suelos', 'equipo_suelos', 'almacen_suelos', 'movimientos_almacen_suelos', 'coste_almacen_obras_suelos', 'material_obra_suelos'];
   // Lo que se puede guardar sin cobertura y mandar después.
   const COLA_CREAR = ['proyecto_historial', 'pendientes', 'materiales_obra', 'notas_cliente', 'abonos', 'gastos', 'fotos_obra', 'citas'];
   const COLA_ACTUALIZAR = ['pendientes', 'materiales_obra', 'citas'];
@@ -7779,7 +7816,7 @@
   // web, contraseña ni buscadores. Los cajones que se pintan después también lo reciben (vigilante).
   const CAMPOS_DICTABLES = new Set(['citaNota','citaAsunto','citaDireccion','leadManualNota','textareaNotaInterna',
     'textareaMensajeCliente','cliComentario','pDireccion','obraDireccion','pasoTexto','cliPasoTexto','matNombre',
-    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente','almSalidaNota','almCompraTienda','almEdNombre']);
+    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente','almSalidaNota','almCompraTienda','almEdNombre','devObraNota']);
   const botonesDictar = {};   // id del cajón → su botón
   // Que tocar el botón no quite el foco a un cajón que ya se está escribiendo (el teclado no se cierra).
   function crearBotonDictar(id){
@@ -9792,6 +9829,7 @@
     contenedor.innerHTML = htmlCabeceraObra(proyecto, null) + '<div class="loading">Cargando…</div>';
     try{
       const costePromesa = cargarCosteAlmacen(proyecto.id);
+      const almObraPromesa = cargarMaterialObraAlmacen(proyecto.id);
       let datos = detalleProyectoCache[proyecto.nombre];
       if(!datos){
         // Todo lo de la obra se pide por su número de proyecto (ya no por el nombre).
@@ -9813,6 +9851,7 @@
         detalleProyectoCache[proyecto.nombre] = datos;
       }
       datos.costeAlmacen = await costePromesa;
+      datos.almacenObra = await almObraPromesa;
       renderProyectoDetalleContenido(contenedor, datos, proyecto);
     } catch(err){
       contenedor.innerHTML = htmlCabeceraObra(proyecto, null) + '<div class="empty"><h3>No se pudo cargar</h3></div>';
@@ -9936,6 +9975,10 @@
       const falta = Math.round(((parseFloat(proyecto.ingreso) || 0) - (o.cobrado || 0)) * 100) / 100;
       if(falta > 0) items.push(fila('💶 Terminada y faltan <b>' + euros(falta) + '</b> por cobrar.', '<button type="button" class="ahora-btn" data-ir="dinero">Cobrar</button>', true));
     }
+    // 6b) Terminada con material del almacén en la obra: ¿sobró algo? (v1.28)
+    if(proyecto.estado === 'finalizado' && o.almacenObra && !o.almacenObra.revisado && enObraAlmacen(o.almacenObra).length){
+      items.push(fila('↩️ Obra terminada: ¿sobró material del almacén? Devuélvelo.', '<button type="button" class="ahora-btn" data-devolver-sobrante>Devolver</button>'));
+    }
     // 7) Material del almacén sin precio
     if(o.finanzas && o.costeAlmacen && articulosSinPrecio(o.costeAlmacen).length){
       items.push(fila('🏬 Salió material del almacén sin precio: no cuenta en la ganancia.', '<button type="button" class="ahora-btn" data-poner-precio-ahora>Poner precio</button>'));
@@ -10019,6 +10062,36 @@
     } finally {
       if(boton){ boton.disabled = false; boton.textContent = antes; }
     }
+  }
+
+  // v1.28: lo que se llevó la obra del almacén, por artículo (sin precios; cualquiera que vea la obra).
+  // null = sin almacén o la base aún no tiene la función: entonces no se enseña nada.
+  async function cargarMaterialObraAlmacen(proyectoId){
+    if(proyectoId == null) return null;
+    try{
+      const r = await rpc('material_obra_suelos', { p_proyecto: proyectoId });
+      return r && r.activo && Array.isArray(r.articulos) ? r : null;
+    } catch(err){ return null; }
+  }
+  function enObraAlmacen(almObra){
+    return almObra ? (almObra.articulos || []).filter(a => (parseFloat(a.en_obra) || 0) > 0) : [];
+  }
+  function htmlAlmacenEnObra(almObra){
+    if(!almObra || !(almObra.articulos || []).length) return '';
+    const hay = enObraAlmacen(almObra).length > 0;
+    const filas = almObra.articulos.map(a => {
+      const salio = parseFloat(a.salio) || 0, volvio = parseFloat(a.volvio) || 0, queda = parseFloat(a.en_obra) || 0;
+      return `<div class="dev-alm-linea">
+        <span><span class="dev-alm-nombre">${escapeHtml(a.articulo)}</span><span class="dev-alm-meta">Salió ${numAlm(salio)} ${escapeHtml(a.unidad)}${volvio ? ' · volvió ' + numAlm(volvio) : ''}</span></span>
+        <span class="dev-alm-cant">${queda > 0 ? 'En la obra: ' + numAlm(queda) + ' ' + escapeHtml(a.unidad) : '✓ Todo vuelto'}</span>
+      </div>`;
+    }).join('');
+    return `
+      <div class="proyecto-grupo" id="grupoAlmacenObra">
+        <div class="proyecto-header"><h3 class="proyecto-nombre">🏬 Del almacén</h3></div>
+        <div class="dev-alm-lista">${filas}</div>
+        ${hay ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-devolver-sobrante>↩️ Devolver sobrante</button>' : ''}
+      </div>`;
   }
 
   // v1.16: material del almacén que se llevó cada obra, a su precio (solo quien ve el dinero).
@@ -10264,7 +10337,7 @@
     const feedbackObra = renderBloqueFeedback(proyecto);
 
     contenedor.innerHTML = `
-      ${htmlCabeceraObra(proyecto, avisosAhoraObra(proyecto, datos, { finanzas: puedeVerFinanzas, cobrado: totalAbonos, costeAlmacen }), pendientes, datos.fotos)}
+      ${htmlCabeceraObra(proyecto, avisosAhoraObra(proyecto, datos, { finanzas: puedeVerFinanzas, cobrado: totalAbonos, costeAlmacen, almacenObra: datos.almacenObra }), pendientes, datos.fotos)}
       ${feedbackObra ? `<div id="obraFeedbackWrap" class="obra-feedback-fuera">${feedbackObra}</div>` : ''}
       ${htmlPestanasObra(pestanas, pestanaActiva)}
 
@@ -10282,7 +10355,7 @@
 
 `)}
 
-      ${panel('material', htmlMaterialObra(datos.materiales || []))}
+      ${panel('material', htmlMaterialObra(datos.materiales || []) + htmlAlmacenEnObra(datos.almacenObra))}
 
       ${puedeVerFinanzas ? panel('dinero', `
       <div class="dinero-panel-row" style="margin:12px 15px 14px;">
@@ -10424,6 +10497,7 @@
     const verMasObra = contenedor.querySelector('.obra-ver-mas');
     if(verMasObra) verMasObra.addEventListener('click', ()=>{ cardObra.classList.toggle('ver-todo'); limitarFilasObra(cardObra); });
     contenedor.querySelectorAll('[data-hacer-presupuesto]').forEach(b => b.addEventListener('click', ()=> hacerPresupuestoDeObra(proyecto)));
+    contenedor.querySelectorAll('[data-devolver-sobrante]').forEach(b => b.addEventListener('click', ()=> abrirDevolverObra(proyecto, datos.almacenObra)));
     contenedor.querySelectorAll('[data-editar-paso]').forEach(b => b.addEventListener('click', ()=>{ if(puedePlanificarObra()) abrirPasoSheet(proyecto); }));
     const obraFeedbackWrap = contenedor.querySelector('#obraFeedbackWrap');
     if(obraFeedbackWrap) conectarBotonesFeedback(proyecto, obraFeedbackWrap);
@@ -14337,6 +14411,96 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     }
   });
   document.getElementById('btnCancelarAlmSalida').addEventListener('click', ()=> document.getElementById('almSalidaSheet').classList.remove('active'));
+
+  // ---------- v1.28: devolver de una vez lo que sobró de una obra ----------
+  let devObra = null;          // { proyecto, articulos }
+  let devObraFotoBlob = null;
+  function abrirDevolverObra(proyecto, almObra){
+    const articulos = enObraAlmacen(almObra);
+    if(!articulos.length){ toast('No queda material del almacén en esta obra.'); return; }
+    devObra = { proyecto, articulos };
+    devObraFotoBlob = null;
+    pintarFotoMini(document.getElementById('devObraFotoMini'), null, null, '📦');
+    document.getElementById('btnDevObraQuitar').classList.add('oculto');
+    document.getElementById('devObraNota').value = '';
+    document.getElementById('devObraNombre').textContent = proyecto.nombre || '';
+    document.getElementById('devObraFilas').innerHTML = articulos.map((a, i) => {
+      const queda = parseFloat(a.en_obra) || 0;
+      return `<div class="dev-fila">
+        <div class="dev-fila-cab"><b>${escapeHtml(a.articulo)}</b><span>En la obra: ${numAlm(queda)} ${escapeHtml(a.unidad)}</span></div>
+        <div class="dev-fila-ctrl">
+          <input type="number" min="0" step="any" inputmode="decimal" placeholder="¿Cuánto vuelve? (${escapeHtml(a.unidad)})" data-dev-i="${i}" aria-label="Cuánto vuelve de ${escapeHtml(a.articulo)}">
+          <button type="button" data-dev-todo="${i}">Todo</button>
+        </div>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('#devObraFilas [data-dev-todo]').forEach(b => b.addEventListener('click', ()=>{
+      const i = parseInt(b.dataset.devTodo, 10);
+      const inp = document.querySelector('#devObraFilas [data-dev-i="' + i + '"]');
+      if(inp) inp.value = String(parseFloat(devObra.articulos[i].en_obra) || 0);
+    }));
+    ['btnDevObraGuardar', 'btnDevObraNada'].forEach(id => { document.getElementById(id).disabled = false; });
+    document.getElementById('btnDevObraGuardar').textContent = 'Guardar devolución';
+    document.getElementById('devObraSheet').classList.add('active');
+  }
+  const alElegirFotoDev = async ev => {
+    const archivo = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if(!archivo) return;
+    try{ devObraFotoBlob = await reducirFoto(archivo, { max: 1600, calidad: 0.85 }); }
+    catch(err){ toast('No se pudo leer la foto.'); return; }
+    pintarFotoMini(document.getElementById('devObraFotoMini'), devObraFotoBlob, null, '📦');
+    document.getElementById('btnDevObraQuitar').classList.remove('oculto');
+  };
+  document.getElementById('btnDevObraCamara').addEventListener('click', ()=> document.getElementById('devObraFotoCamara').click());
+  document.getElementById('btnDevObraGaleria').addEventListener('click', ()=> document.getElementById('devObraFotoInput').click());
+  document.getElementById('devObraFotoCamara').addEventListener('change', alElegirFotoDev);
+  document.getElementById('devObraFotoInput').addEventListener('change', alElegirFotoDev);
+  document.getElementById('btnDevObraQuitar').addEventListener('click', ()=>{
+    devObraFotoBlob = null;
+    pintarFotoMini(document.getElementById('devObraFotoMini'), null, null, '📦');
+    document.getElementById('btnDevObraQuitar').classList.add('oculto');
+  });
+  async function guardarDevolucionObra(nada){
+    if(!devObra) return;
+    const lineas = [];
+    if(!nada){
+      for(const inp of document.querySelectorAll('#devObraFilas [data-dev-i]')){
+        if(inp.value.trim() === '') continue;
+        const a = devObra.articulos[parseInt(inp.dataset.devI, 10)];
+        const c = leerNumero(inp.value);
+        if(c == null || c < 0){ toast('Revisa la cantidad de ' + a.articulo + '.'); return; }
+        if(c === 0) continue;
+        if(c > (parseFloat(a.en_obra) || 0) + 0.0001){ toast('De ' + a.articulo + ' solo hay ' + numAlm(parseFloat(a.en_obra) || 0) + ' ' + a.unidad + ' en la obra.'); return; }
+        lineas.push({ articulo_id: a.articulo_id, cantidad: c });
+      }
+      if(!lineas.length){ toast('Escribe cuánto vuelve, o toca «No sobró nada».'); return; }
+    }
+    const btn = document.getElementById(nada ? 'btnDevObraNada' : 'btnDevObraGuardar');
+    ['btnDevObraGuardar', 'btnDevObraNada'].forEach(id => { document.getElementById(id).disabled = true; });
+    try{
+      let foto = null;
+      if(!nada && devObraFotoBlob){ btn.textContent = 'Subiendo foto…'; foto = await subirArchivo('foto_obra', devObraFotoBlob, 'image/jpeg'); }
+      if(!nada) btn.textContent = 'Guardando…';
+      await rpc('devolver_obra_suelos', { p_proyecto: devObra.proyecto.id, p_lineas: lineas, p_foto: foto,
+        p_nota: nada ? null : (document.getElementById('devObraNota').value.trim() || null) });
+      document.getElementById('devObraSheet').classList.remove('active');
+      toast(nada ? '✓ Apuntado: no sobró material.' : '↩️ Vuelve al almacén: ' + lineas.length + (lineas.length === 1 ? ' artículo' : ' artículos') + (foto ? ' (con foto)' : ''));
+      const proyecto = devObra.proyecto;
+      devObra = null;
+      await cargarAlmacenEstado(true);
+      pintarAlmacenEnInicio();
+      if(document.getElementById('view-almacen').classList.contains('active')){ pintarVistaAlmacen(); pintarMovimientosAlmacen(); }
+      if(document.getElementById('view-proyecto-detalle').classList.contains('active')) await recargarFichaObra(proyecto);
+    } catch(err){
+      toast(err.message || 'No se pudo guardar.');
+      ['btnDevObraGuardar', 'btnDevObraNada'].forEach(id => { document.getElementById(id).disabled = false; });
+      document.getElementById('btnDevObraGuardar').textContent = 'Guardar devolución';
+    }
+  }
+  document.getElementById('btnDevObraGuardar').addEventListener('click', ()=> guardarDevolucionObra(false));
+  document.getElementById('btnDevObraNada').addEventListener('click', ()=> guardarDevolucionObra(true));
+  document.getElementById('btnCancelarDevObra').addEventListener('click', ()=> document.getElementById('devObraSheet').classList.remove('active'));
 
   // Cuando algo llega a una obra (material «En obra» o pendiente resuelto): ¿sale del almacén?
   async function ofrecerSalidaAlmacen(texto, obra, cantidad, unidad){
