@@ -2240,7 +2240,6 @@
           <label class="presu-check"><input type="checkbox" id="pIva" checked> Incluir IVA (21%)</label>
         </div>
 
-        <button class="presu-btn-generar" id="btnPresupuestar">Presupuestar</button>
       </div>
     </div>
 
@@ -3346,7 +3345,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.43 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.44 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -6319,12 +6318,21 @@
     };
   }
 
-  document.getElementById('btnPresupuestar').addEventListener('click', ()=>{
-    ocultarPresupuestoGuardado();
+  // v1.44: sin botón «Presupuestar» (Carlos): el desglose sale y se recalcula solo en cuanto hay tipo de suelo,
+  // dificultad y m². Cualquier cambio a mano después de guardar vuelve a enseñar «Guardar» (como hacía el botón).
+  function calcularSolo(){
+    const listo = !bloqueChecklist.classList.contains('oculto') && (parseFloat(pM2.value) || 0) > 0;
+    if(!listo){ bloqueResultado.classList.add('oculto'); return; }
     calcularPresupuesto();
     bloqueResultado.classList.remove('oculto');
-    bloqueResultado.scrollIntoView({ behavior:'smooth', block:'start' });
-  });
+  }
+  ['input', 'change'].forEach(tipo => document.getElementById('view-presupuestador').addEventListener(tipo, (ev)=>{
+    const t = ev.target;
+    if(!t || !t.matches('input, select, textarea')) return;
+    if(t.closest('#bloqueResultado') || t.closest('#presuGuardado')) return;
+    if(presuGuardadoProyecto) ocultarPresupuestoGuardado();
+    calcularSolo();
+  }));
 
   function generarPdfPresupuesto(d, mostrarMargen){
     // mostrarMargen = true  -> PDF interno: línea "Margen comercial" visible, para uso propio.
@@ -6903,7 +6911,7 @@
     restaurarDatosFormulario(datosForm);
     actualizarBotonCrearProyecto();
     sustituirBorradorPresu(anterior);
-    toast('Cambia lo que haga falta, toca «Presupuestar» y luego «💾 Guardar cambios».');
+    toast('Cambia lo que haga falta (el total se recalcula solo) y luego toca «💾 Guardar cambios».');
   }
 
   // v2.64: tras guardar, recuadro para mandárselo al cliente: primero el mensaje y luego el PDF
@@ -6947,7 +6955,7 @@
         <button type="button" class="presu-btn-secundario" id="btnPresuAbrirObra">📂 Abrir</button>
       </div>`;
     caja.classList.remove('oculto');
-    // Ya guardado: se quita «Guardar presupuesto» para no crearlo dos veces (vuelve al tocar «Presupuestar»).
+    // Ya guardado: se quita «Guardar presupuesto» para no crearlo dos veces (vuelve al cambiar cualquier dato).
     document.getElementById('btnCrearProyecto').classList.add('oculto');
     const btnMsg = caja.querySelector('.presu-paso-mensaje');
     if(btnMsg) btnMsg.addEventListener('click', ()=>{
@@ -10288,7 +10296,7 @@
     });
     actualizarBotonCrearProyecto();
     sustituirBorradorPresu(anterior);
-    toast('Completa el presupuesto, toca «Presupuestar» y luego «💾 Guardar cambios».');
+    toast('Completa el presupuesto (el total sale solo) y luego toca «💾 Guardar cambios».');
   }
 
   // v1.19: lo que toca ahora en la obra (automático según cómo va), cada uno con su botón. Lo más urgente primero.
