@@ -318,6 +318,23 @@
       const wa = telefonoWhatsapp(empresa.telefono);
       const web = urlWeb(empresa.web);
 
+      // v1.58: «¿Seguimos avanzando?» lleva a los formularios de SueloPro que la empresa tiene encendidos
+      // (presupuesto y visita); si no tiene ninguno, a su web como antes.
+      let opciones = {};
+      try{
+        const rp = await fetch(SUPABASE_URL + '/rest/v1/rpc/empresa_publica_suelos', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+          body: JSON.stringify({ p_slug: empresa.slug || '' })
+        });
+        const pub = rp.ok ? await rp.json() : null;
+        if(pub && pub.opciones) opciones = pub.opciones;
+      } catch(e){}
+      const enlace = pag => pag + '?empresa=' + encodeURIComponent(empresa.slug || '');
+      const filasAvance = [];
+      if(opciones.presupuesto) filasAvance.push([enlace('presupuesto.html'), '¿Quieres saber cuánto te costaría?', 'Pide un presupuesto orientativo: material y metros, y te lo mandamos por WhatsApp.', false]);
+      if(opciones.visita) filasAvance.push([enlace('visita.html'), '¿Vamos a medir?', 'Pide una visita técnica gratis y sin compromiso.', false]);
+      if(!filasAvance.length && web) filasAvance.push([web, '¿Quieres saber cuánto te costaría?', 'Pide presupuesto o una visita en la web de ' + (empresa.nombre || 'la empresa') + '.', true]);
+
       const nombre = lead.nombre && lead.nombre !== '(no indicado)' ? lead.nombre : '';
       const mensajeWa = encodeURIComponent(`Hola, vi mi simulación y me gustaría avanzar con el cambio de suelo.`);
 
@@ -345,15 +362,15 @@
             ${wa ? `<a href="https://wa.me/${wa}?text=${mensajeWa}" class="btn btn-wa">💬 Hablar con ${escapeHtml(empresa.nombre || 'la empresa')}</a>` : ''}
           </div>
 
-          ${web ? `<div class="sim-avance-eyebrow">¿Seguimos avanzando?</div>
+          ${filasAvance.length ? `<div class="sim-avance-eyebrow">¿Seguimos avanzando?</div>
           <div class="sim-avance-bloque">
-            <a href="${escapeHtml(web)}" class="sim-avance-fila" target="_blank" rel="noopener">
+            ${filasAvance.map(([url, pregunta, sub, fuera]) => `<a href="${escapeHtml(url)}" class="sim-avance-fila"${fuera ? ' target="_blank" rel="noopener"' : ''}>
               <div class="sim-avance-texto">
-                <span class="sim-avance-pregunta">¿Quieres saber cuánto te costaría?</span>
-                <span class="sim-avance-sub">Pide presupuesto o una visita en la web de ${escapeHtml(empresa.nombre || 'la empresa')}.</span>
+                <span class="sim-avance-pregunta">${escapeHtml(pregunta)}</span>
+                <span class="sim-avance-sub">${escapeHtml(sub)}</span>
               </div>
               <span class="sim-avance-flecha">→</span>
-            </a>
+            </a>`).join('')}
           </div>` : ''}
         </div>
         <div class="sim-section-espacio"></div>

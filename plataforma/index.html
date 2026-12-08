@@ -280,6 +280,15 @@
         </form>
       </div>
 
+      <div class="seccion" id="fFormularios" hidden>
+        <h3>📋 Formularios y simulación</h3>
+        <div class="tarjeta pila">
+          <div class="ayuda" style="margin:0">Lo que tiene encendido esta empresa. Su enlace sale en Ajustes → Enlaces de su panel y lo que llega entra como lead. El dueño no puede cambiarlo.</div>
+          <div id="fFormLista" class="pila"></div>
+          <div class="ayuda mono" id="fSimGasto" style="margin:0"></div>
+        </div>
+      </div>
+
       <div class="seccion" id="fOpcionesIA" hidden>
         <h3>✨ Leer tickets con IA</h3>
         <div class="tarjeta pila">
@@ -298,7 +307,7 @@
       </div>
     </section>
 
-    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.7 · [autonomIA <b>Lab</b>]</a></footer>
+    <footer><a class="marca" href="https://autonomialab.es" target="_blank" rel="noopener">SueloPro · Plataforma v1.8 · [autonomIA <b>Lab</b>]</a></footer>
   </main>
 </div>
 
@@ -567,6 +576,9 @@
       ['Panel (para entrar)', BASE + 'panel.html?empresa=' + encodeURIComponent(e.slug)],
       ['Invitación al equipo', BASE + 'panel.html?unirse=' + encodeURIComponent(e.slug)],
       ['Simulador para sus clientes', BASE + 'simulador.html?empresa=' + encodeURIComponent(e.slug)],
+      ['Pide presupuesto', BASE + 'presupuesto.html?empresa=' + encodeURIComponent(e.slug)],
+      ['Pide visita técnica', BASE + 'visita.html?empresa=' + encodeURIComponent(e.slug)],
+      ['Asesor de suelo', BASE + 'asesor.html?empresa=' + encodeURIComponent(e.slug)],
       ['Página legal', BASE + 'legal.html?empresa=' + encodeURIComponent(e.slug)]
     ];
   }
@@ -628,14 +640,43 @@
   // la llave de IA de autonomIA Lab: aquí se enciende y se ve lo gastado este mes.
   let opcionesIA = null;
   async function cargarOpcionesIA(id){
-    $('fOpcionesIA').hidden = true;
+    $('fOpcionesIA').hidden = true; $('fFormularios').hidden = true;
     try{ opcionesIA = await rpc('plataforma_opciones_empresa_suelos', { p_id: id }); }
     catch(err){ opcionesIA = null; return; } // sin la base aplicada, no sale
     if(!fichaActual || fichaActual.id !== id || !opcionesIA) return;
     pintarOpcionesIA();
   }
+  // v1.8: formularios (simulador, presupuesto, visita, asesor) y «✨ Simular con IA»: solo se encienden aquí.
+  const OPCIONES_FORM = [
+    ['simulador', '📷 Simulador', 'El cliente sube la foto de su habitación y deja su WhatsApp.'],
+    ['form_presupuesto', '📋 Pide presupuesto', 'Material, m², rodapié, muebles y acceso; llega con el presupuesto rápido.'],
+    ['form_visita', '🏠 Pide visita técnica', 'Zona y teléfono.'],
+    ['asesor', '🧭 Asesor de suelo', 'Preguntas que recomiendan uno de sus suelos; no crea lead (lleva a los otros).'],
+    ['simulacion_ia', '✨ Simular con IA', 'En la ficha del lead, «Simular con IA» hace la simulación sola (unos 4 céntimos cada una, de tu llave de Gemini). Tope: 20 al día y 200 al mes.']
+  ];
+  function pintarFormularios(){
+    const o = opcionesIA;
+    if(!o || !('simulador' in o)){ $('fFormularios').hidden = true; return; }
+    $('fFormularios').hidden = false;
+    $('fFormLista').innerHTML = OPCIONES_FORM.map(([k, t, d]) => `<div style="display:flex; gap:10px; align-items:center; justify-content:space-between;">
+        <div><b>${t}</b> · ${o[k] ? '<span style="color:#22C55E">encendido</span>' : '<span style="opacity:.7">apagado</span>'}<div class="ayuda" style="margin:2px 0 0">${d}</div></div>
+        <button class="btn ${o[k] ? 'btn-rojo' : 'btn-verde'}" type="button" data-opcion="${k}" style="flex:none">${o[k] ? 'Apagar' : 'Encender'}</button>
+      </div>`).join('');
+    $('fSimGasto').textContent = `Este mes: ${o.simulaciones_mes || 0} simulaciones con IA · unos ${((o.simulaciones_mes || 0) * 0.04).toFixed(2).replace('.', ',')} $`;
+    $('fFormLista').querySelectorAll('[data-opcion]').forEach(b => b.addEventListener('click', async () => {
+      const e = fichaActual; if(!e || !opcionesIA) return;
+      const k = b.dataset.opcion, activo = !opcionesIA[k];
+      b.disabled = true;
+      try{
+        opcionesIA = await rpc('plataforma_opcion_suelos', { p_id: e.id, p_opcion: k, p_activo: activo });
+        pintarOpcionesIA();
+        toast((OPCIONES_FORM.find(x => x[0] === k) || [, k])[1] + (activo ? ' encendido' : ' apagado'));
+      } catch(err){ toast(textoError(err)); b.disabled = false; }
+    }));
+  }
   function pintarOpcionesIA(){
     const o = opcionesIA;
+    pintarFormularios();
     $('fOpcionesIA').hidden = false;
     $('fIATexto').textContent = (o.leer_tickets
       ? 'Encendida: en «🧾 Nueva compra», tras la foto del ticket sale «✨ Leer ticket» y se rellenan tienda, fecha y artículos. '

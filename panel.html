@@ -1085,6 +1085,10 @@
     cursor:pointer;
   }
   .lead-simulacion-ia-btn:disabled{ opacity:0.6; }
+  .lead-simulacion-auto{ background:var(--ocre); color:#fff; font-size:0.9rem; padding:13px; }
+  .lead-simulacion-auto-nota{ margin:0; font-size:0.76rem; color:var(--walnut-soft); text-align:center; }
+  .lead-simulacion-auto.destacar{ box-shadow:0 0 0 3px var(--ocre); }
+  .lead-simulacion-ia-btn.manual{ background:transparent; color:var(--azulejo); border:1px solid var(--azulejo); }
   .lead-simulacion-ia-btn.secundario{ background:transparent; color:var(--azulejo); border:none; padding:2px 0; font-family:var(--letra-texto); font-size:0.8rem; font-weight:500; text-decoration:underline; text-underline-offset:2px; align-self:center; }
   .lead-simulacion-separador{
     text-align:center; font-size:0.72rem; color:var(--walnut-soft);
@@ -2727,15 +2731,8 @@
     </div>
 
     <div class="presu-divider" style="margin-top:20px;">Enlaces</div>
-    <div id="enlaceSimuladorBloque" class="oculto" style="margin-bottom:12px;">
-      <label style="display:block; font-weight:600; margin-bottom:4px;">📷 Enlace de tu simulador</label>
-      <p style="font-size:0.82rem; margin:0 0 6px; opacity:0.8;">Ponlo en tu web, tu WhatsApp o tus redes: el cliente sube la foto de su habitación y te llega como lead.</p>
-      <input type="text" id="enlaceSimulador" readonly style="width:100%; font-family:'IBM Plex Mono',monospace; font-size:0.78rem;">
-      <div style="display:flex; gap:8px; margin-top:8px;">
-        <button type="button" class="pd-link" id="btnCompartirSimulador" style="margin:0; flex:1;">📤 Compartir</button>
-        <a href="#" target="_blank" rel="noopener" class="pd-link" id="btnAbrirSimulador" style="margin:0; flex:1; text-align:center;">👁️ Ver</a>
-      </div>
-    </div>
+    <!-- v1.58: un enlace por cada formulario que la empresa tiene encendido (los enciende la plataforma) -->
+    <div id="enlacesFormularios"></div>
     <a href="#" target="_blank" rel="noopener" id="enlaceMiWeb" class="pd-link oculto" style="margin:0;">🌐 Ver mi página web</a>
   </div>
 </section>
@@ -3438,7 +3435,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.57 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.58 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3949,9 +3946,18 @@
     } else {
       permisosActuales = [];
     }
-    if(perfilActual){ aplicarColorMarca(empresaActual().color); pintarMarcaEmpresa(); guardarMarcaEnMovil(); ponerAppDeEmpresa(); }
+    if(perfilActual){ aplicarColorMarca(empresaActual().color); pintarMarcaEmpresa(); guardarMarcaEnMovil(); ponerAppDeEmpresa(); cargarOpcionesEmpresa(); }
   }
   let cuentaDeOtroNegocio = false;
+  // v1.58: opciones que enciende la plataforma (formularios y «✨ Simular con IA»). Sin la base nueva: solo el simulador.
+  let opcionesEmpresa = null;
+  async function cargarOpcionesEmpresa(){
+    try{ opcionesEmpresa = await rpcDirecto('opciones_suelos', {}); }
+    catch(err){ opcionesEmpresa = null; return; }
+    pintarEnlaceSimulador();
+    if(opcionesEmpresa && opcionesEmpresa.simulacion_ia && typeof leadsCargados !== 'undefined' && leadsCargados && typeof cargarLeads === 'function') cargarLeads();
+  }
+  function simulacionIAEncendida(){ return !!(opcionesEmpresa && opcionesEmpresa.simulacion_ia); }
 
   async function iniciarSesion(email, password){
     const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
@@ -5303,7 +5309,7 @@
     foto: ()=> true,
     gasto: ()=> puedeVerFinanzasMenu(),
     ingreso: ()=> puedeVerFinanzasMenu(),
-    simulacion: ()=> (tienePermiso('gestionar_leads') || tienePermiso('subir_simulaciones')) && !!slugEmpresa(),
+    simulacion: ()=> (tienePermiso('gestionar_leads') || tienePermiso('subir_simulaciones')) && !!slugEmpresa() && !(opcionesEmpresa && opcionesEmpresa.simulador === false),
     compra: ()=> !!(almacenEstado && almacenEstado.activo)
   };
   const ACCION_NUEVO = {
@@ -5481,8 +5487,9 @@
     if(ganado) sig = { titulo: 'Ganado 🎉', detalle: 'Ya es cliente: el trabajo sigue en su obra (Proyectos).', tono: 'ok', etiqueta: 'Hecho' };
     else if(perdido) sig = { titulo: 'Cerrado', detalle: 'No le interesó. Si vuelve a escribir, cámbialo de estado arriba (▾).', tono: 'gris', etiqueta: 'Cerrado' };
     else if(f === 'Simulador' && !l.foto_resultado_url){
-      sig = { titulo: 'Hacer la simulación', detalle: l.foto_url ? 'Manda su foto a Gemini y sube aquí la foto simulada.' : 'Sube aquí la foto simulada.',
-        botones: [B('hacer_sim', l.foto_url ? '📤 Hacer con Gemini' : '📤 Subir simulación')], tono: diasDesde(l.created_at) >= 1 ? 'aviso' : '' };
+      const conIA = l.foto_url && simulacionIAEncendida();
+      sig = { titulo: 'Hacer la simulación', detalle: conIA ? 'Elige el suelo y la IA la hace en unos segundos.' : l.foto_url ? 'Manda su foto a Gemini y sube aquí la foto simulada.' : 'Sube aquí la foto simulada.',
+        botones: [B('hacer_sim', conIA ? '✨ Simular con IA' : l.foto_url ? '📤 Hacer con Gemini' : '📤 Subir simulación')], tono: diasDesde(l.created_at) >= 1 ? 'aviso' : '' };
     } else if(f === 'Simulador' && !l.enlace_enviado_at){
       sig = { titulo: 'Enviarle la simulación', detalle: 'Ya está hecha · falta mandársela por WhatsApp.', botones: [B('enviar_sim', '💬 Enviar por WhatsApp')] };
     } else if(f === 'Simulador' && !conVisita && !presuEnviado){
@@ -5541,6 +5548,8 @@
     };
     if(accion === 'hacer_sim'){
       abrirLeadCard(card, true);
+      const auto = card.querySelector('.lead-simulacion-auto'); // v1.58: con «Simular con IA», se elige el suelo y se toca
+      if(auto){ const sel = card.querySelector('.lead-simulacion-material'); (sel || auto).scrollIntoView({ behavior: 'smooth', block: 'center' }); auto.classList.add('destacar'); setTimeout(()=> auto.classList.remove('destacar'), 1600); return; }
       const gem = card.querySelector('.lead-simulacion-compartir');
       if(gem){ gem.click(); return; }
       const subir = card.querySelector('.lead-simulacion-subir-btn');
@@ -5617,7 +5626,9 @@
           <option value="tarima de madera maciza">Tarima de madera maciza</option>
           <option value="tarima exterior WPC">Tarima exterior WPC</option>
         </select>
-        <button type="button" class="lead-simulacion-ia-btn lead-simulacion-compartir" data-lead-id="${idLead}">📤 Enviar a Gemini (foto + instrucción)</button>
+        ${simulacionIAEncendida() ? `<button type="button" class="lead-simulacion-ia-btn lead-simulacion-auto" data-lead-id="${idLead}">✨ Simular con IA</button>
+        <p class="lead-simulacion-auto-nota">En unos segundos sale la simulación, lista para enviar. O hazla tú a mano:</p>` : ''}
+        <button type="button" class="lead-simulacion-ia-btn lead-simulacion-compartir${simulacionIAEncendida() ? ' manual' : ''}" data-lead-id="${idLead}">📤 Enviar a Gemini (foto + instrucción)</button>
         <button type="button" class="lead-simulacion-ia-btn secundario" data-lead-id="${idLead}">¿No funciona? Copiar instrucción y abrir Gemini</button>
       </div>
     ` : '';
@@ -5678,6 +5689,49 @@
       else toast('No se pudo compartir la foto. Usa «Copiar instrucción y abrir Gemini».');
     } finally {
       boton.disabled = false; boton.textContent = textoBoton;
+    }
+  }
+
+  // v1.58: «✨ Simular con IA» (opción de pago que enciende la plataforma). La Edge Function «simulacion-suelos»
+  // pide permiso a la base, manda la foto a Gemini y deja la simulación guardada en el lead.
+  const ERRORES_SIMULACION_IA = {
+    OPCION_APAGADA: 'Tu empresa no tiene «Simular con IA». Hazla a mano con Gemini.',
+    SIN_PERMISO: 'No tienes permiso para hacer simulaciones.',
+    DEMASIADAS_SIMULACIONES: 'Has llegado al tope de simulaciones con IA de hoy o de este mes. Hazla a mano con Gemini.',
+    SIN_FOTO: 'Este lead no tiene foto.',
+    LEAD_NO_VALIDO: 'No se encontró este lead.',
+    IA_NO_DISPONIBLE: 'La simulación con IA no está disponible ahora. Hazla a mano con Gemini.',
+    IA_SIN_SALDO: 'La IA ha llegado a su límite. Hazla a mano con Gemini y avisa a autonomIA Lab.',
+    NO_SE_PUDO_SIMULAR: 'La IA no pudo hacer esta simulación. Prueba otra vez o hazla a mano.',
+    SESION_CADUCADA: 'Tu sesión ha caducado. Vuelve a entrar.'
+  };
+  async function simularConIA(boton){
+    const leadId = boton.dataset.leadId;
+    const select = document.getElementById('materialIa' + leadId);
+    const material = select ? select.value : 'tarima laminada';
+    const texto = boton.textContent;
+    boton.disabled = true; boton.textContent = '✨ Haciendo la simulación… (unos segundos)';
+    try{
+      const token = await tokenVigente();
+      const res = await fetch(SUPABASE_URL + '/functions/v1/simulacion-suelos', {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + (token || ''), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lead: Number(leadId), material })
+      });
+      let data = null;
+      try{ data = await res.json(); } catch(e){}
+      if(!res.ok || !data || !data.fotoResultadoUrl){
+        toast(ERRORES_SIMULACION_IA[data && data.codigo] || 'No se pudo hacer la simulación. Prueba otra vez o hazla a mano.');
+        return;
+      }
+      const lead = (typeof leads !== 'undefined' ? leads : []).find(l => String(l.id) === String(leadId));
+      if(lead){ lead.foto_resultado_url = data.fotoResultadoUrl; lead.resultado_token = data.token; }
+      toast('✨ Simulación lista. Ya puedes enviársela.');
+      cargarLeads();
+    } catch(err){
+      toast('No hay conexión. Prueba otra vez en un momento.');
+    } finally {
+      boton.disabled = false; boton.textContent = texto;
     }
   }
 
@@ -5993,6 +6047,8 @@
           guardarEnvioLead(leadSim, cambios);
         });
       }
+      const btnAuto = card.querySelector('.lead-simulacion-auto');
+      if(btnAuto) btnAuto.addEventListener('click', ()=> simularConIA(btnAuto));
       const btnCompartir = card.querySelector('.lead-simulacion-compartir');
       if(btnCompartir){
         btnCompartir.addEventListener('click', ()=> enviarAGemini(btnCompartir));
@@ -14256,15 +14312,52 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   function enlaceSimuladorEmpresa(){
     return enlaceSimuladorDeSlug(ajustesConfig && ajustesConfig.negocio_slug);
   }
-  function pintarEnlaceSimulador(){
-    const bloque = document.getElementById('enlaceSimuladorBloque');
-    const url = enlaceSimuladorEmpresa();
-    bloque.classList.toggle('oculto', !url);
-    if(!url) return;
-    document.getElementById('enlaceSimulador').value = url;
-    document.getElementById('btnAbrirSimulador').href = url;
+  // v1.58: Ajustes → Enlaces: simulador, presupuesto, visita y asesor, solo los encendidos (la plataforma los enciende).
+  const ENLACES_FORMULARIOS = [
+    { col: 'simulador', pagina: 'simulador.html', titulo: '📷 Enlace de tu simulador', texto: 'El cliente sube la foto de su habitación y te llega como lead «Simulador».',
+      compartir: 'Sube una foto de tu habitación y te enseñamos cómo quedaría con un suelo nuevo:', titular: '¿Cómo quedaría tu suelo?' },
+    { col: 'form_presupuesto', pagina: 'presupuesto.html', titulo: '📋 Enlace de «Pide presupuesto»', texto: 'Material, m², rodapié, muebles y acceso: te llega como lead «Presupuesto» con el presupuesto rápido listo.',
+      compartir: 'Pide tu presupuesto orientativo en un minuto:', titular: 'Pide tu presupuesto' },
+    { col: 'form_visita', pagina: 'visita.html', titulo: '🏠 Enlace de «Pide visita técnica»', texto: 'Zona y teléfono: te llega como lead «Visita técnica».',
+      compartir: 'Pide una visita técnica gratis y sin compromiso:', titular: 'Pide tu visita técnica' },
+    { col: 'asesor', pagina: 'asesor.html', titulo: '🧭 Enlace del asesor de suelo', texto: 'Unas preguntas y le recomienda un suelo de los tuyos; desde ahí pide presupuesto, visita o simulación.',
+      compartir: '¿Qué suelo te conviene? Responde unas preguntas rápidas:', titular: '¿Qué suelo te conviene?' }
+  ];
+  function formularioEncendido(col){
+    if(ajustesConfig && col in ajustesConfig) return !!ajustesConfig[col];
+    if(opcionesEmpresa){ const k = { simulador: 'simulador', form_presupuesto: 'presupuesto', form_visita: 'visita', asesor: 'asesor' }[col]; if(k in opcionesEmpresa) return !!opcionesEmpresa[k]; }
+    return col === 'simulador'; // base sin las opciones: solo el simulador, como antes
   }
-  document.getElementById('btnCompartirSimulador').addEventListener('click', ()=> compartirEnlaceSimulador(enlaceSimuladorEmpresa()));
+  function enlaceFormulario(f){
+    const slug = (ajustesConfig && ajustesConfig.negocio_slug) || slugEmpresa();
+    return slug ? location.origin + '/' + f.pagina + '?empresa=' + encodeURIComponent(slug) : '';
+  }
+  function pintarEnlaceSimulador(){
+    const caja = document.getElementById('enlacesFormularios');
+    if(!caja) return;
+    const lista = ENLACES_FORMULARIOS.filter(f => formularioEncendido(f.col) && enlaceFormulario(f));
+    caja.innerHTML = lista.map(f => `<div class="enlace-form" style="margin-bottom:14px;">
+        <label style="display:block; font-weight:600; margin-bottom:4px;">${escapeHtml(f.titulo)}</label>
+        <p style="font-size:0.82rem; margin:0 0 6px; opacity:0.8;">${escapeHtml(f.texto)}</p>
+        <input type="text" readonly value="${escapeHtml(enlaceFormulario(f))}" style="width:100%; font-family:'IBM Plex Mono',monospace; font-size:0.78rem;">
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="pd-link" data-compartir-form="${f.col}" style="margin:0; flex:1;">📤 Compartir</button>
+          <a href="${escapeHtml(enlaceFormulario(f))}" target="_blank" rel="noopener" class="pd-link" style="margin:0; flex:1; text-align:center;">👁️ Ver</a>
+        </div>
+      </div>`).join('') || '<p style="font-size:0.84rem; opacity:0.8; margin:0 0 12px;">Tu empresa no tiene formularios activos. Pídelos a autonomIA Lab.</p>';
+    caja.querySelectorAll('[data-compartir-form]').forEach(b => b.addEventListener('click', ()=>{
+      const f = ENLACES_FORMULARIOS.find(x => x.col === b.dataset.compartirForm);
+      compartirEnlace(enlaceFormulario(f), f.titular, f.compartir);
+    }));
+  }
+  async function compartirEnlace(url, titulo, texto){
+    if(!url){ toast('Tu empresa aún no tiene enlace.'); return; }
+    if(navigator.share){
+      try{ await navigator.share({ title: titulo, text: texto, url }); } catch(err){ /* cerró el menú de compartir */ }
+      return;
+    }
+    try{ await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch(err){ toast(url); }
+  }
   async function compartirEnlaceSimulador(url){
     if(!url){ toast('Tu empresa aún no tiene enlace de simulador.'); return; }
     if(navigator.share){

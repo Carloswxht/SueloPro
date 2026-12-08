@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pide tu visita técnica</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Pide una visita técnica gratuita: medimos en tu casa y te damos el presupuesto cerrado.">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1E252D">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Pide tu visita técnica">
+<meta property="og:description" content="Pide una visita técnica gratuita: medimos en tu casa y te damos el presupuesto cerrado.">
+<meta property="og:image" content="https://suelos.autonomialab.es/icons/icon-512.png">
+<link rel="stylesheet" href="formularios.css?v=1.58">
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand" id="marcaEmpresa">&nbsp;</div>
+  </div>
+</header>
+
+<section class="sim-hero">
+  <div class="wrap">
+    <span class="sim-eyebrow">Visita técnica gratis</span>
+    <h1 class="sim-title" id="fmTitulo">Vamos a <em>medir</em> sin compromiso.</h1>
+  </div>
+</section>
+
+<section class="sim-section-espacio">
+  <div class="wrap">
+    <div class="sim-card" id="fmCard"></div>
+    <div id="fmOtros"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-brand" id="pieMarca"></div>
+    <div class="footer-bottom">
+      <span id="pieTexto"></span>
+      <span><a href="legal.html" id="pieLegal">Aviso legal y privacidad</a> · Formularios de SueloPro</span>
+    </div>
+  </div>
+</footer>
+
+<script src="formularios.js?v=1.58"></script>
+<script>
+  // 🏠 «Pide visita técnica» (v1.58): zona y teléfono. Entra como lead «Visita técnica».
+  const V = { zona: '', nombre: '', telefono: '' };
+  function pasoZona(){
+    mostrarTitulo(true);
+    tarjeta().innerHTML = `${progreso(40)}<div class="sim-step-label">Paso 1 de 2</div>
+      <h2 class="sim-step-title">¿En qué zona o barrio está la casa?</h2>
+      <div class="sim-group"><label for="fmZona">Zona, barrio o pueblo</label><input type="text" id="fmZona" placeholder="Ej.: Triana, Dos Hermanas…" value="${escapeHtml(V.zona)}"></div>
+      <p class="fm-nota" style="margin:0 0 14px">La visita es gratis y sin compromiso: vamos, medimos y te damos el presupuesto cerrado.</p>
+      <button type="button" class="btn btn-primary sim-btn-enviar" id="fmSig">Siguiente</button>
+      <p class="sim-status" id="fmStatusZona"></p>`;
+    const sig = ()=>{
+      V.zona = document.getElementById('fmZona').value.trim();
+      if(!V.zona){ const st = document.getElementById('fmStatusZona'); st.className = 'sim-status sim-status-error'; st.textContent = 'Escribe la zona para saber si llegamos.'; return; }
+      pasoDatos();
+    };
+    document.getElementById('fmSig').addEventListener('click', sig);
+    document.getElementById('fmZona').addEventListener('keydown', e => { if(e.key === 'Enter') sig(); });
+  }
+  function pasoDatos(){
+    mostrarTitulo(false);
+    tarjeta().innerHTML = htmlDatosContacto({
+      cabecera: progreso(90) + `<div class="sim-step-label">Paso 2 de 2</div><p class="fm-nota">Zona: <b>${escapeHtml(V.zona)}</b></p>`,
+      pregunta: '¿A quién y a qué teléfono confirmamos la visita?', etiquetaTelefono: 'Teléfono o WhatsApp',
+      boton: 'Pedir visita', nombre: V.nombre, telefono: V.telefono, volver: pasoZona
+    });
+    conectarDatosContacto({
+      volver: pasoZona,
+      datos: ()=>({ formulario: 'Visita técnica', zona: V.zona }),
+      alEnviar: nombre => renderExito({
+        icono: '🏠', nombre, actual: 'visita',
+        texto: 'Te escribimos para confirmar el día y la hora de la visita.',
+        mensajeWa: 'acabo de pedir una visita técnica (zona: ' + V.zona + ') y quería comentar algo: '
+      })
+    });
+  }
+  SP.iniciar({ opcion: 'visita', titulo: 'Visita técnica', alListo: pasoZona });
+</script>
+</body>
+</html>

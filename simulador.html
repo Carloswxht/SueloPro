@@ -482,6 +482,14 @@
     if(!EMPRESA || !EMPRESA.nombre){ renderSinEmpresa(false); return; }
     aplicarColorEmpresa(EMPRESA.color, EMPRESA.tema);
     pintarEmpresa();
+    // v1.58: la plataforma puede apagar el simulador de una empresa
+    if(EMPRESA.opciones && EMPRESA.opciones.simulador === false){
+      mostrarTituloHero(true);
+      const wa = telefonoWhatsapp(EMPRESA.telefono);
+      document.getElementById('simCard').innerHTML = '<h2 class="sim-step-title">El simulador no está disponible</h2><p>' + escapeHtml(nombreEmpresa()) + ' no lo tiene activo ahora mismo.</p>'
+        + (wa ? '<a class="btn btn-wa" style="width:100%;justify-content:center;margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">💬 Escríbenos por WhatsApp</a>' : '');
+      return;
+    }
     renderPasoFoto();
   }
 
@@ -852,17 +860,25 @@
         <a href="https://wa.me/${wa}?text=${encodeURIComponent(mensajeWhatsappSimulacion())}" class="btn btn-wa sim-exito-wa" target="_blank" rel="noopener">💬 Escríbenos por WhatsApp</a>` : ''}
       </div>
     `;
+    // v1.58: los formularios de SueloPro que la empresa tiene encendidos; si no tiene ninguno, su web.
+    const op = (EMPRESA && EMPRESA.opciones) || {};
+    const enlace = pag => pag + '?empresa=' + encodeURIComponent(SLUG_EMPRESA);
+    const filas = [];
+    if(op.presupuesto) filas.push([enlace('presupuesto.html'), '📋 Pide un presupuesto orientativo', 'Material y metros: te lo mandamos por WhatsApp.', false]);
+    if(op.visita) filas.push([enlace('visita.html'), '🏠 Pide una visita técnica', 'Vamos a medir sin compromiso.', false]);
+    if(op.asesor) filas.push([enlace('asesor.html'), '🧭 ¿Qué suelo te conviene?', 'Unas preguntas rápidas y te lo decimos.', false]);
     const web = urlWeb(EMPRESA && EMPRESA.web);
-    document.getElementById('simLinks').innerHTML = web ? `
+    if(!filas.length && web) filas.push([web, 'Conoce ' + nombreEmpresa(), 'Pide presupuesto o una visita en su web.', true]);
+    document.getElementById('simLinks').innerHTML = filas.length ? `
       <div class="sim-avance-eyebrow">Mientras tanto</div>
       <div class="sim-avance-bloque">
-        <a href="${escapeHtml(web)}" class="sim-avance-fila" target="_blank" rel="noopener">
+        ${filas.map(([url, pregunta, sub, fuera]) => `<a href="${escapeHtml(url)}" class="sim-avance-fila"${fuera ? ' target="_blank" rel="noopener"' : ''}>
           <div class="sim-avance-texto">
-            <span class="sim-avance-pregunta">Conoce ${escapeHtml(nombreEmpresa())}</span>
-            <span class="sim-avance-sub">Pide presupuesto o una visita en su web.</span>
+            <span class="sim-avance-pregunta">${escapeHtml(pregunta)}</span>
+            <span class="sim-avance-sub">${escapeHtml(sub)}</span>
           </div>
           <span class="sim-avance-flecha">→</span>
-        </a>
+        </a>`).join('')}
       </div>
     ` : '';
   }
