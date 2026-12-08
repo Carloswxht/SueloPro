@@ -1153,6 +1153,7 @@
   .motivo-estado-btn{ flex-shrink:0; border:1.5px solid currentColor; background:#fff; color:#9C2A20; border-radius:16px; padding:6px 10px; font-family:var(--letra-texto); font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap; }
   .motivo-estado:not(.rojo) .motivo-estado-btn{ color:#7A5A12; }
   .motivo-estado.en-hero{ margin:12px 0 0; }
+  .tarea-foto-quedo{ margin:2px 0 2px; padding:6px 11px; border:1px dashed var(--line); border-radius:14px; background:var(--card,#FBF8F1); font-family:var(--letra-texto); font-size:0.8rem; font-weight:600; color:var(--walnut-soft); cursor:pointer; }
   .proy-atrasados{ display:inline-block; margin:6px 0 0; padding:3px 9px; border:1px solid #E7B4AE; border-radius:12px; background:#FDECEA; color:#B3261E; font-family:var(--letra-texto); font-size:0.76rem; font-weight:600; cursor:pointer; }
   .proy-card-actividad{
     font-family:var(--letra-texto); font-size:0.74rem; color:var(--muted2,#968a78); margin:3px 0 0;
@@ -3017,6 +3018,7 @@
     <div class="pendiente-chips">
       <button type="button" class="pendiente-chip" data-cat="Pedir material">📦 Pedir material</button>
       <button type="button" class="pendiente-chip" data-cat="Obra">🏗️ Obra</button>
+      <button type="button" class="pendiente-chip" data-cat="Repaso">🔨 Repaso</button>
       <button type="button" class="pendiente-chip" data-cat="Herramienta">🔧 Herramienta</button>
       <button type="button" class="pendiente-chip" data-cat="Otro" id="pendienteChipOtro">✏️ Otro</button>
     </div>
@@ -3316,7 +3318,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.37 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.38 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -7657,6 +7659,7 @@
     'Pedir material': { label: '¿Qué material necesitas del almacén? (y cuánto)', ej: 'Ej.: 4 cartuchos de adhesivo de rodapié' },
     'Comprar': { label: '¿Qué vas a comprar para la obra?', ej: 'Ej.: 2 rollos de cinta de carrocero' },
     'Obra': { label: '¿Qué falta hacer en la obra?', ej: 'Ej.: Falta quitar el rodapié de la habitación' },
+    'Repaso': { label: '¿Qué hay que retocar? (dónde y qué)', ej: 'Ej.: Cocina: una tabla quedó mal, masillar y recomponer' },
     'Otro': { label: '¿Qué falta?', ej: 'Escribe o dicta qué hace falta…' }
   };
   const MATERIALES_PENDIENTE = ['Cola de madera', 'Adhesivo de rodapié', 'Sellador', 'Masilla', 'Rodapié', 'Perfiles', 'Manta', 'Tarima'];
@@ -7686,7 +7689,19 @@
   }
   function etiquetaPendiente(pe){
     const c = pe && pe.categoria;
-    return c === 'Pedir material' ? '📦 Pedir material' : c === 'Comprar' ? '🛒 Comprar' : 'Pendiente';
+    return c === 'Pedir material' ? '📦 Pedir material' : c === 'Comprar' ? '🛒 Comprar' : c === 'Repaso' ? '🔨 Repaso' : 'Pendiente';
+  }
+  // v1.38 (Carlos): «🔨 Repaso» = un retoque de la instalación (una tabla mal puesta, masillar…).
+  // En «Lo que toca hoy» (e Inicio) solo lo ve quien lo anotó y los instaladores de esa obra; en la
+  // pestaña Pendientes de la obra lo ve todo el que ve la obra; y con la obra terminada, «Ahora toca» avisa.
+  function esRepaso(pe){ return !!(pe && pe.categoria === 'Repaso'); }
+  function repasoVisibleParaMi(pe, proyectos){
+    if(!esRepaso(pe)) return true;
+    const p = (proyectos || []).find(x => pe.proyecto_id != null ? x.id === pe.proyecto_id : x.nombre === pe.proyecto);
+    const miId = sesionActual && sesionActual.user && sesionActual.user.id;
+    if(p && miId && Array.isArray(p.instaladores_ids) && p.instaladores_ids.includes(miId)) return true;
+    const yo = ((perfilActual && perfilActual.nombre) || '').trim().toLowerCase();
+    return !!yo && (pe.autor_nombre || '').trim().toLowerCase() === yo;
   }
   let pendienteProyectoActivo = null;
   let pendienteCategoriaElegida = null;
@@ -8010,7 +8025,7 @@
     pararDictado();
     if(!pendienteCategoriaElegida){ toast('Elige qué falta.'); return; }
     const nota = document.getElementById('pendienteNotaOtro').value.trim();
-    if(['Otro', 'Obra', 'Pedir material', 'Comprar'].includes(pendienteCategoriaElegida) && !nota){ toast(pendienteCategoriaElegida === 'Comprar' ? 'Escribe o dicta qué vas a comprar.' : 'Escribe o dicta qué falta.'); return; }
+    if(['Otro', 'Obra', 'Repaso', 'Pedir material', 'Comprar'].includes(pendienteCategoriaElegida) && !nota){ toast(pendienteCategoriaElegida === 'Comprar' ? 'Escribe o dicta qué vas a comprar.' : 'Escribe o dicta qué falta.'); return; }
     guardarPendiente(pendienteCategoriaElegida, nota);
   });
 
@@ -8253,7 +8268,7 @@
       activos.filter(p => p.proximo_paso && p.proximo_paso.trim()).forEach(p => grupoDe('id' + p.id, p.nombre, p));
       const seguimiento = obrasSeguimientoCliente(proyectos);
       seguimiento.forEach(p => grupoDe('id' + p.id, p.nombre, p));
-      todos.forEach(pe => {
+      todos.filter(pe => repasoVisibleParaMi(pe, proyectos)).forEach(pe => {
         const proyecto = (proyectos || []).find(p => pe.proyecto_id != null ? p.id === pe.proyecto_id : p.nombre === pe.proyecto);
         const clave = proyecto ? 'id' + proyecto.id : 'n' + (pe.proyecto || '');
         grupoDe(clave, proyecto ? proyecto.nombre : (pe.proyecto || '(sin proyecto)'), proyecto).pendientes.push(pe);
@@ -8952,7 +8967,7 @@
       const sinRolN = equipoRoles.sinRol.length;
       const segN = obrasSeguimientoCliente(proyectos).length;
       // v2.70: una sola tarjeta «Lo que toca hoy» = Urgente + citas y obras de hoy + Pendientes
-      const numPend = pendientesAbiertos.length + obrasConPaso.length + sinRolN + segN;
+      const numPend = pendientesAbiertos.filter(pe => repasoVisibleParaMi(pe, proyectos)).length + obrasConPaso.length + sinRolN + segN;
       // v1.12: el material por comprar del almacén (solo para quien compra)
       const porComprarN = (almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar) ? articulosPorComprar().length : 0;
       const textosHoy = [
@@ -10290,6 +10305,11 @@
     if(proyecto.estado === 'finalizado' && o.almacenObra && !o.almacenObra.revisado && enObraAlmacen(o.almacenObra).length){
       items.push(fila('↩️ Obra terminada: ¿sobró material del almacén? Devuélvelo.', '<button type="button" class="ahora-btn" data-devolver-sobrante>Devolver</button>'));
     }
+    // 6c) Terminada con repasos sin hacer (v1.38)
+    const nRep = (datos.pendientes || []).filter(esRepaso).length;
+    if(nRep && ['en_proceso', 'finalizado'].includes(proyecto.estado) && (proyecto.estado === 'finalizado' || (m && m.tipo === 'terminar'))){
+      items.push(fila('🔨 ' + (nRep === 1 ? 'Queda 1 repaso' : 'Quedan ' + nRep + ' repasos') + ' sin hacer antes de entregar.', '<button type="button" class="ahora-btn" data-ir="pendientes">Ver</button>', true).replace('auto-fila', 'auto-fila aviso-repasos'));
+    }
     // 7) Material del almacén sin precio
     if(o.finanzas && o.costeAlmacen && articulosSinPrecio(o.costeAlmacen).length){
       items.push(fila('🏬 Salió material del almacén sin precio: no cuenta en la ganancia.', '<button type="button" class="ahora-btn" data-poner-precio-ahora>Poner precio</button>'));
@@ -10316,10 +10336,11 @@
     const fs = fotosDePendiente(pe, fotos);
     const cuenta = fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : '';
     return `
-      <div class="tarea-fila${fs.length && !compacto ? ' con-fotos' : ''}" data-tarea-card="pendiente-${pe.id}">
+      <div class="tarea-fila${(fs.length || esRepaso(pe)) && !compacto ? ' con-fotos' : ''}" data-tarea-card="pendiente-${pe.id}">
         <button type="button" class="tarea-cuerpo tarea-cuerpo-col" data-ir="pendientes"><span class="tarea-label">${etiquetaPendiente(pe)}${htmlFechaPendiente(pe)}${cuenta}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></button>
         <button type="button" class="tarea-check" data-tarea="pendiente" data-id="${pe.id}" aria-label="Marcar como resuelto">✓</button>
         ${compacto ? '' : htmlFotosPendiente(pe, fs)}
+        ${!compacto && esRepaso(pe) ? `<div class="tarea-fotos"><button type="button" class="tarea-foto-quedo" data-foto-quedo="${pe.id}">📷 Foto de cómo quedó</button></div>` : ''}
       </div>`;
   }
   // v2.69: fotos de un pendiente: miniaturas (tocar → verlas en grande) y «📤 Enviar» (WhatsApp u otra app).
@@ -11066,10 +11087,36 @@
         atrasadosPorProyectoCache[proyecto.nombre] = datos.pendientes.filter(pe => estadoFechaPaso(pe.fecha) === 'vencido').length;
         const vacio = contenedor.querySelector('#pendientesVacio');
         if(vacio && !datos.pendientes.length) vacio.hidden = false;
+        if(peResuelto && esRepaso(peResuelto)){
+          const avisoRep = contenedor.querySelector('.aviso-repasos');
+          const quedanRep = datos.pendientes.filter(esRepaso).length;
+          if(avisoRep && !quedanRep){ avisoRep.remove(); limitarFilasObra(contenedor.querySelector('.obra-hero')); }
+          else if(avisoRep){ const t = avisoRep.querySelector('.tarea-texto'); if(t) t.textContent = '🔨 ' + (quedanRep === 1 ? 'Queda 1 repaso' : 'Quedan ' + quedanRep + ' repasos') + ' sin hacer antes de entregar.'; }
+        }
         await marcarPendienteResuelto(id, proyecto.nombre, peResuelto ? Object.assign({ proyecto_id: proyecto.id }, peResuelto) : null);
       });
     });
     conectarFotosPendientes(contenedor, datos.pendientes, datos.fotos, ()=> proyecto.cliente || proyecto.nombre);
+    // v1.38: foto de cómo quedó el repaso (va a las fotos de la obra, unida a ese repaso)
+    contenedor.querySelectorAll('[data-foto-quedo]').forEach(b => b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const pe = (datos.pendientes || []).find(x => String(x.id) === b.dataset.fotoQuedo);
+      if(!pe) return;
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+      inp.addEventListener('change', async ()=>{
+        const f = inp.files && inp.files[0];
+        if(!f) return;
+        b.disabled = true; b.textContent = 'Subiendo…';
+        try{
+          const foto = await reducirFoto(f, CALIDAD_FOTO_OBRA);
+          await subirFotosAObra(proyecto.nombre, [foto], { yaPreparadas: true, proyectoId: proyecto.id, pendienteId: pe.id, pendienteTexto: 'Cómo quedó: ' + (pe.nota || 'repaso') });
+          if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
+          cargarProyectoDetalle(proyecto);
+        } catch(err){ toast('No se pudo subir la foto.'); b.disabled = false; b.textContent = '📷 Foto de cómo quedó'; }
+      });
+      inp.click();
+    }));
     const btnAnotarPendienteFicha = contenedor.querySelector('#btnAnotarPendienteFicha');
     if(btnAnotarPendienteFicha) btnAnotarPendienteFicha.addEventListener('click', ()=> abrirPendienteSheet(proyecto.nombre, proyecto.id));
 
