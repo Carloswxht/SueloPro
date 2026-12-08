@@ -14321,11 +14321,20 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     { col: 'form_visita', pagina: 'visita.html', titulo: '🏠 Enlace de «Pide visita técnica»', texto: 'Zona y teléfono: te llega como lead «Visita técnica».',
       compartir: 'Pide una visita técnica gratis y sin compromiso:', titular: 'Pide tu visita técnica' },
     { col: 'asesor', pagina: 'asesor.html', titulo: '🧭 Enlace del asesor de suelo', texto: 'Unas preguntas y le recomienda un suelo de los tuyos; desde ahí pide presupuesto, visita o simulación.',
-      compartir: '¿Qué suelo te conviene? Responde unas preguntas rápidas:', titular: '¿Qué suelo te conviene?' }
+      compartir: '¿Qué suelo te conviene? Responde unas preguntas rápidas:', titular: '¿Qué suelo te conviene?' },
+    { col: 'simulacion_ia', sinEnlace: true, titulo: '✨ Simular con IA', texto: 'En cada lead del simulador, «Simular con IA» hace la simulación sola en unos segundos.', pago: true }
   ];
+  // v1.58: lo que la empresa no tiene se pide a autonomIA Lab por WhatsApp (lo enciende la plataforma).
+  const WHATSAPP_AUTONOMIALAB = '34605288673';
+  function pedirActivacion(f){
+    const quien = ((perfilActual && perfilActual.nombre) || '').trim();
+    const titulo = f.titulo.replace(/^\S+\s/, '').replace(/^Enlace (de |del )?/, '').replace(/[«»]/g, '');
+    const texto = `Hola, soy ${quien || 'el responsable'} de ${nombreEmpresaBase() || 'mi empresa'}. Quiero activar «${titulo}» en SueloPro.`;
+    window.open('https://wa.me/' + WHATSAPP_AUTONOMIALAB + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
+  }
   function formularioEncendido(col){
     if(ajustesConfig && col in ajustesConfig) return !!ajustesConfig[col];
-    if(opcionesEmpresa){ const k = { simulador: 'simulador', form_presupuesto: 'presupuesto', form_visita: 'visita', asesor: 'asesor' }[col]; if(k in opcionesEmpresa) return !!opcionesEmpresa[k]; }
+    if(opcionesEmpresa){ const k = { simulador: 'simulador', form_presupuesto: 'presupuesto', form_visita: 'visita', asesor: 'asesor', simulacion_ia: 'simulacion_ia' }[col]; if(k in opcionesEmpresa) return !!opcionesEmpresa[k]; }
     return col === 'simulador'; // base sin las opciones: solo el simulador, como antes
   }
   function enlaceFormulario(f){
@@ -14335,16 +14344,27 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   function pintarEnlaceSimulador(){
     const caja = document.getElementById('enlacesFormularios');
     if(!caja) return;
-    const lista = ENLACES_FORMULARIOS.filter(f => formularioEncendido(f.col) && enlaceFormulario(f));
-    caja.innerHTML = lista.map(f => `<div class="enlace-form" style="margin-bottom:14px;">
-        <label style="display:block; font-weight:600; margin-bottom:4px;">${escapeHtml(f.titulo)}</label>
-        <p style="font-size:0.82rem; margin:0 0 6px; opacity:0.8;">${escapeHtml(f.texto)}</p>
+    // Sin saber qué tiene la empresa (base vieja), solo lo encendido; si se sabe, todo, y lo que falta se pide.
+    const conoce = !!(opcionesEmpresa || (ajustesConfig && 'form_visita' in ajustesConfig));
+    const lista = ENLACES_FORMULARIOS.filter(f => conoce || (formularioEncendido(f.col) && enlaceFormulario(f)));
+    caja.innerHTML = lista.map(f => {
+      const on = formularioEncendido(f.col);
+      const cab = `<div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline;">
+          <label style="font-weight:600; margin-bottom:4px;">${escapeHtml(f.titulo)}</label>
+          <span style="font-size:0.75rem; white-space:nowrap; ${on ? 'color:#2e7d4f;' : 'opacity:0.65;'}">${on ? '✅ Activo' : '🔒 No incluido' + (f.pago ? ' · de pago' : '')}</span></div>
+        <p style="font-size:0.82rem; margin:0 0 6px; opacity:0.8;">${escapeHtml(f.texto)}</p>`;
+      if(!on) return `<div class="enlace-form" style="margin-bottom:14px; padding:10px 12px; border:1px dashed rgba(0,0,0,0.2); border-radius:var(--radio,8px);">${cab}
+        <button type="button" class="pd-link" data-pedir-form="${f.col}" style="margin:4px 0 0; width:100%;">💬 Pedir que lo activen</button></div>`;
+      if(f.sinEnlace || !enlaceFormulario(f)) return `<div class="enlace-form" style="margin-bottom:14px;">${cab}</div>`;
+      return `<div class="enlace-form" style="margin-bottom:14px;">${cab}
         <input type="text" readonly value="${escapeHtml(enlaceFormulario(f))}" style="width:100%; font-family:'IBM Plex Mono',monospace; font-size:0.78rem;">
         <div style="display:flex; gap:8px; margin-top:8px;">
           <button type="button" class="pd-link" data-compartir-form="${f.col}" style="margin:0; flex:1;">📤 Compartir</button>
           <a href="${escapeHtml(enlaceFormulario(f))}" target="_blank" rel="noopener" class="pd-link" style="margin:0; flex:1; text-align:center;">👁️ Ver</a>
         </div>
-      </div>`).join('') || '<p style="font-size:0.84rem; opacity:0.8; margin:0 0 12px;">Tu empresa no tiene formularios activos. Pídelos a autonomIA Lab.</p>';
+      </div>`;
+    }).join('');
+    caja.querySelectorAll('[data-pedir-form]').forEach(b => b.addEventListener('click', ()=> pedirActivacion(ENLACES_FORMULARIOS.find(x => x.col === b.dataset.pedirForm))));
     caja.querySelectorAll('[data-compartir-form]').forEach(b => b.addEventListener('click', ()=>{
       const f = ENLACES_FORMULARIOS.find(x => x.col === b.dataset.compartirForm);
       compartirEnlace(enlaceFormulario(f), f.titular, f.compartir);
