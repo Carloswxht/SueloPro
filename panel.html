@@ -1804,6 +1804,7 @@
   .resp-boton.no{ border-color:#EBC9C4; background:#FCF3F2; }
   .resp-boton:disabled{ opacity:0.5; }
   .obra-hero-acciones{ display:grid; grid-template-columns:repeat(2, 1fr); border-bottom:1px solid var(--line); }
+  .obra-hero-acciones.una{ grid-template-columns:1fr; }
   .obra-hero-accion{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:11px 2px 10px; background:none; border:none; border-right:1px solid var(--line); font-family:var(--letra-texto); font-size:0.72rem; font-weight:600; color:var(--walnut); text-decoration:none; cursor:pointer; }
   .obra-hero-accion:last-child{ border-right:none; }
   .obra-hero-accion .ico{ font-size:1.15rem; line-height:1; }
@@ -3319,7 +3320,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.39 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.41 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -3981,7 +3982,12 @@
   // v2.55: lo mismo que pide la base para cambiar el estado de una obra.
   function puedeCambiarEstadoObra(){ return tienePermiso('cambiar_estado_proyecto') || tienePermiso('enviar_mensajes') || tienePermiso('editar_presupuesto'); }
   // v2.56: quien habla con el cliente (preguntar cómo le fue y pedir la reseña).
+  // v1.40 (Carlos): sin estos permisos (el instalador) no se ven los datos personales del cliente: ni su
+  // teléfono, ni WhatsApp, ni el PDF del presupuesto. La base tampoco se los manda (listar_suelos).
+  function puedeVerDatosCliente(){ return tienePermiso('gestionar_leads') || tienePermiso('enviar_mensajes') || tienePermiso('editar_presupuesto') || tienePermiso('ver_clientes'); }
   function puedeContactarCliente(){ return tienePermiso('enviar_mensajes') || tienePermiso('gestionar_leads') || tienePermiso('editar_presupuesto'); }
+  // v1.40 (Carlos): las fechas de obra las ponen el dueño o el encargado (quien hace presupuestos o asigna instaladores); el instalador solo las ve.
+  function puedeCambiarFechasObra(){ return !!((perfilActual && perfilActual.es_dueno) || tienePermiso('editar_presupuesto') || tienePermiso('asignar_instalador')); }
   function puedePlanificarObra(){ return tienePermiso('planificar_obras') || tienePermiso('cambiar_estado_proyecto') || tienePermiso('editar_presupuesto'); }
   function fechaDeISO(iso){ return new Date(iso + 'T12:00:00'); }
   function lunesDe(iso){ return sumarDiasISO(iso, -((fechaDeISO(iso).getDay() + 6) % 7)); }
@@ -4376,7 +4382,7 @@
     pintarHuecosCita();
   }
   function datosFormCita(){
-    return {
+    return Object.assign({
       tipo: citaTipoSel,
       fecha: document.getElementById('citaFecha').value,
       hora: document.getElementById('citaHora').value || null,
@@ -4387,7 +4393,7 @@
       titulo: document.getElementById('citaAsunto').value.trim() || null,
       nota: document.getElementById('citaNota').value.trim() || null,
       asignados_ids: [...citaAsignadosSel]
-    };
+    }, puedeVerDatosCliente() ? {} : { telefono: undefined }); // v1.40: quien no ve el teléfono no lo borra al guardar
   }
   function pintarAccionesCita(c){
     const acciones = document.getElementById('citaAcciones');
@@ -4401,6 +4407,7 @@
     const tel = document.getElementById('citaLlamar');
     tel.href = numero ? 'tel:+' + numero : '#';
     tel.classList.toggle('inactivo', !numero);
+    wa.hidden = tel.hidden = !puedeVerDatosCliente(); // v1.40
     const m = document.getElementById('citaMapa');
     m.href = mapa || '#';
     m.classList.toggle('inactivo', !mapa);
@@ -4427,6 +4434,7 @@
     document.getElementById('citaDuracion').value = v.duracion_min ? String(v.duracion_min) : '';
     document.getElementById('citaCliente').value = v.cliente_nombre || '';
     document.getElementById('citaTelefono').value = v.telefono || '';
+    document.getElementById('citaTelefono').closest('label').hidden = !puedeVerDatosCliente(); // v1.40
     document.getElementById('citaDireccion').value = v.direccion || '';
     document.getElementById('citaAsunto').value = v.titulo || '';
     document.getElementById('citaNota').value = v.nota || '';
@@ -6636,7 +6644,7 @@
   // v2.68: al aceptar el presupuesto real, preguntar cuándo empieza la obra y quién va (se puede saltar).
   function trasCambioEstadoObra(proyecto, estadoObra){
     const promesaLeads = leadSegunEstadoObra(proyecto, estadoObra);
-    if(['aceptado','en_proceso'].includes(estadoObra) && !proyecto.fecha_inicio && puedePlanificarObra()) setTimeout(()=> abrirArranqueSheet(proyecto), 350);
+    if(['aceptado','en_proceso'].includes(estadoObra) && !proyecto.fecha_inicio && puedeCambiarFechasObra()) setTimeout(()=> abrirArranqueSheet(proyecto), 350);
     // v1.30: ya no pasa sola a «En obra» el día que empieza: «Ahora toca» pregunta «¿Empezó?» (motivoEstadoObra).
     return promesaLeads; // v2.71: para poder deshacer
   }
@@ -6719,6 +6727,7 @@
     alarga: ['📅 La obra sigue', 'Pon el nuevo día de fin. Pasado ese día te preguntará otra vez si la terminaste.']
   };
   async function abrirArranqueSheet(proyecto, motivo){
+    if(!puedeCambiarFechasObra()) return; // v1.41: el instalador no cambia las fechas de obra
     const textos = ARRANQUE_TEXTOS[motivo] || ARRANQUE_TEXTOS.normal;
     document.getElementById('arranqueTitulo').textContent = textos[0];
     document.getElementById('arranqueAyuda').textContent = textos[1];
@@ -8626,7 +8635,7 @@
   function botonesInicioFin(p, m, claseSi, claseOtro){
     const si = m.tipo === 'empezar' ? `<button type="button" class="${claseSi}" data-obra-empezo="${p.id}">✓ Sí, empezó</button>`
                                     : `<button type="button" class="${claseSi}" data-obra-termino="${p.id}">✓ Sí, terminada</button>`;
-    const otro = puedePlanificarObra() ? `<button type="button" class="${claseOtro}" data-obra-retrasa="${p.id}">📅 ${m.tipo === 'empezar' ? 'Se retrasa' : 'Aún no'}</button>` : '';
+    const otro = puedeCambiarFechasObra() ? `<button type="button" class="${claseOtro}" data-obra-retrasa="${p.id}">📅 ${m.tipo === 'empezar' ? 'Se retrasa' : 'Aún no'}</button>` : '';
     return { si, otro };
   }
   function botonesObraUrgente(p){
@@ -8648,7 +8657,7 @@
     if(m.tipo === 'fecha'){
       return `<div class="motivo-estado ${clase || ''}">
         <div class="motivo-estado-texto"><strong>📅 ${escapeHtml(m.texto)}</strong></div>
-        ${puedePlanificarObra() ? `<button type="button" class="motivo-estado-btn" data-poner-fecha="${p.id}">📅 Poner fecha</button>` : ''}
+        ${puedeCambiarFechasObra() ? `<button type="button" class="motivo-estado-btn" data-poner-fecha="${p.id}">📅 Poner fecha</button>` : ''}
       </div>`;
     }
     return `<div class="motivo-estado${m.rojo ? ' rojo' : ''} ${clase || ''}">
@@ -9661,7 +9670,7 @@
   }
 
   function renderBloqueFeedback(p){
-    if(p.estado !== 'finalizado') return '';
+    if(p.estado !== 'finalizado' || !puedeContactarCliente()) return '';
     const nombreCliente = (p.cliente || '').trim();
     const telefono = normalizarTelefonoWhatsapp(telefonoClienteDe(p));
     const instaladores = nombresInstaladores(p.instaladores_ids) || 'nuestro equipo';
@@ -9738,7 +9747,7 @@
   // pero pensado para vivir dentro de una tarjeta de la lista, donde puede haber
   // varias a la vez: usa clases + data-proyecto-id en vez de ids fijos.
   function renderBloqueFeedbackTarjeta(p){
-    if(p.estado !== 'finalizado') return '';
+    if(p.estado !== 'finalizado' || !puedeContactarCliente()) return '';
     const nombreCliente = (p.cliente || '').trim();
     const telefono = normalizarTelefonoWhatsapp(telefonoClienteDe(p));
     const instaladores = nombresInstaladores(p.instaladores_ids) || 'nuestro equipo';
@@ -9839,8 +9848,8 @@
               <span class="proy-badge instalador">👷 ${escapeHtml(nombresInstaladores(p.instaladores_ids)) || 'Sin asignar'}</span>
               `}
               <div class="proy-iconos-fila">
-                <button type="button" class="proy-camara-btn proy-msg-btn" aria-label="Enviar mensaje de WhatsApp al cliente">💬</button>
-                <button type="button" class="proy-camara-btn proy-pdf-btn" aria-label="Enviar PDF por WhatsApp">📄</button>
+                ${puedeVerDatosCliente() ? `<button type="button" class="proy-camara-btn proy-msg-btn" aria-label="Enviar mensaje de WhatsApp al cliente">💬</button>
+                <button type="button" class="proy-camara-btn proy-pdf-btn" aria-label="Enviar PDF por WhatsApp">📄</button>` : ''}
                 <button type="button" class="proy-camara-btn" data-nombre="${escapeHtml(p.nombre)}" aria-label="Ver fotos de este proyecto">📷</button>
                 ${p.cliente_id && puedeAbrirClientes() ? `<button type="button" class="proy-camara-btn proy-historial-btn" data-cliente-id="${p.cliente_id}" data-nombre="${escapeHtml(p.cliente || p.nombre)}" aria-label="Ver ficha del cliente">👤</button>` : ''}
                 <button type="button" class="proy-camara-btn proy-pendiente-btn" aria-label="Anotar pendiente de obra">
@@ -10210,9 +10219,9 @@
             ? (mapa ? `<a class="obra-hero-direccion" href="${mapa}" target="_blank" rel="noopener">📍 ${escapeHtml(direccion)}</a>` : `<div class="obra-hero-direccion">📍 ${escapeHtml(direccion)}</div>`)
             : ''}
         </div>
-        <div class="obra-hero-acciones">
+        <div class="obra-hero-acciones${puedeVerDatosCliente() ? '' : ' una'}">
           <a class="obra-hero-accion${mapa ? '' : ' inactivo'}" href="${mapa || '#'}" target="_blank" rel="noopener"><span class="ico">📍</span>Ubicación</a>
-          <a class="obra-hero-accion${numero ? '' : ' inactivo'}" href="${numero ? 'https://wa.me/' + numero : '#'}" target="_blank" rel="noopener"><span class="ico">💬</span>WhatsApp</a>
+          ${puedeVerDatosCliente() ? `<a class="obra-hero-accion${numero ? '' : ' inactivo'}" href="${numero ? 'https://wa.me/' + numero : '#'}" target="_blank" rel="noopener"><span class="ico">💬</span>WhatsApp</a>` : ''}
         </div>
         ${autos ? autos.join('') : ''}
         ${autos && hayPaso ? htmlTareaPaso(proyecto) : ''}
@@ -10261,7 +10270,7 @@
     }
     const m = motivoEstadoObra(proyecto);
     if(m && m.tipo === 'fecha'){
-      items.push(fila('📅 ' + escapeHtml(m.texto) + '.', puedePlanificarObra() ? `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fecha</button>` : ''));
+      items.push(fila('📅 ' + escapeHtml(m.texto) + '.', puedeCambiarFechasObra() ? `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fecha</button>` : ''));
     } else if(m && (m.tipo === 'empezar' || m.tipo === 'terminar')){
       const b = botonesInicioFin(proyecto, m, 'ahora-btn', 'auto-ya');
       items.push(fila((m.tipo === 'empezar' ? '🔧 ' : '🏁 ') + escapeHtml(m.texto), b.si, m.rojo, b.otro));
@@ -10285,7 +10294,7 @@
       items.push(fila('👷 Falta asignar quién la instala.', '<button type="button" class="ahora-btn" data-asignar-instalador>Asignar</button>', proyecto.estado === 'en_proceso'));
     }
     // 4) En obra sin fechas (la aceptada sin fecha ya sale arriba)
-    if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedePlanificarObra()){
+    if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedeCambiarFechasObra()){
       items.push(fila('📅 Está en obra y no tiene fechas.', `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fechas</button>`));
     }
     // 4b) La obra empieza mañana y aún no se ha enviado nada del material previsto (v1.30)
@@ -10853,7 +10862,7 @@
       puedeVerFinanzas ? { id: 'dinero', label: 'Dinero' } : null,
       { id: 'fotos', label: 'Fotos', num: (datos.fotos || []).length },
       { id: 'notas', label: 'Notas' },
-      { id: 'cliente', label: 'Cliente' }
+      puedeVerDatosCliente() ? { id: 'cliente', label: 'Cliente' } : null
     ].filter(Boolean);
     let pestanaActiva = 'obra';
     try{ pestanaActiva = localStorage.getItem('fichaObraPestana') || 'obra'; } catch(err){}
@@ -11268,7 +11277,7 @@
       <div class="proyecto-grupo" id="grupoDatosObra">
         <div class="proyecto-header"><h3 class="proyecto-nombre">📍 Datos de la obra</h3></div>
         <div class="obra-datos">
-          <div class="obra-dato"><span class="obra-dato-label">Teléfono</span><span class="obra-dato-valor">${escapeHtml(telefono) || '—'}</span></div>
+          ${puedeVerDatosCliente() ? `<div class="obra-dato"><span class="obra-dato-label">Teléfono</span><span class="obra-dato-valor">${escapeHtml(telefono) || '—'}</span></div>` : ''}
           <div class="obra-dato"><span class="obra-dato-label">Suelo</span><span class="obra-dato-valor">${escapeHtml(proyecto.tipo_suelo || '') || '—'}${proyecto.metros_cuadrados ? ' · ' + escapeHtml(String(proyecto.metros_cuadrados)) + ' m²' : ''}</span></div>
           <div class="obra-dato">
             <span class="obra-dato-label">Instalador</span>
@@ -11285,7 +11294,7 @@
           <div class="obra-botones">
             <a class="obra-boton${mapa ? '' : ' inactivo'}" id="btnMapaObra" href="${mapa || '#'}" target="_blank" rel="noopener">🧭 Cómo llegar</a>
           </div>
-          ${puedePlan ? `
+          ${puedeCambiarFechasObra() ? `
           <div class="obra-form-fila">
             <label>Inicio de obra<input type="date" id="obraFechaInicio" value="${escapeHtml(proyecto.fecha_inicio || '')}"></label>
             <label>Fin previsto<input type="date" id="obraFechaFin" value="${escapeHtml(proyecto.fecha_fin || '')}"></label>
@@ -15396,7 +15405,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     const antes = { estado: proyecto.estado, finalizado_en: proyecto.finalizado_en || null };
     const cambios = { estado: 'en_proceso' };
     let texto = 'Empieza la obra: pasa a «En obra»';
-    if(o.hoy && proyecto.fecha_inicio !== hoy && puedePlanificarObra()){
+    if(o.hoy && proyecto.fecha_inicio !== hoy && puedeCambiarFechasObra()){
       cambios.fecha_inicio = hoy;
       cambios.fecha_fin = proyecto.fecha_inicio && proyecto.fecha_fin
         ? sumarDiasISO(proyecto.fecha_fin, diasEntreISO(proyecto.fecha_inicio, hoy))
