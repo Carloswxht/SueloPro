@@ -449,6 +449,16 @@
   .dev-alm-meta{ display:block; font-size:0.76rem; color:var(--walnut-soft); font-weight:400; margin-top:2px; }
   .dev-alm-cant{ font-family:var(--letra-texto); font-size:0.84rem; font-weight:600; white-space:nowrap; color:var(--walnut); flex:none; }
   .dev-alm-btn{ margin:4px 15px 14px; }
+  .prev-donde{ display:block; font-size:0.76rem; color:var(--walnut-soft); margin-top:2px; }
+  .prev-donde.falta{ color:var(--red); font-weight:600; }
+  .prev-cambio{ margin:0 15px 8px; padding:8px 10px; border-radius:8px; background:#FBF6EA; border:1px solid #EADBB5; font-size:0.82rem; line-height:1.4; color:var(--walnut); }
+  .prev-cambio .ahora-btn{ margin-top:6px; }
+  .prev-fila{ display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+  .prev-fila input{ min-width:0; padding:9px 9px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:var(--letra-texto); font-size:0.9rem; color:var(--walnut); }
+  .prev-fila .prev-nombre{ flex:1 1 auto; }
+  .prev-fila .prev-cant{ flex:0 0 56px; }
+  .prev-fila .prev-unidad{ flex:0 0 62px; }
+  .prev-fila .alm-linea-quitar{ flex:none; }
   .dev-fila{ border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; background:var(--stone-light); }
   .dev-fila-cab{ display:flex; justify-content:space-between; gap:8px; font-size:0.88rem; margin-bottom:8px; }
   .dev-fila-cab b{ color:var(--walnut); }
@@ -1998,6 +2008,13 @@
 
       <div id="bloqueSueloDetalle" class="oculto">
         <div class="presu-group">
+          <label>Colocación</label>
+          <select id="pColocacion">
+            <option value="recta">Recta</option>
+            <option value="espiga">En espiga</option>
+          </select>
+        </div>
+        <div class="presu-group">
           <label>Metros cuadrados</label>
           <input type="number" id="pM2" value="" min="0" step="0.5" placeholder="0">
         </div>
@@ -2485,6 +2502,27 @@
       <div class="presu-group">
         <label>Merma (%)</label>
         <input type="number" id="aMermaPct" step="1">
+      </div>
+      <div class="presu-group oculto" id="grupoMermaEspiga">
+        <label>Merma en espiga (%)</label>
+        <input type="number" id="aMermaEspigaPct" step="1">
+      </div>
+
+      <div id="bloqueConsumos" class="oculto">
+        <div class="presu-divider">Consumos de material</div>
+        <p class="presu-hint" style="margin:0 0 10px;">Con esto se calcula el material previsto de cada obra. La manta y el rodapié llevan la merma de arriba.</p>
+        <div class="presu-row">
+          <div class="presu-group"><label for="aConsColaEspiga">Cola en espiga: 1 bote cada (m²)</label><input type="number" id="aConsColaEspiga" step="0.5" min="0"></div>
+          <div class="presu-group"><label for="aConsColaRecta">Cola en recta (botes)</label><input type="number" id="aConsColaRecta" step="1" min="0"></div>
+        </div>
+        <div class="presu-row">
+          <div class="presu-group"><label for="aConsAdhesivo">Adhesivo de rodapié: 1 cartucho cada (m)</label><input type="number" id="aConsAdhesivo" step="0.5" min="0"></div>
+          <div class="presu-group"><label for="aConsSellador">Sellador: 1 cartucho cada (m)</label><input type="number" id="aConsSellador" step="0.5" min="0"></div>
+        </div>
+        <div class="presu-row">
+          <div class="presu-group"><label for="aConsMasilla">Masilla: 1 bote cada (m de rodapié)</label><input type="number" id="aConsMasilla" step="0.5" min="0"></div>
+          <div class="presu-group"><label for="aConsPerfiles">Perfiles por puerta</label><input type="number" id="aConsPerfiles" step="1" min="0"></div>
+        </div>
       </div>
 
       <div class="presu-divider">Rodapié — precios por defecto</div>
@@ -3102,6 +3140,20 @@
   </div>
 </div>
 
+<!-- v1.29: ajustar el material previsto de una obra -->
+<div class="foto-modal" id="previstoSheet">
+  <div class="foto-modal-box">
+    <h3>📋 Material previsto</h3>
+    <p class="pendiente-sheet-proyecto" id="previstoObra"></p>
+    <p class="presu-hint" style="margin:0 0 10px;">Cambia las cantidades, quita lo que no hace falta (✕) o añade lo que falte.</p>
+    <div id="previstoFilas"></div>
+    <button type="button" class="btn-anotar-pendiente alm-btn-linea" id="btnPrevistoAnadir">＋ Añadir material</button>
+    <button type="button" class="presu-btn-generar" id="btnPrevistoGuardar">Guardar</button>
+    <button type="button" class="presu-btn-secundario oculto" id="btnPrevistoCalculo">↺ Volver al cálculo del presupuesto</button>
+    <button type="button" class="foto-modal-cancelar" id="btnCancelarPrevisto">Cancelar</button>
+  </div>
+</div>
+
 <!-- v1.28: devolver de una vez lo que sobró de una obra (con foto opcional) -->
 <div class="foto-modal" id="devObraSheet">
   <div class="foto-modal-box">
@@ -3198,7 +3250,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.28 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.29 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5805,6 +5857,95 @@
   const TIPO_RODAPIE_NOMBRES = { pvc:'PVC', mdf_lacado:'MDF lacado', mdf_laminado:'MDF laminado', madera:'Madera' };
   const PRECIOS_RODAPIE_DEFECTO = { pvc:4, mdf_lacado:7, mdf_laminado:5, madera:9 };
   const MERMA_PCT_DEFECTO = 10;
+  const MERMA_ESPIGA_PCT_DEFECTO = 15;   // v1.29: en espiga se corta más
+  // v1.29: la merma del suelo depende de la colocación (recta o en espiga).
+  function mermaSueloPct(colocacion){
+    if(colocacion === 'espiga'){
+      return (ajustesConfig && ajustesConfig.merma_espiga_pct != null) ? parseFloat(ajustesConfig.merma_espiga_pct) : MERMA_ESPIGA_PCT_DEFECTO;
+    }
+    return (ajustesConfig && ajustesConfig.merma_pct != null) ? parseFloat(ajustesConfig.merma_pct) : MERMA_PCT_DEFECTO;
+  }
+
+  // v1.29: MATERIAL PREVISTO. Consumos de cada empresa (Ajustes → «Consumos de material»).
+  // Por defecto, los de La Giralda (Carlos, 7–8 dic): cola QS 500 g, 1 bote cada 11 m² en espiga y 1 bote
+  // por si acaso en recta (solo laminado); adhesivo de rodapié QS MS-55, 1 cartucho cada 9 m; sellador
+  // acrílico QS, 1 cada 12 m; masilla al agua Valentine, 1 bote cada 12–14 m; 1 perfil por puerta.
+  const CONSUMOS_DEFECTO = { cola_espiga_m2: 11, cola_recta_botes: 1, adhesivo_m: 9, sellador_m: 12, masilla_m: 13, perfiles_puerta: 1 };
+  const CAMPOS_CONSUMO = [['aConsColaEspiga', 'cola_espiga_m2'], ['aConsColaRecta', 'cola_recta_botes'], ['aConsAdhesivo', 'adhesivo_m'],
+    ['aConsSellador', 'sellador_m'], ['aConsMasilla', 'masilla_m'], ['aConsPerfiles', 'perfiles_puerta']];
+  const TIPOS_CON_MANTA = ['laminada', 'multicapa'];
+  function consumosEmpresa(){
+    const c = (ajustesConfig && ajustesConfig.consumos && typeof ajustesConfig.consumos === 'object') ? ajustesConfig.consumos : {};
+    const r = {};
+    Object.keys(CONSUMOS_DEFECTO).forEach(k => { const v = parseFloat(c[k]); r[k] = isFinite(v) && v >= 0 ? v : CONSUMOS_DEFECTO[k]; });
+    return r;
+  }
+  function leerPctAjuste(id, porDefecto){
+    const v = parseFloat(document.getElementById(id).value);
+    return isFinite(v) ? Math.min(Math.max(v, 0), 100) : porDefecto;
+  }
+  function leerConsumosAjustes(){
+    const r = {};
+    CAMPOS_CONSUMO.forEach(([id, clave]) => {
+      const v = parseFloat(String(document.getElementById(id).value).replace(',', '.'));
+      r[clave] = isFinite(v) && v >= 0 ? Math.min(v, 10000) : CONSUMOS_DEFECTO[clave];
+    });
+    return r;
+  }
+  const redondearArriba = x => Math.ceil(x - 1e-9);
+  // «1 bote», «2 botes» (las unidades se guardan en plural).
+  const SINGULAR_UNIDAD = { botes: 'bote', cartuchos: 'cartucho', sacos: 'saco', cubos: 'cubo' };
+  function unidadSegun(n, u){ return Number(n) === 1 && SINGULAR_UNIDAD[u] ? SINGULAR_UNIDAD[u] : (u || ''); }
+  // Lo que cuenta del presupuesto para el material: m², tipo, colocación, metros de rodapié y puertas.
+  function basePrevisto(d){
+    if(!d) return null;
+    const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; };
+    const marcos = d.chkMarcos ? num(d.marcosCant) : 0;
+    const puertas = marcos || ((d.chkPuertaInt ? num(d.puertaIntCant) : 0) + (d.chkPuertaBlind ? num(d.puertaEntCant) : 0));
+    const b = { m2: num(d.m2), tipo: d.tipoSuelo || '', colocacion: d.colocacion === 'espiga' ? 'espiga' : 'recta',
+                rodapie: d.chkRodapie ? num(d.rodapieMetros) : 0, puertas: Math.round(puertas) };
+    return (b.m2 || b.rodapie || b.puertas) ? b : null;
+  }
+  function textoBasePrevisto(b){
+    if(!b) return '';
+    return [b.m2 ? numAlm(b.m2) + ' m²' + (b.colocacion === 'espiga' ? ' en espiga' : '') : '',
+            b.rodapie ? numAlm(b.rodapie) + ' m de rodapié' : '',
+            b.puertas ? b.puertas + (b.puertas === 1 ? ' puerta' : ' puertas') : ''].filter(Boolean).join(' · ');
+  }
+  function calcularMaterialPrevisto(d){
+    const b = basePrevisto(d);
+    if(!b) return null;
+    const c = consumosEmpresa();
+    const mermaRecta = mermaSueloPct('recta') / 100;
+    const mermaSuelo = mermaSueloPct(b.colocacion) / 100;
+    const lineas = [];
+    const poner = (nombre, cantidad, unidad, proveedor) => { if(cantidad > 0) lineas.push(Object.assign({ nombre, cantidad, unidad }, proveedor ? { proveedor: true } : {})); };
+    if(b.m2){
+      poner((TIPO_SUELO_NOMBRES[b.tipo] || 'Suelo') + (b.colocacion === 'espiga' ? ' en espiga' : ''), redondearArriba(b.m2 * (1 + mermaSuelo)), 'm²', true);
+      if(TIPOS_CON_MANTA.includes(b.tipo)) poner('Manta aislante', redondearArriba(b.m2 * (1 + mermaRecta)), 'm²');
+      if(b.tipo === 'laminada'){
+        poner('Cola de madera', b.colocacion === 'espiga' ? (c.cola_espiga_m2 > 0 ? redondearArriba(b.m2 / c.cola_espiga_m2) : 0) : Math.round(c.cola_recta_botes), 'botes');
+      }
+    }
+    if(b.rodapie){
+      poner('Rodapié', redondearArriba(b.rodapie * (1 + mermaRecta)), 'ml');
+      if(c.adhesivo_m > 0) poner('Adhesivo de rodapié', redondearArriba(b.rodapie / c.adhesivo_m), 'cartuchos');
+      if(c.sellador_m > 0) poner('Sellador acrílico', redondearArriba(b.rodapie / c.sellador_m), 'cartuchos');
+      if(c.masilla_m > 0) poner('Masilla al agua', redondearArriba(b.rodapie / c.masilla_m), 'botes');
+    }
+    if(b.puertas) poner('Perfiles / platinas', Math.round(b.puertas * c.perfiles_puerta), 'uds');
+    return { lineas, base: b };
+  }
+  // El previsto de una obra: el ajustado a mano (si lo hay) o el calculado de su presupuesto.
+  function previstoDeObra(p){
+    const calc = calcularMaterialPrevisto(datosPresupuestoDe(p));
+    const g = p && p.material_previsto;
+    if(g && typeof g === 'object' && Array.isArray(g.lineas)){
+      const cambio = !!(calc && JSON.stringify(calc.base) !== JSON.stringify(g.base || null));
+      return { lineas: g.lineas, ajustado: true, base: g.base || null, cambio, calc };
+    }
+    return calc ? { lineas: calc.lineas, ajustado: false, base: calc.base, cambio: false, calc } : null;
+  }
 
   // Cuánto se incrementa la mano de obra según la dificultad. Editable desde Ajustes;
   // estos son solo los valores de partida que salieron de la investigación de mercado real.
@@ -5849,6 +5990,7 @@
   const pDireccion = document.getElementById('pDireccion');
   const pTelefonoCliente = document.getElementById('pTelefonoCliente');
   const pTipoSuelo = document.getElementById('pTipoSuelo');
+  const pColocacion = document.getElementById('pColocacion');
   const pM2 = document.getElementById('pM2');
   const pPrecioSuelo = document.getElementById('pPrecioSuelo');
   const pDificultad = document.getElementById('pDificultad');
@@ -5905,11 +6047,11 @@
   function actualizarMiniSuelo(){
     const m2 = parseFloat(pM2.value) || 0;
     const precioSuelo = parseFloat(pPrecioSuelo.value) || 0;
-    const mermaPct = (ajustesConfig && ajustesConfig.merma_pct != null) ? ajustesConfig.merma_pct : MERMA_PCT_DEFECTO;
+    const mermaPct = mermaSueloPct(pColocacion.value);
     const sueloSubtotal = m2 * precioSuelo;
     const merma = sueloSubtotal * (mermaPct / 100);
     document.getElementById('pSueloSubtotal').textContent = euros(sueloSubtotal);
-    document.getElementById('pMermaLabel').textContent = `Merma (${mermaPct}%)`;
+    document.getElementById('pMermaLabel').textContent = `Merma (${mermaPct}%${pColocacion.value === 'espiga' ? ', espiga' : ''})`;
     document.getElementById('pMermaValor').textContent = euros(merma);
   }
 
@@ -5970,6 +6112,7 @@
   [pM2, pPrecioSuelo].forEach(el=>{
     el.addEventListener('input', ()=>{ actualizarMiniSuelo(); recalcularSiVisible(); });
   });
+  pColocacion.addEventListener('change', ()=>{ actualizarMiniSuelo(); recalcularSiVisible(); });
   [pDificultad, pRodapieMetros, pRodapiePrecio, pMarcosCant, pMarcosPrecio,
    pPuertaIntCant, pPuertaIntPrecio, pPuertaEntCant, pPuertaEntPrecio,
    pAcarreoHoras, pAcarreoPrecioHora, pMueblesHoras, pMueblesPrecioHora,
@@ -5982,7 +6125,7 @@
   function calcularPresupuesto(){
     const m2 = parseFloat(pM2.value) || 0;
     const precioSuelo = parseFloat(pPrecioSuelo.value) || 0;
-    const mermaPct = (ajustesConfig && ajustesConfig.merma_pct != null) ? ajustesConfig.merma_pct : MERMA_PCT_DEFECTO;
+    const mermaPct = mermaSueloPct(pColocacion.value);
     const dificultad = pDificultad.value || 'normal';
     const multDificultad = multiplicadorDificultad(dificultad);
     const consumibles = parseFloat(pConsumibles.value) || 0;
@@ -6057,7 +6200,7 @@
 
     return {
       cliente: pCliente.value.trim(), direccion: pDireccion.value.trim(),
-      m2, tipoSueloNombre: TIPO_SUELO_NOMBRES[pTipoSuelo.value] || 'Suelo',
+      m2, tipoSueloNombre: (TIPO_SUELO_NOMBRES[pTipoSuelo.value] || 'Suelo') + (pColocacion.value === 'espiga' ? ' en espiga' : ''),
       tipoRodapieNombre: chkRodapie.checked ? (TIPO_RODAPIE_NOMBRES[pTipoRodapie.value] || 'Rodapié') : null,
       dificultadLabel: DIFICULTAD_LABEL[dificultad],
       totalSuelo, costoRodapie, consumibles, costoLogistica, costoManoObra,
@@ -6839,7 +6982,7 @@
   function capturarDatosFormulario(){
     return {
       cliente: pCliente.value, direccion: pDireccion.value, telefonoCliente: pTelefonoCliente.value,
-      tipoSuelo: pTipoSuelo.value, m2: pM2.value, precioSuelo: pPrecioSuelo.value, dificultad: pDificultad.value,
+      tipoSuelo: pTipoSuelo.value, colocacion: pColocacion.value || 'recta', m2: pM2.value, precioSuelo: pPrecioSuelo.value, dificultad: pDificultad.value,
       chkRodapie: chkRodapie.checked, tipoRodapie: pTipoRodapie.value, rodapieMetros: pRodapieMetros.value, rodapiePrecio: pRodapiePrecio.value, dificultadRodapie: pDificultadRodapie.value,
       chkMarcos: chkMarcos.checked, marcosCant: pMarcosCant.value, marcosPrecio: pMarcosPrecio.value,
       chkPuertaInt: chkPuertaInt.checked, puertaIntCant: pPuertaIntCant.value, puertaIntPrecio: pPuertaIntPrecio.value,
@@ -7310,6 +7453,7 @@
     pDireccion.value = datos.direccion || '';
     pTelefonoCliente.value = datos.telefonoCliente || '';
     pTipoSuelo.value = datos.tipoSuelo || '';
+    pColocacion.value = datos.colocacion === 'espiga' ? 'espiga' : 'recta';
     pM2.value = datos.m2 || '';
     const precioSueloAjustes = (ajustesConfig && pTipoSuelo.value) ? ajustesConfig['precio_' + pTipoSuelo.value] : null;
     pPrecioSuelo.value = datos.precioSuelo || precioSueloAjustes || (pTipoSuelo.value ? PRECIOS_DEFECTO[pTipoSuelo.value] : '') || '';
@@ -9852,6 +9996,7 @@
       }
       datos.costeAlmacen = await costePromesa;
       datos.almacenObra = await almObraPromesa;
+      try{ await cargarAlmacenEstado(); } catch(err){ /* sin almacén: el previsto sale sin «Hay» */ }
       renderProyectoDetalleContenido(contenedor, datos, proyecto);
     } catch(err){
       contenedor.innerHTML = htmlCabeceraObra(proyecto, null) + '<div class="empty"><h3>No se pudo cargar</h3></div>';
@@ -10091,6 +10236,40 @@
         <div class="proyecto-header"><h3 class="proyecto-nombre">🏬 Del almacén</h3></div>
         <div class="dev-alm-lista">${filas}</div>
         ${hay ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-devolver-sobrante>↩️ Devolver sobrante</button>' : ''}
+      </div>`;
+  }
+
+  // v1.29: «📋 Material previsto» en la pestaña Material de la obra. Calculado del presupuesto;
+  // se ajusta a mano (se guarda en proyectos.material_previsto). Con el almacén encendido, dice cuánto hay.
+  function articuloDeLinea(l){
+    if(!l || l.proveedor || !(almacenEstado && almacenEstado.activo)) return null;
+    const n = quitarTildes(l.nombre).trim();
+    return articulosAlmacen().find(a => quitarTildes(a.nombre).trim() === n) || articuloParecido(l.nombre);
+  }
+  function puedeAjustarPrevisto(p){ return !!p && ('material_previsto' in p) && !['cancelado', 'rechazado'].includes(p.estado); }
+  function htmlMaterialPrevisto(p){
+    const prev = previstoDeObra(p);
+    const puede = puedeAjustarPrevisto(p);
+    if(!prev && !puede) return '';
+    const filas = prev && prev.lineas.length ? prev.lineas.map(l => {
+      const a = articuloDeLinea(l);
+      const cant = parseFloat(l.cantidad) || 0;
+      const extra = l.proveedor ? '<span class="prev-donde">🛒 Proveedor</span>'
+        : a ? `<span class="prev-donde${Number(a.stock) < cant ? ' falta' : ''}">🏬 Hay ${escapeHtml(textoStock(a))}${Number(a.stock) < cant ? ' · faltan ' + numAlm(cant - Math.max(Number(a.stock) || 0, 0)) : ''}</span>` : '';
+      return `<div class="dev-alm-linea">
+        <span><span class="dev-alm-nombre">${escapeHtml(l.nombre)}</span>${extra}</span>
+        <span class="dev-alm-cant">${numAlm(cant)} ${escapeHtml(unidadSegun(cant, l.unidad))}</span>
+      </div>`;
+    }).join('') : '<p class="presu-hint" style="margin:6px 0;">Esta obra no tiene presupuesto para calcularlo. Puedes apuntarlo a mano.</p>';
+    const origen = prev ? (prev.ajustado ? '✏️ Ajustado a mano' + (prev.base ? ' · ' + textoBasePrevisto(prev.base) : '')
+                                         : 'Calculado del presupuesto: ' + textoBasePrevisto(prev.base)) : '';
+    return `
+      <div class="proyecto-grupo" id="grupoPrevisto">
+        <div class="proyecto-header"><h3 class="proyecto-nombre">📋 Material previsto</h3></div>
+        ${origen ? `<div class="material-resumen">${escapeHtml(origen)}</div>` : ''}
+        ${prev && prev.cambio ? `<div class="prev-cambio">⚠️ El presupuesto cambió desde que ajustaste el material (ahora: ${escapeHtml(textoBasePrevisto(prev.calc.base))}).${puede ? ' <button type="button" class="ahora-btn" data-previsto-recalcular>↺ Recalcular</button>' : ''}</div>` : ''}
+        <div class="dev-alm-lista">${filas}</div>
+        ${puede ? '<button type="button" class="btn-anotar-pendiente dev-alm-btn" data-previsto-ajustar>✏️ Ajustar material</button>' : ''}
       </div>`;
   }
 
@@ -10355,7 +10534,7 @@
 
 `)}
 
-      ${panel('material', htmlMaterialObra(datos.materiales || []) + htmlAlmacenEnObra(datos.almacenObra))}
+      ${panel('material', htmlMaterialPrevisto(proyecto) + htmlMaterialObra(datos.materiales || []) + htmlAlmacenEnObra(datos.almacenObra))}
 
       ${puedeVerFinanzas ? panel('dinero', `
       <div class="dinero-panel-row" style="margin:12px 15px 14px;">
@@ -10498,6 +10677,8 @@
     if(verMasObra) verMasObra.addEventListener('click', ()=>{ cardObra.classList.toggle('ver-todo'); limitarFilasObra(cardObra); });
     contenedor.querySelectorAll('[data-hacer-presupuesto]').forEach(b => b.addEventListener('click', ()=> hacerPresupuestoDeObra(proyecto)));
     contenedor.querySelectorAll('[data-devolver-sobrante]').forEach(b => b.addEventListener('click', ()=> abrirDevolverObra(proyecto, datos.almacenObra)));
+    contenedor.querySelectorAll('[data-previsto-ajustar]').forEach(b => b.addEventListener('click', ()=> abrirPrevistoSheet(proyecto)));
+    contenedor.querySelectorAll('[data-previsto-recalcular]').forEach(b => b.addEventListener('click', ()=> guardarPrevisto(proyecto, null, b)));
     contenedor.querySelectorAll('[data-editar-paso]').forEach(b => b.addEventListener('click', ()=>{ if(puedePlanificarObra()) abrirPasoSheet(proyecto); }));
     const obraFeedbackWrap = contenedor.querySelector('#obraFeedbackWrap');
     if(obraFeedbackWrap) conectarBotonesFeedback(proyecto, obraFeedbackWrap);
@@ -13278,6 +13459,13 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     document.getElementById('aPrecioMaciza').value = ajustesConfig.precio_maciza ?? PRECIOS_DEFECTO.maciza;
     document.getElementById('aPrecioWpc').value = ajustesConfig.precio_wpc ?? PRECIOS_DEFECTO.wpc;
     document.getElementById('aMermaPct').value = ajustesConfig.merma_pct ?? MERMA_PCT_DEFECTO;
+    // v1.29: merma en espiga y consumos (solo si la base ya tiene las columnas)
+    const hayConsumos = 'consumos' in ajustesConfig;
+    document.getElementById('grupoMermaEspiga').classList.toggle('oculto', !('merma_espiga_pct' in ajustesConfig));
+    document.getElementById('bloqueConsumos').classList.toggle('oculto', !hayConsumos);
+    document.getElementById('aMermaEspigaPct').value = ajustesConfig.merma_espiga_pct ?? MERMA_ESPIGA_PCT_DEFECTO;
+    const cons = consumosEmpresa();
+    CAMPOS_CONSUMO.forEach(([id, clave]) => { document.getElementById(id).value = cons[clave]; });
     document.getElementById('aRodapiePvc').value = ajustesConfig.rodapie_pvc ?? PRECIOS_RODAPIE_DEFECTO.pvc;
     document.getElementById('aRodapieMdfLacado').value = ajustesConfig.rodapie_mdf_lacado ?? PRECIOS_RODAPIE_DEFECTO.mdf_lacado;
     document.getElementById('aRodapieMdfLaminado').value = ajustesConfig.rodapie_mdf_laminado ?? PRECIOS_RODAPIE_DEFECTO.mdf_laminado;
@@ -13336,6 +13524,8 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
       precio_maciza: parseFloat(document.getElementById('aPrecioMaciza').value) || 0,
       precio_wpc: parseFloat(document.getElementById('aPrecioWpc').value) || 0,
       merma_pct: parseFloat(document.getElementById('aMermaPct').value) || 0,
+      ...('merma_espiga_pct' in ajustesConfig ? { merma_espiga_pct: leerPctAjuste('aMermaEspigaPct', MERMA_ESPIGA_PCT_DEFECTO) } : {}),
+      ...('consumos' in ajustesConfig ? { consumos: leerConsumosAjustes() } : {}),
       rodapie_pvc: parseFloat(document.getElementById('aRodapiePvc').value) || 0,
       rodapie_mdf_lacado: parseFloat(document.getElementById('aRodapieMdfLacado').value) || 0,
       rodapie_mdf_laminado: parseFloat(document.getElementById('aRodapieMdfLaminado').value) || 0,
@@ -14501,6 +14691,74 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
   document.getElementById('btnDevObraGuardar').addEventListener('click', ()=> guardarDevolucionObra(false));
   document.getElementById('btnDevObraNada').addEventListener('click', ()=> guardarDevolucionObra(true));
   document.getElementById('btnCancelarDevObra').addEventListener('click', ()=> document.getElementById('devObraSheet').classList.remove('active'));
+
+  // ---------- v1.29: ajustar el material previsto ----------
+  let previstoProyecto = null;
+  function filaPrevistoHtml(l){
+    return `<div class="prev-fila">
+      <input type="text" class="prev-nombre" maxlength="80" placeholder="Material" value="${escapeHtml(l.nombre || '')}" data-proveedor="${l.proveedor ? '1' : ''}" aria-label="Material">
+      <input type="number" class="prev-cant" min="0" step="any" inputmode="decimal" placeholder="0" value="${l.cantidad != null ? escapeHtml(String(l.cantidad)) : ''}" aria-label="Cantidad">
+      <input type="text" class="prev-unidad" maxlength="15" placeholder="uds" value="${escapeHtml(l.unidad || '')}" aria-label="Unidad">
+      <button type="button" class="alm-linea-quitar" aria-label="Quitar">✕</button>
+    </div>`;
+  }
+  function conectarFilasPrevisto(){
+    document.querySelectorAll('#previstoFilas .alm-linea-quitar').forEach(b => { b.onclick = ()=> b.closest('.prev-fila').remove(); });
+  }
+  function abrirPrevistoSheet(proyecto){
+    previstoProyecto = proyecto;
+    const prev = previstoDeObra(proyecto);
+    document.getElementById('previstoObra').textContent = proyecto.nombre || '';
+    document.getElementById('previstoFilas').innerHTML = (prev ? prev.lineas : []).map(filaPrevistoHtml).join('') || filaPrevistoHtml({});
+    document.getElementById('btnPrevistoCalculo').classList.toggle('oculto', !(prev && prev.ajustado && prev.calc));
+    ['btnPrevistoGuardar', 'btnPrevistoCalculo'].forEach(id => { document.getElementById(id).disabled = false; });
+    conectarFilasPrevisto();
+    document.getElementById('previstoSheet').classList.add('active');
+  }
+  document.getElementById('btnPrevistoAnadir').addEventListener('click', ()=>{
+    document.getElementById('previstoFilas').insertAdjacentHTML('beforeend', filaPrevistoHtml({}));
+    conectarFilasPrevisto();
+    const filas = document.querySelectorAll('#previstoFilas .prev-nombre');
+    filas[filas.length - 1].focus();
+  });
+  // valor = { lineas, base } para guardar lo ajustado, o null para volver al cálculo del presupuesto.
+  async function guardarPrevisto(proyecto, valor, boton){
+    if(boton) boton.disabled = true;
+    try{
+      const filas = await db.actualizar('proyectos', { id: proyecto.id }, { material_previsto: valor });
+      if(!filas || !filas.length) throw errorDeBase('SIN_PERMISO');
+      proyecto.material_previsto = valor;
+      registrarHistorial(proyecto, 'material', valor ? '📋 Material previsto ajustado: ' + valor.lineas.length + ' materiales' : '📋 Material previsto: vuelve al cálculo del presupuesto', { proyecto_id: proyecto.id });
+      document.getElementById('previstoSheet').classList.remove('active');
+      toast(valor ? '📋 Material previsto guardado.' : '↺ Material previsto recalculado del presupuesto.');
+      if(document.getElementById('view-proyecto-detalle').classList.contains('active')) await recargarFichaObra(proyecto);
+    } catch(err){
+      toast(mensajeErrorObra(err, 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
+    } finally {
+      if(boton) boton.disabled = false;
+    }
+  }
+  document.getElementById('btnPrevistoGuardar').addEventListener('click', ()=>{
+    const proyecto = previstoProyecto;
+    if(!proyecto) return;
+    const lineas = [];
+    for(const f of document.querySelectorAll('#previstoFilas .prev-fila')){
+      const nombre = f.querySelector('.prev-nombre').value.trim();
+      const cantTxt = f.querySelector('.prev-cant').value.trim();
+      if(!nombre && !cantTxt) continue;
+      if(!nombre){ toast('Escribe el nombre del material.'); return; }
+      const cantidad = leerNumero(cantTxt);
+      if(cantidad == null || cantidad < 0){ toast('Revisa la cantidad de ' + nombre + '.'); return; }
+      const l = { nombre, cantidad, unidad: f.querySelector('.prev-unidad').value.trim() || 'uds' };
+      if(f.querySelector('.prev-nombre').dataset.proveedor) l.proveedor = true;
+      lineas.push(l);
+      if(lineas.length > 40){ toast('Como mucho 40 materiales.'); return; }
+    }
+    const calc = calcularMaterialPrevisto(datosPresupuestoDe(proyecto));
+    guardarPrevisto(proyecto, { lineas, base: calc ? calc.base : null, ajustado_at: new Date().toISOString() }, document.getElementById('btnPrevistoGuardar'));
+  });
+  document.getElementById('btnPrevistoCalculo').addEventListener('click', ()=>{ if(previstoProyecto) guardarPrevisto(previstoProyecto, null, document.getElementById('btnPrevistoCalculo')); });
+  document.getElementById('btnCancelarPrevisto').addEventListener('click', ()=> document.getElementById('previstoSheet').classList.remove('active'));
 
   // Cuando algo llega a una obra (material «En obra» o pendiente resuelto): ¿sale del almacén?
   async function ofrecerSalidaAlmacen(texto, obra, cantidad, unidad){
