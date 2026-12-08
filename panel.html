@@ -588,7 +588,7 @@
   .pend-fecha-botones{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   .pend-fecha-botones input{ flex:1; min-width:140px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); font-family:inherit; font-size:0.9rem; color:var(--walnut); }
   .pend-rapido.activa{ background:var(--walnut); color:var(--stone-light); border-style:solid; }
-  #pendienteOtroWrap textarea{
+  #pendienteOtroWrap textarea, #preguntaRespuesta{
     width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
     font-family:var(--letra-texto); font-size:0.9rem; resize:vertical;
   }
@@ -1823,6 +1823,17 @@
   .tarea-fila[hidden]{ display:none; }
   /* v2.69: fotos de un pendiente (remate difícil, tabla dañada…) */
   .tarea-fila.con-fotos{ flex-wrap:wrap; }
+  .preg-bloque{ flex-basis:100%; display:flex; flex-direction:column; gap:6px; padding-top:2px; }
+  .preg-resp{ padding:8px 10px; border-radius:10px; background:#E8F3EA; border:1px solid #B9D9BF; color:#1E4D2B; font-family:var(--letra-texto); font-size:0.88rem; line-height:1.35; }
+  .preg-resp small{ display:block; margin-top:3px; font-size:0.72rem; color:#4D6B55; }
+  .preg-espera{ font-family:var(--letra-texto); font-size:0.8rem; font-weight:600; color:#7A5A12; }
+  .preg-btns, .preg-contacto{ display:flex; gap:6px; flex-wrap:wrap; }
+  .preg-contacto{ margin:0 0 10px; }
+  .preg-btn{ display:inline-block; padding:6px 11px; border:1.5px solid var(--line); border-radius:16px; background:#fff; font-family:var(--letra-texto); font-size:0.8rem; font-weight:600; color:var(--walnut); text-decoration:none; cursor:pointer; }
+  .preg-btn.preg-wa{ border-color:#25D366; color:#128C4B; }
+  .preg-btn.preg-principal{ background:var(--walnut); border-color:var(--walnut); color:#fff; }
+  .tarea-fila.preg-fila{ border-left:3px solid #D9A21B; }
+  .preg-sheet-pregunta{ margin:0 0 10px; padding:8px 10px; border-radius:10px; background:#FFF6DD; font-family:var(--letra-texto); font-size:0.92rem; font-weight:600; color:var(--walnut); }
   .tarea-fotos{ flex-basis:100%; display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding-top:2px; }
   .tarea-foto{ width:52px; height:52px; padding:0; border:1px solid var(--line); border-radius:4px; overflow:hidden; background:#000; flex:none; }
   .tarea-foto img{ width:100%; height:100%; object-fit:cover; display:block; }
@@ -3030,6 +3041,20 @@
   </div>
 </div>
 
+<!-- v1.47: respuesta del cliente a una pregunta de obra -->
+<div class="foto-modal" id="preguntaSheet">
+  <div class="foto-modal-box">
+    <h3>✍️ ¿Qué dice el cliente?</h3>
+    <p class="pendiente-sheet-proyecto" id="preguntaSheetObra"></p>
+    <p class="preg-sheet-pregunta" id="preguntaSheetTexto"></p>
+    <div class="preg-contacto" id="preguntaSheetContacto"></div>
+    <label class="pendiente-nota-label" for="preguntaRespuesta">Respuesta del cliente</label>
+    <textarea id="preguntaRespuesta" rows="3" placeholder="Ej.: Rodapié blanco, el mismo que el pasillo"></textarea>
+    <button type="button" class="presu-btn-generar" id="btnGuardarRespuestaPregunta">Guardar respuesta</button>
+    <button type="button" class="foto-modal-cancelar" id="btnCancelarRespuestaPregunta">Cancelar</button>
+  </div>
+</div>
+
 <!-- ===================== ANOTAR PENDIENTE DE OBRA ===================== -->
 <div class="foto-modal" id="pendienteSheet">
   <div class="foto-modal-box">
@@ -3039,6 +3064,7 @@
       <button type="button" class="pendiente-chip" data-cat="Pedir material">📦 Pedir material</button>
       <button type="button" class="pendiente-chip" data-cat="Obra">🏗️ Falta hacer</button>
       <button type="button" class="pendiente-chip" data-cat="Repaso">🔨 Repaso<small>retoque de lo ya instalado</small></button>
+      <button type="button" class="pendiente-chip" data-cat="Pregunta">❓ Preguntar al cliente<small>le llama el encargado</small></button>
       <button type="button" class="pendiente-chip" data-cat="Herramienta">🔧 Herramienta</button>
       <button type="button" class="pendiente-chip" data-cat="Otro" id="pendienteChipOtro">✏️ Otro</button>
     </div>
@@ -3359,7 +3385,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.46 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.47 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -7735,6 +7761,7 @@
     'Comprar': { label: '¿Qué vas a comprar para la obra?', ej: 'Ej.: 2 rollos de cinta de carrocero' },
     'Obra': { label: '¿Qué falta hacer en la obra?', ej: 'Ej.: Falta quitar el rodapié de la habitación' },
     'Repaso': { label: '¿Qué hay que retocar? (dónde y qué)', ej: 'Ej.: Cocina: una tabla quedó mal, masillar y recomponer' },
+    'Pregunta': { label: '¿Qué hay que preguntarle al cliente?', ej: 'Ej.: ¿Rodapié o ángulo en el baño? ¿Qué perfil en la puerta de la cocina?' },
     'Otro': { label: '¿Qué falta?', ej: 'Escribe o dicta qué hace falta…' }
   };
   const MATERIALES_PENDIENTE = ['Cola de madera', 'Adhesivo de rodapié', 'Sellador', 'Masilla', 'Rodapié', 'Perfiles', 'Manta', 'Tarima'];
@@ -7764,7 +7791,7 @@
   }
   function etiquetaPendiente(pe){
     const c = pe && pe.categoria;
-    return c === 'Pedir material' ? '📦 Pedir material' : c === 'Comprar' ? '🛒 Comprar' : c === 'Repaso' ? '🔨 Repaso' : c === 'Obra' ? '🏗️ Falta hacer' : 'Pendiente';
+    return c === 'Pedir material' ? '📦 Pedir material' : c === 'Comprar' ? '🛒 Comprar' : c === 'Repaso' ? '🔨 Repaso' : c === 'Pregunta' ? '❓ Pregunta al cliente' : c === 'Obra' ? '🏗️ Falta hacer' : 'Pendiente';
   }
   // v1.38 (Carlos): «🔨 Repaso» = un retoque de la instalación (una tabla mal puesta, masillar…).
   // En «Lo que toca hoy» (e Inicio) solo lo ve quien lo anotó y los instaladores de esa obra; en la
@@ -7778,6 +7805,82 @@
     const yo = ((perfilActual && perfilActual.nombre) || '').trim().toLowerCase();
     return !!yo && (pe.autor_nombre || '').trim().toLowerCase() === yo;
   }
+  // v1.47 (Carlos): «❓ Preguntar al cliente». El instalador anota la duda; quien habla con el cliente
+  // (dueño o quien ve sus datos) le llama o le escribe y apunta la respuesta; el instalador ve
+  // «✅ El cliente dice: …» y lo marca hecho. La base solo deja responder a quien ve los datos del cliente.
+  function esPregunta(pe){ return !!(pe && pe.categoria === 'Pregunta'); }
+  function preguntaSinRespuesta(pe){ return esPregunta(pe) && !(pe.respuesta && String(pe.respuesta).trim()); }
+  function htmlPregunta(pe, proyecto){
+    if(!esPregunta(pe)) return '';
+    const puede = puedeVerDatosCliente();
+    if(pe.respuesta && String(pe.respuesta).trim()){
+      const quien = [pe.respuesta_autor, pe.respuesta_at ? fechaCorta(pe.respuesta_at) : ''].filter(Boolean).join(' · ');
+      return `<div class="preg-bloque"><div class="preg-resp">✅ <b>El cliente dice:</b> ${escapeHtml(pe.respuesta)}${quien ? `<small>${escapeHtml(quien)}</small>` : ''}</div>
+        ${puede ? `<div class="preg-btns"><button type="button" class="preg-btn" data-preg-responder="${pe.id}">✏️ Cambiar respuesta</button></div>` : ''}</div>`;
+    }
+    if(!puede) return `<div class="preg-bloque"><div class="preg-espera">⏳ Esperando respuesta del cliente</div></div>`;
+    const tel = proyecto ? normalizarTelefonoWhatsapp(telefonoClienteDe(proyecto)) : '';
+    return `<div class="preg-bloque"><div class="preg-espera">⏳ Falta preguntárselo al cliente${proyecto && proyecto.cliente ? ' (' + escapeHtml(proyecto.cliente) + ')' : ''}</div>
+      <div class="preg-btns">
+        ${tel ? `<a class="preg-btn" href="tel:+${tel}">📞 Llamar</a><a class="preg-btn preg-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(textoWhatsappPregunta(pe, proyecto))}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+        <button type="button" class="preg-btn preg-principal" data-preg-responder="${pe.id}">✍️ Apuntar respuesta</button>
+      </div></div>`;
+  }
+  function textoWhatsappPregunta(pe, proyecto){
+    const nombre = proyecto && proyecto.cliente ? String(proyecto.cliente).trim().split(/\s+/)[0] : '';
+    return 'Hola' + (nombre ? ' ' + nombre : '') + ', una pregunta sobre tu obra: ' + (pe.nota || '').trim();
+  }
+  // Conecta «Apuntar respuesta» en una lista ya pintada. alGuardar(pe) se llama al guardar.
+  let preguntaActiva = null;
+  function conectarPreguntas(raiz, pendientes, proyectoDe, alGuardar){
+    raiz.querySelectorAll('[data-preg-responder]').forEach(b => b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const pe = (pendientes || []).find(x => String(x.id) === b.dataset.pregResponder);
+      if(pe) abrirPreguntaSheet(pe, proyectoDe(pe), alGuardar);
+    }));
+  }
+  function abrirPreguntaSheet(pe, proyecto, alGuardar){
+    preguntaActiva = { pe, proyecto, alGuardar };
+    document.getElementById('preguntaSheetObra').textContent = proyecto ? (proyecto.cliente ? proyecto.cliente + ' · ' : '') + proyecto.nombre : (pe.proyecto || '');
+    document.getElementById('preguntaSheetTexto').textContent = '❓ ' + (pe.nota || '');
+    const tel = proyecto ? normalizarTelefonoWhatsapp(telefonoClienteDe(proyecto)) : '';
+    document.getElementById('preguntaSheetContacto').innerHTML = tel
+      ? `<a class="preg-btn" href="tel:+${tel}">📞 Llamar</a><a class="preg-btn preg-wa" href="https://wa.me/${tel}?text=${encodeURIComponent(textoWhatsappPregunta(pe, proyecto))}" target="_blank" rel="noopener">💬 WhatsApp</a>` : '';
+    document.getElementById('preguntaRespuesta').value = pe.respuesta || '';
+    document.getElementById('preguntaSheet').classList.add('active');
+  }
+  function cerrarPreguntaSheet(){
+    pararDictado();
+    document.getElementById('preguntaSheet').classList.remove('active');
+    preguntaActiva = null;
+  }
+  document.getElementById('btnCancelarRespuestaPregunta').addEventListener('click', cerrarPreguntaSheet);
+  document.getElementById('btnGuardarRespuestaPregunta').addEventListener('click', async ()=>{
+    pararDictado();
+    if(!preguntaActiva) return;
+    const texto = document.getElementById('preguntaRespuesta').value.trim();
+    if(!texto){ toast('Escribe o dicta qué ha dicho el cliente.'); return; }
+    const btn = document.getElementById('btnGuardarRespuestaPregunta');
+    const { pe, proyecto, alGuardar } = preguntaActiva;
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try{
+      const filas = await db.actualizar('pendientes', { id: pe.id }, { respuesta: texto });
+      if(!filas || !filas.length) throw errorDeBase('SIN_PERMISO');
+      const f = filas[0];
+      if(!('respuesta' in f)) throw new Error('SIN_COLUMNA');
+      Object.assign(pe, { respuesta: f.respuesta, respuesta_at: f.respuesta_at, respuesta_autor: f.respuesta_autor });
+      if(proyecto){
+        if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyecto.nombre];
+        registrarHistorial(proyecto, 'nota', '❓ ' + (pe.nota || '') + ' → El cliente dice: ' + f.respuesta, { proyecto_id: proyecto.id });
+      }
+      cerrarPreguntaSheet();
+      toast('Respuesta guardada: le sale al instalador en la obra.');
+      if(alGuardar) alGuardar(pe);
+    } catch(err){
+      toast(err && err.message === 'SIN_COLUMNA' ? 'No se guardó: falta actualizar la base.' : mensajeErrorObra(err, 'No se pudo guardar la respuesta. Inténtalo de nuevo.'));
+    }
+    btn.disabled = false; btn.textContent = 'Guardar respuesta';
+  });
   let pendienteProyectoActivo = null;
   let pendienteCategoriaElegida = null;
   let pendienteProyectoIdActivo = null;
@@ -8062,7 +8165,7 @@
         });
         if(typeof detalleProyectoCache !== 'undefined') delete detalleProyectoCache[proyectoGuardado];
       } else {
-        toast('Pendiente anotado: ' + etiquetaPendiente({ categoria }).replace(/^Pendiente$/, categoria));
+        toast(categoria === 'Pregunta' ? 'Pregunta anotada: le sale a quien habla con el cliente.' : 'Pendiente anotado: ' + etiquetaPendiente({ categoria }).replace(/^Pendiente$/, categoria));
       }
       const enFicha = document.getElementById('view-proyecto-detalle');
       if(enFicha && enFicha.classList.contains('active') && proyectoDetalleActivo && proyectoDetalleActivo.nombre === proyectoGuardado){
@@ -8100,7 +8203,7 @@
     pararDictado();
     if(!pendienteCategoriaElegida){ toast('Elige qué falta.'); return; }
     const nota = document.getElementById('pendienteNotaOtro').value.trim();
-    if(['Otro', 'Obra', 'Repaso', 'Pedir material', 'Comprar'].includes(pendienteCategoriaElegida) && !nota){ toast(pendienteCategoriaElegida === 'Comprar' ? 'Escribe o dicta qué vas a comprar.' : 'Escribe o dicta qué falta.'); return; }
+    if(['Otro', 'Obra', 'Repaso', 'Pedir material', 'Comprar', 'Pregunta'].includes(pendienteCategoriaElegida) && !nota){ toast(pendienteCategoriaElegida === 'Comprar' ? 'Escribe o dicta qué vas a comprar.' : pendienteCategoriaElegida === 'Pregunta' ? 'Escribe o dicta qué hay que preguntarle.' : 'Escribe o dicta qué falta.'); return; }
     guardarPendiente(pendienteCategoriaElegida, nota);
   });
 
@@ -8189,7 +8292,7 @@
   // web, contraseña ni buscadores. Los cajones que se pintan después también lo reciben (vigilante).
   const CAMPOS_DICTABLES = new Set(['citaNota','citaAsunto','citaDireccion','leadManualNota','textareaNotaInterna',
     'textareaMensajeCliente','cliComentario','pDireccion','obraDireccion','pasoTexto','cliPasoTexto','matNombre',
-    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente','almSalidaNota','almCompraTienda','almEdNombre','devObraNota','envioNota']);
+    'dgConcepto','diNota','npDireccion','npCliente','pCliente','citaCliente','almSalidaNota','almCompraTienda','almEdNombre','devObraNota','envioNota','preguntaRespuesta']);
   const botonesDictar = {};   // id del cajón → su botón
   // Que tocar el botón no quite el foco a un cajón que ya se está escribiendo (el teclado no se cierra).
   function crearBotonDictar(id){
@@ -8388,12 +8491,16 @@
             <span class="tarea-cuerpo tarea-cuerpo-col"><span class="tarea-label">Próximo paso · <span class="paso-fecha ${estadoFechaPaso(p.proximo_paso_fecha)}">${escapeHtml(textoFechaPaso(p.proximo_paso_fecha))}</span></span><span class="tarea-texto">${escapeHtml(p.proximo_paso)}</span></span>
             ${puedePlan ? `<button type="button" class="tarea-check" data-paso="${p.id}" aria-label="Marcar el próximo paso como hecho">✓</button>` : ''}
           </div>` : '';
-        const filasPend = ordenarPendientes(g.pendientes).map(pe => {
+        // v1.47: a quien habla con el cliente, las preguntas sin responder le salen primero.
+        const ordenados = ordenarPendientes(g.pendientes);
+        const pendOrden = puedeVerDatosCliente() ? ordenados.filter(preguntaSinRespuesta).concat(ordenados.filter(pe => !preguntaSinRespuesta(pe))) : ordenados;
+        const filasPend = pendOrden.map(pe => {
           const fs = fotosDePendiente(pe, fotosPend);
           return `
-          <div class="tarea-fila${fs.length ? ' con-fotos' : ''}" data-fila="pend-${pe.id}">
+          <div class="tarea-fila${fs.length || esPregunta(pe) ? ' con-fotos' : ''}${preguntaSinRespuesta(pe) ? ' preg-fila' : ''}" data-fila="pend-${pe.id}">
             <span class="tarea-cuerpo tarea-cuerpo-col"><span class="tarea-label">${etiquetaPendiente(pe)}${htmlFechaPendiente(pe)}${fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : ''}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></span>
             <button type="button" class="tarea-check" data-pend="${pe.id}" data-proyecto="${escapeHtml(g.nombre)}" aria-label="Marcar como resuelto">✓</button>
+            ${htmlPregunta(pe, p)}
             ${htmlFotosPendiente(pe, fs)}
           </div>`;
         }).join('');
@@ -8478,6 +8585,7 @@
         const p = (proyectos || []).find(x => pe.proyecto_id != null && x.id === pe.proyecto_id);
         return p ? (p.cliente || p.nombre) : (pe.proyecto || '');
       });
+      conectarPreguntas(listaEl, todos, pe => (proyectos || []).find(x => pe.proyecto_id != null ? x.id === pe.proyecto_id : x.nombre === pe.proyecto), ()=> cargarPendientesGeneral());
       listaEl.querySelectorAll('.tarea-check[data-pend]').forEach(btn => btn.addEventListener('click', async () => {
         const fila = btn.closest('.tarea-fila');
         if(fila.classList.contains('saliendo')) return;
@@ -10423,13 +10531,14 @@
         ${puedePlan ? `<button type="button" class="tarea-check" data-tarea="paso" aria-label="Marcar el próximo paso como hecho">✓</button>` : ''}
       </div>`;
   }
-  function htmlTareaPendiente(pe, fotos, compacto){
+  function htmlTareaPendiente(pe, fotos, compacto, proyecto){
     const fs = fotosDePendiente(pe, fotos);
     const cuenta = fs.length ? `<span class="tarea-foto-cuenta">📷 ${fs.length}</span>` : '';
     return `
-      <div class="tarea-fila${(fs.length || esRepaso(pe)) && !compacto ? ' con-fotos' : ''}" data-tarea-card="pendiente-${pe.id}">
+      <div class="tarea-fila${(fs.length || esRepaso(pe) || esPregunta(pe)) && !compacto ? ' con-fotos' : ''}${preguntaSinRespuesta(pe) && !compacto ? ' preg-fila' : ''}" data-tarea-card="pendiente-${pe.id}">
         <button type="button" class="tarea-cuerpo tarea-cuerpo-col" data-ir="pendientes"><span class="tarea-label">${etiquetaPendiente(pe)}${htmlFechaPendiente(pe)}${cuenta}</span><span class="tarea-texto">${escapeHtml(pe.nota || pe.categoria)}</span></button>
         <button type="button" class="tarea-check" data-tarea="pendiente" data-id="${pe.id}" aria-label="Marcar como resuelto">✓</button>
+        ${compacto ? '' : htmlPregunta(pe, proyecto)}
         ${compacto ? '' : htmlFotosPendiente(pe, fs)}
         ${!compacto && esRepaso(pe) ? `<div class="tarea-fotos"><button type="button" class="tarea-foto-quedo" data-foto-quedo="${pe.id}">📷 Foto de cómo quedó</button></div>` : ''}
       </div>`;
@@ -10999,7 +11108,7 @@
           <button type="button" class="btn-anotar-pendiente" id="btnAnotarPendienteFicha">➕ Anotar pendiente</button>
           ${puedeComprarParaObra(proyecto, datos.matObra) ? '<button type="button" class="btn-anotar-pendiente" data-compre-material>🧾 Compré material</button>' : ''}
         </div>
-        ${pendientes.map(pe => htmlTareaPendiente(pe, datos.fotos)).join('')}
+        ${pendientes.map(pe => htmlTareaPendiente(pe, datos.fotos, false, proyecto)).join('')}
         <p class="pendientes-vacio" id="pendientesVacio"${pendientes.length ? ' hidden' : ''}>No hay pendientes en esta obra.</p>
       </div>
 
@@ -11219,6 +11328,7 @@
       });
     });
     conectarFotosPendientes(contenedor, datos.pendientes, datos.fotos, ()=> proyecto.cliente || proyecto.nombre);
+    conectarPreguntas(contenedor, datos.pendientes, ()=> proyecto, ()=> cargarProyectoDetalle(proyecto));
     // v1.38: foto de cómo quedó el repaso (va a las fotos de la obra, unida a ese repaso)
     contenedor.querySelectorAll('[data-foto-quedo]').forEach(b => b.addEventListener('click', (e)=>{
       e.stopPropagation();
