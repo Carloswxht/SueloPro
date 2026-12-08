@@ -157,6 +157,9 @@
   }
   .inicio-card:active{ background:var(--stone); }
   .inicio-card.atencion{ border-left-color:var(--red); }
+  .inicio-card.envio-pronto{ border-left-color:var(--ocre); }
+  .envio-prox-falta{ color:var(--red); font-weight:600; }
+  .envio-prox-btns{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .inicio-card.con-respuesta{ flex-wrap:wrap; }
   .inicio-card.con-respuesta .inicio-card-info{ flex:1 1 0; }
   .inicio-card.con-respuesta .proy-respuesta{ flex-basis:100%; margin-top:6px; }
@@ -2568,6 +2571,12 @@
           <div class="presu-group"><label for="aConsMasilla">Masilla: 1 bote cada (m de rodapié)</label><input type="number" id="aConsMasilla" step="0.5" min="0"></div>
           <div class="presu-group"><label for="aConsPerfiles">Perfiles por puerta</label><input type="number" id="aConsPerfiles" step="1" min="0"></div>
         </div>
+        <div class="presu-divider">Envío de material a las obras</div>
+        <div class="presu-group">
+          <label for="aDiasAvisoMaterial">🚚 Avisar de preparar el material (días antes de empezar la obra)</label>
+          <input type="number" id="aDiasAvisoMaterial" step="1" min="1" max="14">
+          <p class="presu-hint" style="margin:6px 0 0;">Desde ese día sale en «Lo que toca hoy» y en la obra hasta que se envía, y avisa de lo que falta en el almacén.</p>
+        </div>
       </div>
 
       <div class="presu-divider">Rodapié — precios por defecto</div>
@@ -2799,6 +2808,11 @@
     <div class="hoy-bloque" id="hoyAlmWrap" hidden>
       <div class="hoy-bloque-titulo rojo">🏬 Material por comprar</div>
       <div class="inicio-feed" id="hoyAlmLista"></div>
+    </div>
+    <div class="hoy-bloque" id="hoyEnviosWrap" hidden>
+      <div class="hoy-bloque-titulo">🚚 Próximos envíos</div>
+      <p class="presu-hint" style="margin:-4px 2px 8px;">Obras que empiezan en los próximos 7 días y el material que falta llevarles.</p>
+      <div class="inicio-feed" id="hoyEnviosLista"></div>
     </div>
     <div class="hoy-bloque" id="hoyComprasWrap" hidden>
       <div class="hoy-bloque-titulo">🧾 Compras de tu equipo</div>
@@ -3345,7 +3359,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.44 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.45 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5993,8 +6007,18 @@
     const v = parseFloat(document.getElementById(id).value);
     return isFinite(v) ? Math.min(Math.max(v, 0), 100) : porDefecto;
   }
+  // v1.45 (Carlos): cuántos días antes de empezar la obra se avisa de preparar el material.
+  // Se guarda con los consumos (ajustes_suelos.consumos.dias_aviso_material); por defecto 3.
+  const DIAS_AVISO_MATERIAL_DEFECTO = 3;
+  function diasAvisoMaterial(){
+    const c = ajustesConfig && ajustesConfig.consumos;
+    const v = parseInt(c && typeof c === 'object' ? c.dias_aviso_material : '', 10);
+    return isFinite(v) && v >= 1 && v <= 14 ? v : DIAS_AVISO_MATERIAL_DEFECTO;
+  }
   function leerConsumosAjustes(){
     const r = {};
+    const dias = parseInt(document.getElementById('aDiasAvisoMaterial').value, 10);
+    r.dias_aviso_material = isFinite(dias) ? Math.min(Math.max(dias, 1), 14) : DIAS_AVISO_MATERIAL_DEFECTO;
     CAMPOS_CONSUMO.forEach(([id, clave]) => {
       const v = parseFloat(String(document.getElementById(id).value).replace(',', '.'));
       r[clave] = isFinite(v) && v >= 0 ? Math.min(v, 10000) : CONSUMOS_DEFECTO[clave];
@@ -9358,7 +9382,7 @@
 
   // ---------- «Lo que toca hoy» (v2.70): Urgente + lo de hoy de la Agenda + Pendientes ----------
   function actualizarTodoAlDia(){
-    const vacio = ['hoyUrgenteWrap', 'hoyAgendaWrap', 'hoyPendWrap', 'hoyAlmWrap', 'hoyComprasWrap'].every(id => document.getElementById(id).hidden);
+    const vacio = ['hoyUrgenteWrap', 'hoyAgendaWrap', 'hoyPendWrap', 'hoyAlmWrap', 'hoyEnviosWrap', 'hoyComprasWrap'].every(id => document.getElementById(id).hidden);
     document.getElementById('hoyTodoAlDia').hidden = !vacio;
   }
   async function pintarAgendaDeHoy(){
@@ -9382,6 +9406,7 @@
     pintarAgendaDeHoy();
     cargarPendientesGeneral();
     pintarAlmacenHoy();
+    pintarProximosEnvios();
     pintarComprasEquipoHoy();
   }
 
@@ -10338,11 +10363,16 @@
     if(proyecto.estado === 'en_proceso' && !proyecto.fecha_inicio && puedeCambiarFechasObra()){
       items.push(fila('📅 Está en obra y no tiene fechas.', `<button type="button" class="ahora-btn" data-poner-fecha="${proyecto.id}">Poner fechas</button>`));
     }
-    // 4b) La obra empieza mañana y aún no se ha enviado nada del material previsto (v1.30)
-    if(proyecto.estado === 'aceptado' && proyecto.fecha_inicio && diasEntreISO(hoyISO(), proyecto.fecha_inicio) === 1
-       && Array.isArray(o.envios) && !o.envios.length){
-      const prevM = previstoDeObra(proyecto);
-      if(prevM && prevM.lineas.length) items.push(fila('🚚 La obra empieza mañana: prepara el material y envíalo a la obra.', '<button type="button" class="ahora-btn" data-enviar-obra>🚚 Enviar</button>'));
+    // 4b) La obra empieza pronto y aún queda material previsto por llevar (v1.30; v1.45: con los días de
+    // antelación de Ajustes y lo que falta en el almacén para llevarlo).
+    const diasEmp = proyecto.fecha_inicio ? diasEntreISO(hoyISO(), proyecto.fecha_inicio) : null;
+    if(proyecto.estado === 'aceptado' && diasEmp != null && diasEmp >= 1 && diasEmp <= diasAvisoMaterial() && Array.isArray(o.envios)){
+      const fl = faltaPorLlevarObra(proyecto, o.envios);
+      if(fl.lineas.length){
+        const faltaAlm = fl.faltanAlmacen.length ? `<span class="envio-prox-falta"><br>⚠️ Falta en el almacén: ${escapeHtml(textoFaltanAlmacen(fl.faltanAlmacen))}. Cómpralo antes.</span>` : '';
+        items.push(fila('🚚 La obra empieza ' + escapeHtml(textoCuandoEmpieza(diasEmp, proyecto.fecha_inicio)) + ': prepara el material y envíalo a la obra.' + faltaAlm,
+          gestionaMaterial() ? '<button type="button" class="ahora-btn" data-enviar-obra>🚚 Enviar</button>' : '', diasEmp <= 1 || fl.faltanAlmacen.length > 0));
+      }
     }
     // 5) Material que falta llevar
     const nFalta = (datos.materiales || []).filter(x => x.estado === 'falta').length;
@@ -10547,6 +10577,37 @@
       const enviado = (env[claveMaterial(l.nombre)] || 0) + compradoParaLinea(l, proyectoId);
       return Object.assign({}, l, { enviado, resto: Math.max(Math.round((cant - enviado) * 1000) / 1000, 0) });
     });
+  }
+  // v1.45 (Carlos): lo que falta por llevar a una obra y lo que falta en el almacén para llevarlo.
+  // «reservado» (artículo → cantidad) es lo que ya se llevan las obras que empiezan antes, para no
+  // contar dos veces el mismo stock; se va sumando.
+  function faltaPorLlevarObra(p, envios, reservado){
+    const prev = previstoDeObra(p);
+    const lineas = prev ? pendientesPrevisto(prev, envios, p.id).filter(l => l.resto > 0) : [];
+    const res = reservado || {};
+    const faltanAlmacen = [];
+    lineas.forEach(l => {
+      const a = articuloDeLinea(l);
+      if(!a) return;
+      const k = String(a.id);
+      const hay = Math.max((Number(a.stock) || 0) - (res[k] || 0), 0);
+      const falta = Math.round((l.resto - hay) * 1000) / 1000;
+      res[k] = (res[k] || 0) + l.resto;
+      if(falta > 0) faltanAlmacen.push({ id: a.id, nombre: a.nombre, unidad: a.unidad || l.unidad, falta });
+    });
+    return { lineas, faltanAlmacen };
+  }
+  function textoFaltanAlmacen(f){
+    return f.map(x => numAlm(x.falta) + ' ' + unidadSegun(x.falta, x.unidad) + ' de ' + x.nombre.toLowerCase()).join(', ');
+  }
+  function textoLineasLlevar(lineas){
+    const txt = lineas.slice(0, 4).map(l => numAlm(l.resto) + ' ' + unidadSegun(l.resto, l.unidad) + ' ' + l.nombre.toLowerCase()).join(' · ');
+    return lineas.length > 4 ? txt + ' · y ' + (lineas.length - 4) + ' más' : txt;
+  }
+  function textoCuandoEmpieza(dias, iso){
+    if(dias === 0) return 'hoy';
+    if(dias === 1) return 'mañana (' + fechaObraTexto(iso) + ')';
+    return 'en ' + dias + ' días (' + fechaObraTexto(iso) + ')';
   }
   function htmlEnviosObra(envios){
     if(!Array.isArray(envios) || !envios.length) return '';
@@ -13901,6 +13962,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     document.getElementById('aMermaEspigaPct').value = ajustesConfig.merma_espiga_pct ?? MERMA_ESPIGA_PCT_DEFECTO;
     const cons = consumosEmpresa();
     CAMPOS_CONSUMO.forEach(([id, clave]) => { document.getElementById(id).value = cons[clave]; });
+    document.getElementById('aDiasAvisoMaterial').value = diasAvisoMaterial();
     document.getElementById('aRodapiePvc').value = ajustesConfig.rodapie_pvc ?? PRECIOS_RODAPIE_DEFECTO.pvc;
     document.getElementById('aRodapieMdfLacado').value = ajustesConfig.rodapie_mdf_lacado ?? PRECIOS_RODAPIE_DEFECTO.mdf_lacado;
     document.getElementById('aRodapieMdfLaminado').value = ajustesConfig.rodapie_mdf_laminado ?? PRECIOS_RODAPIE_DEFECTO.mdf_laminado;
@@ -14706,6 +14768,92 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     }));
     wrap.hidden = false;
     actualizarTodoAlDia();
+  }
+  // v1.45 (Carlos): «🚚 Próximos envíos» en «Lo que toca hoy»: obras aceptadas que empiezan en los próximos
+  // 7 días con material previsto por llevar, de la más cercana a la más lejana. Dentro de los días de aviso
+  // (Ajustes) sale marcada; mira el almacén (repartiendo el stock por orden de inicio) y dice qué falta comprar.
+  // Para quien gestiona el material (comprar material o planificar obras) y solo de las obras que ve.
+  const DIAS_PROXIMOS_ENVIOS = 7;
+  let envioProximosPintando = 0;
+  async function pintarProximosEnvios(){
+    const wrap = document.getElementById('hoyEnviosWrap');
+    const lista = document.getElementById('hoyEnviosLista');
+    const turno = ++envioProximosPintando;
+    const ocultar = ()=>{ if(turno !== envioProximosPintando) return; wrap.hidden = true; lista.innerHTML = ''; actualizarTodoAlDia(); };
+    if(!gestionaMaterial()) return ocultar();
+    const hoy = hoyISO(), hasta = sumarDiasISO(hoy, DIAS_PROXIMOS_ENVIOS);
+    let obras = [];
+    try{
+      const proyectos = await fetchProyectos();
+      obras = proyectos.filter(p => p.estado === 'aceptado' && p.fecha_inicio && p.fecha_inicio >= hoy && p.fecha_inicio <= hasta && previstoDeObra(p))
+        .sort((a, b) => String(a.fecha_inicio).localeCompare(String(b.fecha_inicio)));
+    } catch(err){ return ocultar(); }
+    if(!obras.length) return ocultar();
+    try{ await cargarAlmacenEstado(); } catch(err){}
+    const datos = await Promise.all(obras.map(async p => {
+      const [envios, mat] = await Promise.all([cargarEnviosObra(p.id), cargarMaterialDeObra(p.id)]);
+      if(mat) matObraCache[p.id] = mat;
+      return { p, envios };
+    }));
+    if(turno !== envioProximosPintando) return;
+    const reservado = {};
+    const avisoDias = diasAvisoMaterial();
+    const filas = datos.filter(x => Array.isArray(x.envios)).map(x => {
+      const fl = faltaPorLlevarObra(x.p, x.envios, reservado);
+      return fl.lineas.length ? Object.assign({ dias: diasEntreISO(hoy, x.p.fecha_inicio) }, x, fl) : null;
+    }).filter(Boolean);
+    if(!filas.length) return ocultar();
+    const puedeComprar = !!(almacenEstado && almacenEstado.activo && almacenEstado.puede_comprar);
+    lista.innerHTML = filas.map((x, i) => {
+      const pronto = x.dias <= avisoDias;
+      const falta = x.faltanAlmacen.length;
+      const dir = (x.p.direccion || '').trim();
+      return `<div class="inicio-card${pronto && (x.dias <= 1 || falta) ? ' atencion' : pronto ? ' envio-pronto' : ''}" data-i="${i}">
+        <div class="inicio-card-info">
+          <div class="inicio-card-nombre">🚚 ${escapeHtml(x.p.nombre || 'Obra')}</div>
+          <div class="inicio-card-detalle">Empieza ${escapeHtml(textoCuandoEmpieza(x.dias, x.p.fecha_inicio))}${x.envios.length ? ' · ya hay ' + plural(x.envios.length, 'envío', 'envíos') : ''}</div>
+          ${dir ? `<div class="inicio-card-detalle">📍 ${escapeHtml(dir)}</div>` : ''}
+          <div class="inicio-card-detalle">Llevar: ${escapeHtml(textoLineasLlevar(x.lineas))}</div>
+          ${falta ? `<div class="inicio-card-detalle envio-prox-falta">⚠️ Falta en el almacén: ${escapeHtml(textoFaltanAlmacen(x.faltanAlmacen))}</div>` : ''}
+          <div class="envio-prox-btns">
+            <button type="button" class="ahora-btn" data-envio-enviar>🚚 Enviar</button>
+            ${falta && puedeComprar ? '<button type="button" class="ahora-btn" data-envio-comprar>🧾 Comprar lo que falta</button>' : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    lista.querySelectorAll('.inicio-card').forEach(card => {
+      const x = filas[parseInt(card.dataset.i, 10)];
+      card.querySelector('[data-envio-enviar]').addEventListener('click', ()=> abrirEnvioDesdeHoy(x.p));
+      const bc = card.querySelector('[data-envio-comprar]');
+      if(bc) bc.addEventListener('click', async ()=>{
+        irAVista('almacen');
+        await abrirCompraAlmacen(x.faltanAlmacen.map(f => String(f.id)));
+        // Con la cantidad que falta ya puesta (se cambia si compra más).
+        if(document.getElementById('almCompraSheet').classList.contains('active') && almLineas.length === x.faltanAlmacen.length){
+          almLineas.forEach((l, i) => { l.cantidad = String(x.faltanAlmacen[i].falta); });
+          pintarLineasCompra();
+        }
+      });
+    });
+    wrap.hidden = false;
+    actualizarTodoAlDia();
+  }
+  // Abre la obra en la pestaña Material y la hoja «Enviar a obra».
+  async function abrirEnvioDesdeHoy(p){
+    localStorage.setItem('fichaObraPestana', 'material');
+    irAVista('proyectos');
+    let obra = null;
+    for(let i = 0; i < 30 && !obra; i++){
+      obra = (proyectosVista || []).find(x => String(x.id) === String(p.id)) || null;
+      if(!obra) await new Promise(r => setTimeout(r, 100));
+    }
+    abrirProyectoDetalle(obra || p);
+    for(let i = 0; i < 50; i++){
+      const b = document.querySelector('.ficha-panel[data-panel="material"] [data-enviar-obra]') || document.querySelector('[data-enviar-obra]');
+      if(b){ b.click(); return; }
+      await new Promise(r => setTimeout(r, 100));
+    }
   }
   // v1.35: «🧾 Compras de tu equipo» (Carlos): el dueño (o quien ve los precios) ve lo que compraron
   // los demás en los últimos 3 días; «✓ Visto» lo quita de este móvil.
