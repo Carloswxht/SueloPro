@@ -3435,7 +3435,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.58 · 8 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.59 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5511,13 +5511,15 @@
       const enviado = l.presupuesto_enviado_at;
       const preguntado = !!(enviado && l.mensaje_enviado_at && l.mensaje_enviado_at > enviado);
       const dias = diasDesde(enviado);
-      if(preguntado) sig = { titulo: 'Esperando su respuesta', detalle: 'Le preguntaste ' + textoHaceDias(diasDesde(l.mensaje_enviado_at)) + '. Cuando conteste, márcalo Ganado o Perdido arriba (▾).', etiqueta: 'Esperando' };
-      else if(enviado && dias >= 3) sig = { titulo: 'Preguntarle si lo ha visto', detalle: 'Presupuesto enviado ' + textoHaceDias(dias) + ' y sin respuesta.', botones: [B('preguntar_presu', '💬 Preguntarle')], tono: 'aviso' };
-      else sig = { titulo: 'Esperando su respuesta', detalle: 'Presupuesto enviado ' + (enviado ? textoHaceDias(dias) : '') + '. Si en 3 días no contesta, te lo recordamos. Cuando conteste, márcalo Ganado o Perdido arriba (▾).', etiqueta: 'Esperando' };
+      // v1.59: con presupuesto rápido, siempre «📄 Reenviar PDF» a mano (Carlos: tras «Preguntarle» desaparecía todo)
+      const reenviar = f === 'Presupuesto' && calcularPresupuestoRapidoLead(l) ? [B('reenviar_pdf', '📄 Reenviar PDF', true)] : [];
+      if(preguntado) sig = { titulo: 'Esperando su respuesta', detalle: 'Le preguntaste ' + textoHaceDias(diasDesde(l.mensaje_enviado_at)) + '. Cuando conteste, márcalo Ganado o Perdido arriba (▾).', etiqueta: 'Esperando', botones: reenviar };
+      else if(enviado && dias >= 3) sig = { titulo: 'Preguntarle si lo ha visto', detalle: 'Presupuesto enviado ' + textoHaceDias(dias) + ' y sin respuesta.', botones: [B('preguntar_presu', '💬 Preguntarle'), ...reenviar], tono: 'aviso' };
+      else sig = { titulo: 'Esperando su respuesta', detalle: 'Presupuesto enviado ' + (enviado ? textoHaceDias(dias) : '') + '. Si en 3 días no contesta, te lo recordamos. Cuando conteste, márcalo Ganado o Perdido arriba (▾).', etiqueta: 'Esperando', botones: reenviar };
     }
     // Cada botón, solo si el rol puede hacerlo
     const puede = { hacer_sim: tienePermiso('subir_simulaciones') || tienePermiso('gestionar_leads'), enviar_sim: puedeContactarCliente(), preguntar_sim: puedeContactarCliente(), mensaje: puedeContactarCliente(),
-      preguntar_presu: puedeContactarCliente(), enviar_presu: puedeContactarCliente(), agendar: puedeAgendar(), presupuesto: tienePermiso('editar_presupuesto') };
+      preguntar_presu: puedeContactarCliente(), enviar_presu: puedeContactarCliente(), reenviar_pdf: puedeContactarCliente(), agendar: puedeAgendar(), presupuesto: tienePermiso('editar_presupuesto') };
     sig.botones = (sig.botones || []).filter(b => puede[b.accion]);
     return { pasos, sig };
   }
@@ -5562,6 +5564,8 @@
     } else if(accion === 'enviar_presu'){
       const b = card.querySelector('.lead-enviar-presupuesto');
       if(b) b.click();
+    } else if(accion === 'reenviar_pdf'){
+      compartirPresupuestoLead(l);
     } else if(accion === 'preguntar_sim' || accion === 'preguntar_presu'){
       const n = l.nombre && l.nombre !== '(no indicado)' ? ' ' + l.nombre : '';
       const texto = accion === 'preguntar_sim' ? textoPreguntarSimulacion(l)
@@ -7754,7 +7758,7 @@
       const pdfFile = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
 
       if(navigator.canShare && navigator.canShare({ files:[pdfFile] })){
-        await navigator.share({ files: [pdfFile], title: 'Presupuesto — ' + nombreNegocio });
+        await navigator.share({ files: [pdfFile], title: 'Presupuesto — ' + nombreEmpresa() }); // v1.59: antes nombreNegocio, que aquí no existía (fallaba siempre)
         apuntarEsperaRespuestaLead(lead);
       } else {
         const url = URL.createObjectURL(pdfBlob);
