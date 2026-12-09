@@ -3460,7 +3460,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.64 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.65 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -4686,8 +4686,8 @@
         guardada = await db.crear('citas', Object.assign({}, datos, citaExtra.lead_id ? { lead_id: citaExtra.lead_id } : {}, citaExtra.proyecto_id ? { proyecto_id: citaExtra.proyecto_id } : {}));
         if(citaExtra.lead_id && tienePermiso('gestionar_leads')){
           try{ await db.actualizar('leads', { id: citaExtra.lead_id }, { estado: 'Visita agendada' }); } catch(err){}
-          if(document.getElementById('view-leads').classList.contains('active') && typeof cargarLeads === 'function') cargarLeads();
         }
+        if(citaExtra.lead_id && document.getElementById('view-leads').classList.contains('active') && typeof cargarLeads === 'function') cargarLeads();
       }
       const eraNueva = !citaEditando;
       cerrarCita();
@@ -5501,10 +5501,13 @@
     const visitaHecha = citas.some(c => c.estado === 'hecha' || (c.fecha && c.fecha < hoy));
     const conVisita = citas.length > 0 || l.estado === 'Visita agendada';
     const preguntadoSim = !!(l.enlace_enviado_at && l.mensaje_enviado_at && l.mensaje_enviado_at > l.enlace_enviado_at);
+    const vtp = !ganado && !perdido ? visitaTrasPresupuesto(l) : null;
     let pasos;
     if(f === 'Simulador') pasos = [['Recibido', true], ['Simulación', !!l.foto_resultado_url], ['Enviada', !!l.enlace_enviado_at], ['Seguimiento', preguntadoSim || conVisita || presuEnviado], ['Presupuesto', presuEnviado]];
     else if(f === 'Presupuestador') pasos = [['Presupuesto', true], ['Enviado', presuEnviado], ['Respuesta', ganado || perdido]];
-    else if(f === 'Presupuesto') pasos = [['Recibido', true], ['Contestado', contactado], ['Presupuesto', presuEnviado], ['Respuesta', ganado || perdido]];
+    else if(f === 'Presupuesto') pasos = vtp
+      ? [['Rápido', true], ['Visita', vtp.hecha && !vtp.proxima], ['Presupuesto', false], ['Respuesta', false]]
+      : [['Recibido', true], ['Contestado', contactado], ['Presupuesto', presuEnviado], ['Respuesta', ganado || perdido]];
     else pasos = [['Recibido', true], ['Contestado', contactado], ['Visita', visitaHecha || presuEnviado], ['Presupuesto', presuEnviado], ['Respuesta', ganado || perdido]];
 
     let sig = null;
@@ -5532,6 +5535,11 @@
       else if(visitaHecha) sig = { titulo: 'Hacerle el presupuesto', detalle: 'La visita ya está hecha.', botones: [B('presupuesto', '🧾 Hacer presupuesto')], tono: 'aviso' };
       else if(l.estado === 'Visita agendada') sig = { titulo: 'Visita agendada', detalle: 'Después de la visita, hazle el presupuesto.', botones: [B('presupuesto', '🧾 Hacer presupuesto', true)] };
       else sig = { titulo: 'Agendar visita o hacer presupuesto', detalle: 'Ya le has escrito · el siguiente paso es verlo o presupuestarlo.', botones: [B('agendar', '📅 Agendar visita'), B('presupuesto', '🧾 Presupuesto', true)] };
+    } else if(vtp && vtp.proxima){
+      const dia = fechaDeISO(vtp.proxima.fecha).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' });
+      sig = { titulo: 'Visita técnica el ' + dia + (vtp.proxima.hora ? ' a las ' + horaCorta(vtp.proxima.hora) : ''), detalle: 'Le interesó el presupuesto rápido. Después de medir, hazle el presupuesto final.', etiqueta: 'Próximo' };
+    } else if(vtp && vtp.hecha){
+      sig = { titulo: 'Hacerle el presupuesto final', detalle: 'La visita técnica ya está hecha.', botones: [B('presupuesto', '🧾 Hacer presupuesto')], tono: 'aviso' };
     } else {
       const enviado = l.presupuesto_enviado_at;
       const preguntado = !!(enviado && l.mensaje_enviado_at && l.mensaje_enviado_at > enviado);
@@ -5861,12 +5869,29 @@
     falta_presu: 'La visita ya está hecha: hazle el presupuesto.', presu_sin_enviar: 'Envíale el presupuesto.', presu_enviado: 'Esperando su respuesta.',
     ganado: 'Ya es cliente: el trabajo sigue en su obra.', perdido: 'Lead cerrado.'
   };
+  // v1.65: visita agendada DESPUÉS de enviarle un presupuesto (p. ej. «le interesa el presupuesto rápido, vamos a medir»).
+  // Cuenta la cita creada tras el último envío; al enviar el presupuesto final, el envío es más nuevo y deja de contar.
+  function visitaTrasPresupuesto(l){
+    if(!l || !l.presupuesto_enviado_at) return null;
+    const enviado = new Date(l.presupuesto_enviado_at).getTime();
+    const hoy = hoyISO();
+    const citas = (citasLeads || []).filter(c => String(c.lead_id) === String(l.id) && c.estado !== 'cancelada'
+      && (!c.created_at || new Date(c.created_at).getTime() > enviado));
+    if(!citas.length) return null;
+    const proxima = citas.filter(c => c.estado !== 'hecha' && c.fecha && c.fecha >= hoy)
+      .sort((a, b) => String(a.fecha + (a.hora || '')).localeCompare(String(b.fecha + (b.hora || ''))))[0] || null;
+    return { proxima, hecha: citas.some(c => c.estado === 'hecha' || (c.fecha && c.fecha < hoy)) };
+  }
+  function tienePresupuestoRapido(l){ return !!(l && l.formulario === 'Presupuesto' && calcularPresupuestoRapidoLead(l)); }
   function faseLead(l){
     if(l.estado === 'Ganado') return 'ganado';
     if(l.estado === 'Perdido') return 'perdido';
     const f = l.formulario;
     const presuEnviado = !!l.presupuesto_enviado_at || ['Presupuesto enviado', 'Reenviar presupuesto'].includes(l.estado);
     const contactado = !!(l.mensaje_enviado_at || l.enlace_enviado_at) || !['Nuevo', 'Revisar'].includes(l.estado);
+    const vt = presuEnviado ? visitaTrasPresupuesto(l) : null;
+    if(vt && vt.proxima) return 'visita';
+    if(vt && vt.hecha) return 'falta_presu';
     if(presuEnviado) return 'presu_enviado';
     if(f === 'Presupuestador') return 'presu_sin_enviar';
     if(f === 'Simulador' && !l.foto_resultado_url) return 'falta_sim';
@@ -5921,6 +5946,8 @@
     const acciones = !puedeCambiarEstadoLead() ? [] : (['ganado', 'perdido'].includes(fase)
       ? [['reabrir', '↺ Reabrir el lead']]
       : [['ganado', '🤝 Aceptó: ya es cliente (Ganado)'], ['perdido', '❌ No le interesa']]);
+    // v1.65: le interesa el presupuesto rápido → ir a medir antes del presupuesto final
+    if(fase === 'presu_enviado' && tienePresupuestoRapido(l) && puedeAgendar()) acciones.unshift(['visita_tecnica', '👍 Le interesa: agendar visita técnica']);
     document.getElementById('estadoLeadLista').innerHTML = acciones.map(([k, t]) => `<button type="button" class="proy-estado-menu-item" data-accion-lead="${k}">${t}</button>`).join('');
     document.getElementById('estadoLeadMotivoWrap').hidden = true;
     document.getElementById('estadoLeadMotivo').value = '';
@@ -5960,6 +5987,11 @@
     const l = estadoLeadSheetLead;
     if(!b || !l) return;
     const accion = b.dataset.accionLead;
+    if(accion === 'visita_tecnica'){
+      cerrarEstadoLeadSheet();
+      setTimeout(()=> abrirCita(null, { tipo: 'visita', cliente_nombre: nombreDeLead(l), telefono: l.telefono || '', direccion: l.zona || '', lead_id: l.id }), 350);
+      return;
+    }
     if(accion === 'perdido'){
       document.getElementById('estadoLeadMotivoWrap').hidden = false;
       document.getElementById('estadoLeadMotivo').focus();
