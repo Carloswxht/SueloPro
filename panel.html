@@ -316,6 +316,7 @@
   .lead-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px; }
   .lead-top-izq{ display:flex; flex-direction:column; gap:5px; min-width:0; }
   .lead-top-der{ display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex:0 0 auto; }
+  .lead-sig-perdido{ display:block; margin-top:6px; font-size:0.82rem; color:#8A5A12; }
   .lead-nombre-fila{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px; min-width:0; }
   .lead-wa{ flex-shrink:0; display:inline-flex; align-items:center; gap:5px; padding:4px 10px 4px 8px; border-radius:999px; background:rgba(37,211,102,0.10); border:1px solid rgba(37,211,102,0.55); color:#11713A; font-family:var(--letra-texto); font-size:0.78rem; font-weight:600; white-space:nowrap; text-decoration:none; cursor:pointer; }
   .lead-wa svg{ width:14px; height:14px; color:#25D366; }
@@ -3070,6 +3071,20 @@
   </div>
 </div>
 
+<div class="foto-modal" id="estadoLeadSheet">
+  <div class="foto-modal-box cita-box">
+    <h3>Estado del lead</h3>
+    <p class="pendiente-sheet-proyecto" id="estadoLeadNombre"></p>
+    <div id="estadoLeadActual"></div>
+    <div class="estado-sheet-lista" id="estadoLeadLista"></div>
+    <div id="estadoLeadMotivoWrap" hidden>
+      <div class="presu-group"><label for="estadoLeadMotivo">¿Por qué? (opcional)</label><input type="text" id="estadoLeadMotivo" maxlength="250" placeholder="Ej.: le parece caro, lo deja para más adelante"></div>
+      <button type="button" class="presu-btn-generar" id="btnEstadoLeadPerdido">❌ Marcar como perdido</button>
+    </div>
+    <button type="button" class="foto-modal-cancelar" id="btnCerrarEstadoLead">Cerrar</button>
+  </div>
+</div>
+
 <div class="foto-modal" id="respuestaSheet">
   <div class="foto-modal-box cita-box">
     <h3 id="respuestaTitulo">💬 ¿Qué te ha dicho?</h3>
@@ -3445,7 +3460,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.62 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.63 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5456,8 +5471,8 @@
     if(!l) return null;
     const dias = iso => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : 0;
     const hace = n => n <= 1 ? (n === 1 ? 'desde ayer' : 'desde hoy') : 'hace ' + n + ' días';
-    if(l.estado === 'Nuevo' && l.formulario !== 'Presupuestador' && dias(l.created_at) >= 1) return { texto: 'Sin contestar · ' + hace(dias(l.created_at)), corto: 'Sin contestar' };
-    if(l.estado === 'Presupuesto enviado' && l.presupuesto_enviado_at && dias(l.presupuesto_enviado_at) >= 3) return { texto: 'Reenviar presupuesto · enviado ' + (dias(l.presupuesto_enviado_at) === 1 ? 'ayer' : 'hace ' + dias(l.presupuesto_enviado_at) + ' días'), corto: 'Reenviar presupuesto' };
+    if(faseLead(l) === 'sin_contestar' && dias(l.created_at) >= 1) return { texto: 'Sin contestar · ' + hace(dias(l.created_at)), corto: 'Sin contestar' };
+    if(faseLead(l) === 'presu_enviado' && l.presupuesto_enviado_at && dias(l.presupuesto_enviado_at) >= 3) return { texto: 'Reenviar presupuesto · enviado ' + (dias(l.presupuesto_enviado_at) === 1 ? 'ayer' : 'hace ' + dias(l.presupuesto_enviado_at) + ' días'), corto: 'Reenviar presupuesto' };
     return null;
   }
 
@@ -5495,7 +5510,7 @@
     let sig = null;
     const B = (accion, texto, secundario) => ({ accion, texto, secundario: !!secundario });
     if(ganado) sig = { titulo: 'Ganado 🎉', detalle: 'Ya es cliente: el trabajo sigue en su obra (Proyectos).', tono: 'ok', etiqueta: 'Hecho' };
-    else if(perdido) sig = { titulo: 'Cerrado', detalle: 'No le interesó. Si vuelve a escribir, cámbialo de estado arriba (▾).', tono: 'gris', etiqueta: 'Cerrado' };
+    else if(perdido) sig = { titulo: 'Perdido', detalle: (l.motivo_perdido ? l.motivo_perdido + '. ' : 'No le interesó. ') + 'Si vuelve a escribir, toca el estado de arriba (▾) y «Reabrir».', tono: 'gris', etiqueta: 'Cerrado' };
     else if(f === 'Simulador' && !l.foto_resultado_url){
       const conIA = l.foto_url && simulacionIAEncendida();
       sig = { titulo: 'Hacer la simulación', detalle: conIA ? 'Elige el suelo y la IA la hace en unos segundos.' : l.foto_url ? 'Manda su foto a Gemini y sube aquí la foto simulada.' : 'Sube aquí la foto simulada.',
@@ -5523,9 +5538,9 @@
       const dias = diasDesde(enviado);
       // v1.59: con presupuesto rápido, siempre «📄 Reenviar PDF» a mano (Carlos: tras «Preguntarle» desaparecía todo)
       const reenviar = f === 'Presupuesto' && calcularPresupuestoRapidoLead(l) ? [B('reenviar_pdf', '📄 Reenviar PDF', true)] : [];
-      if(preguntado) sig = { titulo: 'Esperando su respuesta', detalle: 'Le preguntaste ' + textoHaceDias(diasDesde(l.mensaje_enviado_at)) + '. Cuando conteste, márcalo Ganado o Perdido arriba (▾).', etiqueta: 'Esperando', botones: reenviar };
+      if(preguntado) sig = { titulo: 'Esperando su respuesta', detalle: 'Le preguntaste ' + textoHaceDias(diasDesde(l.mensaje_enviado_at)) + '. Cuando conteste, toca el estado de arriba (▾).', etiqueta: 'Esperando', botones: reenviar };
       else if(enviado && dias >= 3) sig = { titulo: 'Preguntarle si lo ha visto', detalle: 'Presupuesto enviado ' + textoHaceDias(dias) + ' y sin respuesta.', botones: [B('preguntar_presu', '💬 Preguntarle'), ...reenviar], tono: 'aviso' };
-      else sig = { titulo: 'Esperando su respuesta', detalle: 'Presupuesto enviado ' + (enviado ? textoHaceDias(dias) : '') + '. Si en 3 días no contesta, te lo recordamos. Cuando conteste, márcalo Ganado o Perdido arriba (▾).', etiqueta: 'Esperando', botones: reenviar };
+      else sig = { titulo: 'Esperando su respuesta', detalle: 'Presupuesto enviado ' + (enviado ? textoHaceDias(dias) : '') + '. Si en 3 días no contesta, te lo recordamos. Cuando conteste, toca el estado de arriba (▾).', etiqueta: 'Esperando', botones: reenviar };
     }
     // Cada botón, solo si el rol puede hacerlo
     const puede = { hacer_sim: tienePermiso('subir_simulaciones') || tienePermiso('gestionar_leads'), subir_sim: tienePermiso('subir_simulaciones') || tienePermiso('gestionar_leads'), enviar_sim: puedeContactarCliente(), preguntar_sim: puedeContactarCliente(), mensaje: puedeContactarCliente(),
@@ -5547,6 +5562,7 @@
           <span class="lead-sig-etq">${escapeHtml(s.etiqueta || 'Siguiente paso')}</span>
           <span class="lead-sig-titulo">${escapeHtml(s.titulo)}</span>
           <span class="lead-sig-detalle">${escapeHtml(s.detalle || '')}</span>
+          ${(()=>{ const d = diasParaPerdidoLead(l); return d !== null && d <= 10 ? `<span class="lead-sig-perdido">⏳ Si no contesta, en ${d <= 1 ? '1 día' : d + ' días'} pasa a «Perdido».</span>` : ''; })()}
           ${botones}
         </div>
       </div>`;
@@ -5827,7 +5843,144 @@
   }
 
   // v2.73: ya no se cambia el estado del lead con el tiempo; el aviso lo calcula avisoLead().
-  async function revisarLeadsVencidos(){ /* nada */ }
+  // ===================== ESTADOS DE LOS LEADS AUTOMÁTICOS (v1.63) =====================
+  // Carlos, 9 dic: como las obras (v1.53), el estado sale solo de lo que ya pasó (simulación, mensajes, visita,
+  // presupuesto). En la base siguen los estados de siempre; a mano solo: Ganado, No le interesa y Reabrir.
+  const DIAS_LEAD_PERDIDO = 30;
+  const FASES_LEAD = [
+    ['falta_sim', 'Falta simulación'], ['sim_sin_enviar', 'Simulación sin enviar'], ['sim_enviada', 'Simulación enviada'],
+    ['sin_contestar', 'Sin contestar'], ['contactado', 'Contactado'], ['visita', 'Visita agendada'], ['falta_presu', 'Falta presupuesto'],
+    ['presu_sin_enviar', 'Presupuesto sin enviar'], ['presu_enviado', 'Presupuesto enviado'], ['ganado', 'Ganado'], ['perdido', 'Perdido']
+  ];
+  const FASE_LEAD_LABEL = Object.fromEntries(FASES_LEAD);
+  const FASE_LEAD_CLASE = { falta_sim: 'nuevo', sin_contestar: 'nuevo', sim_sin_enviar: 'contactado', sim_enviada: 'contactado', contactado: 'contactado',
+    visita: 'visita', falta_presu: 'visita', presu_sin_enviar: 'presupuestado', presu_enviado: 'presupuestado', ganado: 'ganado', perdido: 'perdido' };
+  const PASOS_FASE_LEAD = {
+    falta_sim: 'Haz la simulación y súbela.', sim_sin_enviar: 'Envíale la simulación por WhatsApp.', sim_enviada: 'Pregúntale qué le pareció y propón visita o presupuesto.',
+    sin_contestar: 'Escríbele por WhatsApp.', contactado: 'Agenda una visita o hazle el presupuesto.', visita: 'Después de la visita, hazle el presupuesto.',
+    falta_presu: 'La visita ya está hecha: hazle el presupuesto.', presu_sin_enviar: 'Envíale el presupuesto.', presu_enviado: 'Esperando su respuesta.',
+    ganado: 'Ya es cliente: el trabajo sigue en su obra.', perdido: 'Lead cerrado.'
+  };
+  function faseLead(l){
+    if(l.estado === 'Ganado') return 'ganado';
+    if(l.estado === 'Perdido') return 'perdido';
+    const f = l.formulario;
+    const presuEnviado = !!l.presupuesto_enviado_at || ['Presupuesto enviado', 'Reenviar presupuesto'].includes(l.estado);
+    const contactado = !!(l.mensaje_enviado_at || l.enlace_enviado_at) || !['Nuevo', 'Revisar'].includes(l.estado);
+    if(presuEnviado) return 'presu_enviado';
+    if(f === 'Presupuestador') return 'presu_sin_enviar';
+    if(f === 'Simulador' && !l.foto_resultado_url) return 'falta_sim';
+    if(f === 'Simulador' && !l.enlace_enviado_at) return 'sim_sin_enviar';
+    const hoy = hoyISO();
+    const citas = (citasLeads || []).filter(c => String(c.lead_id) === String(l.id) && c.estado !== 'cancelada');
+    if(citas.some(c => c.estado !== 'hecha' && c.fecha && c.fecha >= hoy)) return 'visita';
+    if(citas.some(c => c.estado === 'hecha' || (c.fecha && c.fecha < hoy))) return 'falta_presu';
+    if(l.estado === 'Visita agendada') return 'visita';
+    if(f === 'Simulador') return 'sim_enviada';
+    if(!contactado) return 'sin_contestar';
+    if(f === 'Presupuesto' && calcularPresupuestoRapidoLead(l)) return 'presu_sin_enviar';
+    return 'contactado';
+  }
+  function etiquetaFaseLead(l){ return FASE_LEAD_LABEL[faseLead(l)] || l.estado || 'Nuevo'; }
+  function claseFaseLead(l){ return FASE_LEAD_CLASE[faseLead(l)] || 'nuevo'; }
+  // Solo se cierran solos los que esperan al cliente (ya se le envió algo) y sin visita por delante.
+  // Necesita la columna estado_cambiado_at: sin ella, al reabrir uno se volvería a cerrar.
+  function diasParaPerdidoLead(l){
+    if(!l || !('estado_cambiado_at' in l)) return null;
+    if(!['sim_enviada', 'presu_enviado', 'contactado'].includes(faseLead(l))) return null;
+    if(!(l.mensaje_enviado_at || l.enlace_enviado_at || l.presupuesto_enviado_at)) return null;
+    const ultimo = ultimoMovimientoLead(l);
+    if(!ultimo) return null;
+    return DIAS_LEAD_PERDIDO - Math.floor((Date.now() - ultimo) / 86400000);
+  }
+  async function revisarLeadsVencidos(lista){
+    if(!(tienePermiso('gestionar_leads') || tienePermiso('enviar_mensajes'))) return;
+    for(const l of (lista || [])){
+      const d = diasParaPerdidoLead(l);
+      if(d === null || d > 0) continue;
+      const cambios = { estado: 'Perdido', motivo_perdido: 'Sin respuesta en ' + DIAS_LEAD_PERDIDO + ' días', estado_cambiado_at: new Date().toISOString() };
+      try{
+        const filas = await db.actualizar('leads', { id: l.id }, cambios);
+        if(filas && filas.length) Object.assign(l, cambios);
+      } catch(err){ /* se intentará la próxima vez */ }
+    }
+  }
+
+  // Hoja «Estado del lead»: qué toca y solo los pasos posibles.
+  let estadoLeadSheetLead = null;
+  function puedeCambiarEstadoLead(){ return tienePermiso('gestionar_leads') || tienePermiso('enviar_mensajes'); }
+  function abrirEstadoLeadSheet(l){
+    estadoLeadSheetLead = l;
+    const fase = faseLead(l);
+    document.getElementById('estadoLeadNombre').textContent = l.nombre || '';
+    const perd = fase === 'perdido' && l.motivo_perdido ? `<p class="presu-hint" style="margin:0 0 8px;">Motivo: ${escapeHtml(l.motivo_perdido)}</p>` : '';
+    const d = diasParaPerdidoLead(l);
+    const aviso = d !== null ? `<p class="presu-hint" style="margin:0 0 8px;">Si no contesta, a los ${DIAS_LEAD_PERDIDO} días sin respuesta pasa solo a «Perdido» (faltan ${Math.max(d, 0)}).</p>` : '';
+    document.getElementById('estadoLeadActual').innerHTML = `<p class="estado-actual"><span class="proy-badge lead-${claseFaseLead(l)}">${escapeHtml(etiquetaFaseLead(l))}</span>
+      <span>${escapeHtml(PASOS_FASE_LEAD[fase] || '')}</span></p>${perd}${aviso}<p class="presu-hint" style="margin:0 0 8px;">El estado cambia solo según lo que vas haciendo.${puedeCambiarEstadoLead() ? ' Aquí puedes:' : ''}</p>`;
+    const acciones = !puedeCambiarEstadoLead() ? [] : (['ganado', 'perdido'].includes(fase)
+      ? [['reabrir', '↺ Reabrir el lead']]
+      : [['ganado', '🤝 Aceptó: ya es cliente (Ganado)'], ['perdido', '❌ No le interesa']]);
+    document.getElementById('estadoLeadLista').innerHTML = acciones.map(([k, t]) => `<button type="button" class="proy-estado-menu-item" data-accion-lead="${k}">${t}</button>`).join('');
+    document.getElementById('estadoLeadMotivoWrap').hidden = true;
+    document.getElementById('estadoLeadMotivo').value = '';
+    document.getElementById('estadoLeadSheet').classList.add('active');
+  }
+  function cerrarEstadoLeadSheet(){ document.getElementById('estadoLeadSheet').classList.remove('active'); estadoLeadSheetLead = null; }
+  // Guarda el estado (con motivo y fecha si la base ya los tiene) y ofrece Deshacer.
+  async function guardarEstadoLead(l, estado, motivo){
+    const antes = { estado: l.estado, motivo_perdido: l.motivo_perdido || null, estado_cambiado_at: l.estado_cambiado_at || null };
+    const conColumnas = 'estado_cambiado_at' in l;
+    const cambios = { estado };
+    if(conColumnas){ cambios.motivo_perdido = estado === 'Perdido' ? (motivo || null) : null; cambios.estado_cambiado_at = new Date().toISOString(); }
+    try{
+      const filas = await db.actualizar('leads', { id: l.id }, cambios);
+      if(!filas || !filas.length) throw errorDeBase('SIN_PERMISO');
+      Object.assign(l, cambios);
+      render();
+      ofrecerDeshacer('Lead: «' + etiquetaFaseLead(l) + '»', async ()=>{
+        const vuelta = conColumnas ? antes : { estado: antes.estado };
+        try{ await db.actualizar('leads', { id: l.id }, vuelta); Object.assign(l, vuelta); render(); toast('Deshecho.'); }
+        catch(err){ toast('No se pudo deshacer.'); }
+      });
+      return true;
+    } catch(err){
+      toast('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.');
+      return false;
+    }
+  }
+  // Al reabrir, vuelve al estado que le toca por lo que ya se hizo.
+  function estadoAlReabrirLead(l){
+    if(l.presupuesto_enviado_at) return 'Presupuesto enviado';
+    if((citasLeads || []).some(c => String(c.lead_id) === String(l.id) && c.estado !== 'cancelada' && c.estado !== 'hecha' && c.fecha && c.fecha >= hoyISO())) return 'Visita agendada';
+    return (l.mensaje_enviado_at || l.enlace_enviado_at) ? 'Contactado' : 'Nuevo';
+  }
+  document.getElementById('estadoLeadLista').addEventListener('click', async (e)=>{
+    const b = e.target.closest('[data-accion-lead]');
+    const l = estadoLeadSheetLead;
+    if(!b || !l) return;
+    const accion = b.dataset.accionLead;
+    if(accion === 'perdido'){
+      document.getElementById('estadoLeadMotivoWrap').hidden = false;
+      document.getElementById('estadoLeadMotivo').focus();
+      return;
+    }
+    b.disabled = true;
+    const ok = accion === 'ganado' ? await guardarEstadoLead(l, 'Ganado') : await guardarEstadoLead(l, estadoAlReabrirLead(l));
+    b.disabled = false;
+    if(ok) cerrarEstadoLeadSheet();
+  });
+  document.getElementById('btnEstadoLeadPerdido').addEventListener('click', async ()=>{
+    const l = estadoLeadSheetLead;
+    if(!l) return;
+    const m = document.getElementById('estadoLeadMotivo').value.trim().slice(0, 250);
+    const b = document.getElementById('btnEstadoLeadPerdido');
+    b.disabled = true;
+    const ok = await guardarEstadoLead(l, 'Perdido', 'No le interesa' + (m ? ': ' + m : ''));
+    b.disabled = false;
+    if(ok) cerrarEstadoLeadSheet();
+  });
+  document.getElementById('btnCerrarEstadoLead').addEventListener('click', cerrarEstadoLeadSheet);
 
   function normalizarTelefono(tel){
     let limpio = (tel || '').replace(/\D/g, '');
@@ -5888,9 +6041,10 @@
   }
 
   function renderStats(){
+    // v1.63: el filtro va por el estado calculado; solo salen los que tienen leads
     const counts = { Todos: leads.length };
-    ESTADOS.forEach(e => counts[e] = leads.filter(l => l.estado === e).length);
-    const items = ['Todos', ...ESTADOS];
+    FASES_LEAD.forEach(([k, t]) => counts[t] = leads.filter(l => faseLead(l) === k).length);
+    const items = ['Todos', ...FASES_LEAD.map(f => f[1]).filter(t => counts[t] || filtroEstado === t)];
     filterMenu.innerHTML = items.map(e => `
       <button type="button" class="filter-menu-item ${filtroEstado === e ? 'active' : ''}" data-estado="${e}">
         ${e} <b>${counts[e] || 0}</b>
@@ -5929,7 +6083,7 @@
   const gruposLeadsAbiertos = new Set();
   // Último movimiento del lead: lo que más tiempo lleva quieto es lo que más riesgo tiene.
   function ultimoMovimientoLead(l){
-    return [l.created_at, l.mensaje_enviado_at, l.enlace_enviado_at, l.presupuesto_enviado_at]
+    return [l.created_at, l.mensaje_enviado_at, l.enlace_enviado_at, l.presupuesto_enviado_at, l.estado_cambiado_at]
       .filter(Boolean).map(f => new Date(f).getTime()).filter(n => !isNaN(n)).reduce((a, b) => Math.max(a, b), 0);
   }
   function proximaVisitaLead(l){
@@ -5965,7 +6119,7 @@
     renderStats();
 
     let filtrados = leads;
-    if(filtroEstado !== 'Todos') filtrados = filtrados.filter(l => l.estado === filtroEstado);
+    if(filtroEstado !== 'Todos') filtrados = filtrados.filter(l => etiquetaFaseLead(l) === filtroEstado);
     if(filtroTexto){
       const t = filtroTexto.toLowerCase();
       filtrados = filtrados.filter(l =>
@@ -6028,14 +6182,7 @@
               </div>
             </div>
             <div class="lead-top-der">
-              <div class="proy-estado-wrap">
-                <span class="proy-badge proy-badge-click lead-${claseEstado(l.estado)}">${l.estado} ▾</span>
-                <div class="proy-estado-menu">
-                  ${ESTADOS.map(e => `
-                    <button type="button" class="proy-estado-menu-item ${l.estado === e ? 'active' : ''}" data-estado="${e}">${e}</button>
-                  `).join('')}
-                </div>
-              </div>
+              <button type="button" class="proy-badge proy-badge-click lead-${claseFaseLead(l)}" data-estado-lead="${l.id}">${escapeHtml(etiquetaFaseLead(l))} ▾</button>
               <span class="lead-fecha">${formatearFecha(l.created_at)}</span>
             </div>
           </div>
@@ -6175,26 +6322,12 @@
           }
         });
       }
-      const badge = card.querySelector('.proy-badge-click');
-      const estadoMenu = card.querySelector('.proy-estado-menu');
-      if(badge && estadoMenu){
-        badge.addEventListener('click', (e)=>{
-          e.stopPropagation();
-          document.querySelectorAll('.proy-estado-menu.open').forEach(m=>{ if(m !== estadoMenu) m.classList.remove('open'); });
-          estadoMenu.classList.toggle('open');
-        });
-        estadoMenu.querySelectorAll('.proy-estado-menu-item').forEach(item=>{
-          item.addEventListener('click', (e)=>{
-            e.stopPropagation();
-            estadoMenu.classList.remove('open');
-            const id = parseInt(card.dataset.id);
-            const nuevoEstado = item.dataset.estado;
-            const lead = leads.find(l => l.id === id);
-            if(!lead || lead.estado === nuevoEstado) return;
-            cambiarEstado(id, nuevoEstado); // v2.71: sin «¿Seguro?»: se puede deshacer
-          });
-        });
-      }
+      const badge = card.querySelector('[data-estado-lead]');
+      if(badge) badge.addEventListener('click', (e)=>{ // v1.63: el estado cambia solo; aquí solo los pasos posibles
+        e.stopPropagation();
+        const lead = leads.find(x => String(x.id) === String(card.dataset.id));
+        if(lead) abrirEstadoLeadSheet(lead);
+      });
     });
 
     listEl.querySelectorAll('.lead-crear-presupuesto:not(.lead-agendar)').forEach(btn=>{
