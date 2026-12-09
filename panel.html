@@ -316,6 +316,10 @@
   .lead-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px; }
   .lead-top-izq{ display:flex; flex-direction:column; gap:5px; min-width:0; }
   .lead-top-der{ display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex:0 0 auto; }
+  .lead-nombre-fila{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px; min-width:0; }
+  .lead-wa{ flex-shrink:0; display:inline-flex; align-items:center; gap:5px; padding:4px 10px 4px 8px; border-radius:999px; background:rgba(37,211,102,0.10); border:1px solid rgba(37,211,102,0.55); color:#11713A; font-family:var(--letra-texto); font-size:0.78rem; font-weight:600; white-space:nowrap; text-decoration:none; cursor:pointer; }
+  .lead-wa svg{ width:14px; height:14px; color:#25D366; }
+  .lead-wa:active{ opacity:0.75; }
   .lead-nombre{ font-family:var(--letra-titulo); font-size:1.12rem; margin:0; }
   .lead-fecha{ font-family:'IBM Plex Mono',monospace; font-size:0.68rem; color:#9B9284; white-space:nowrap; }
 
@@ -3441,7 +3445,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.60 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.61 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -6014,7 +6018,10 @@
           <div class="lead-top">
             <div class="lead-top-izq">
               <span class="lead-tag ${(esPresupuesto || l.formulario === 'Presupuestador') ? 'presupuesto' : (esSimulador ? 'simulador' : (l.formulario === 'Manual' ? 'manual' : 'visita-tecnica'))}">${l.formulario}</span>
-              <h3 class="lead-nombre">${escapeHtml(l.nombre) || '(sin nombre)'}</h3>
+              <div class="lead-nombre-fila">
+                <h3 class="lead-nombre">${escapeHtml(l.nombre) || '(sin nombre)'}</h3>
+                ${puedeVerDatosCliente() && normalizarTelefonoWhatsapp(l.telefono) ? `<a class="lead-wa" href="https://wa.me/${normalizarTelefonoWhatsapp(l.telefono)}" target="_blank" rel="noopener" aria-label="Abrir el chat de WhatsApp">${ICONO_WHATSAPP}<span>WhatsApp</span></a>` : ''}
+              </div>
             </div>
             <div class="lead-top-der">
               <div class="proy-estado-wrap">
