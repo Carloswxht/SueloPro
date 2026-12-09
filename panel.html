@@ -3460,7 +3460,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.63 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.64 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -9800,8 +9800,11 @@
     try{ localStorage.setItem(CLAVE_ESPERA_RESPUESTA, JSON.stringify(lista.slice(0, 10))); } catch(err){}
   }
   function claveEspera(e){ return e.tipo + ':' + (e.tipo === 'obra' ? e.proyectoId : e.leadId); }
+  // v1.64 (Carlos: «es cansona»): ya no se pregunta sola «¿Qué te ha dicho?». No se apunta nada y se olvida lo apuntado.
+  const PREGUNTAR_QUE_DIJO = false;
+  if(!PREGUNTAR_QUE_DIJO){ try{ localStorage.removeItem(CLAVE_ESPERA_RESPUESTA); } catch(err){} }
   function apuntarEspera(e){
-    if(!puedeContactarCliente()) return;
+    if(!PREGUNTAR_QUE_DIJO || !puedeContactarCliente()) return;
     e.t = Date.now(); e.noAntes = 0;
     const lista = leerEsperas().filter(x => claveEspera(x) !== claveEspera(e));
     lista.unshift(e);
@@ -9822,6 +9825,7 @@
     return !!document.querySelector('.foto-modal.active') || !!(cam && cam.classList.contains('active'));
   }
   async function revisarEsperaRespuesta(){
+    if(!PREGUNTAR_QUE_DIJO) return;
     if(!perfilActual || document.visibilityState !== 'visible' || respuestaActual || hayAlgoEncima()) return;
     if(deshacerActual){ setTimeout(revisarEsperaRespuesta, 5500); return; } // que la barra de «Deshacer» no tape los botones
     const ahora = Date.now();
