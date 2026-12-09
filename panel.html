@@ -3460,7 +3460,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.65 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.66 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5943,15 +5943,59 @@
     const aviso = d !== null ? `<p class="presu-hint" style="margin:0 0 8px;">Si no contesta, a los ${DIAS_LEAD_PERDIDO} días sin respuesta pasa solo a «Perdido» (faltan ${Math.max(d, 0)}).</p>` : '';
     document.getElementById('estadoLeadActual').innerHTML = `<p class="estado-actual"><span class="proy-badge lead-${claseFaseLead(l)}">${escapeHtml(etiquetaFaseLead(l))}</span>
       <span>${escapeHtml(PASOS_FASE_LEAD[fase] || '')}</span></p>${perd}${aviso}<p class="presu-hint" style="margin:0 0 8px;">El estado cambia solo según lo que vas haciendo.${puedeCambiarEstadoLead() ? ' Aquí puedes:' : ''}</p>`;
-    const acciones = !puedeCambiarEstadoLead() ? [] : (['ganado', 'perdido'].includes(fase)
-      ? [['reabrir', '↺ Reabrir el lead']]
-      : [['ganado', '🤝 Aceptó: ya es cliente (Ganado)'], ['perdido', '❌ No le interesa']]);
+    const cerrado = ['ganado', 'perdido'].includes(fase);
+    const pintar = (acciones, nota) => {
+      if(estadoLeadSheetLead !== l) return;
+      document.getElementById('estadoLeadLista').innerHTML = (nota ? `<p class="presu-hint" style="margin:0 0 8px;">${nota}</p>` : '')
+        + acciones.map(([k, t]) => `<button type="button" class="proy-estado-menu-item" data-accion-lead="${k}">${t}</button>`).join('');
+    };
+    const base = [];
     // v1.65: le interesa el presupuesto rápido → ir a medir antes del presupuesto final
-    if(fase === 'presu_enviado' && tienePresupuestoRapido(l) && puedeAgendar()) acciones.unshift(['visita_tecnica', '👍 Le interesa: agendar visita técnica']);
-    document.getElementById('estadoLeadLista').innerHTML = acciones.map(([k, t]) => `<button type="button" class="proy-estado-menu-item" data-accion-lead="${k}">${t}</button>`).join('');
+    if(!cerrado && fase === 'presu_enviado' && tienePresupuestoRapido(l) && puedeAgendar()) base.push(['visita_tecnica', '👍 Le interesa: agendar visita técnica']);
+    if(!puedeCambiarEstadoLead()) pintar(base);
+    else if(cerrado) pintar([['reabrir', '↺ Reabrir el lead']]);
+    else {
+      // v1.66: «Aceptó» no se queda en una etiqueta: acepta su obra (y pide fechas) o, sin obra, lleva al presupuesto final
+      pintar(base.concat([['perdido', '❌ No le interesa']]), '⏳ Buscando su obra…');
+      estadoLeadObra = null;
+      buscarObraDeLead(l).then(r => {
+        const obra = r && r.obra;
+        estadoLeadObra = obra || null;
+        const acc = base.slice();
+        let nota = '';
+        if(r && r.error) acc.push(['ganado', '🤝 Aceptó: ya es cliente (Ganado)']);
+        else if(obra && obra.estado === 'presupuesto'){
+          if(puedeCambiarEstadoObra()) acc.push(['aceptar_obra', '🤝 Aceptó el presupuesto: pasa a obra']);
+          else nota = 'Para marcar que aceptó, hace falta poder cambiar el estado de su obra.';
+        }
+        else if(obra) acc.push(['ganado', '🤝 Aceptó: ya es cliente (Ganado)']);
+        else if(tienePermiso('editar_presupuesto')){
+          acc.push(['presupuesto_final', '🧾 Aceptó: hacer el presupuesto final']);
+          nota = 'Aún no tiene obra. Haz su presupuesto: al aceptarlo, pasa a Ganado solo.';
+        } else nota = 'Aún no tiene obra: falta hacerle el presupuesto.';
+        acc.push(['perdido', '❌ No le interesa']);
+        pintar(acc, nota);
+      });
+    }
     document.getElementById('estadoLeadMotivoWrap').hidden = true;
     document.getElementById('estadoLeadMotivo').value = '';
     document.getElementById('estadoLeadSheet').classList.add('active');
+  }
+  let estadoLeadObra = null;
+  // v1.66: la obra de un lead: la del PDF que se le guardó o, si no, la más nueva con su teléfono (sin canceladas ni no aceptadas).
+  async function buscarObraDeLead(l){
+    let proyectos;
+    try{ proyectos = await fetchProyectos(); } catch(err){ return { error: true }; }
+    let pdfs = [];
+    try{ pdfs = (await db.listar('lead_pdf_historial', { lead_id: l.id })).map(h => h.pdf_url).filter(Boolean); } catch(err){}
+    const viva = p => !['cancelado', 'rechazado'].includes(p.estado);
+    let cand = proyectos.filter(p => viva(p) && p.pdf_url && pdfs.includes(p.pdf_url));
+    if(!cand.length){
+      const tel = normalizarTelefono(l.telefono || '');
+      if(tel) cand = proyectos.filter(p => viva(p) && normalizarTelefono(telefonoClienteDe(p) || '') === tel);
+    }
+    cand.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    return { obra: cand[0] || null };
   }
   function cerrarEstadoLeadSheet(){ document.getElementById('estadoLeadSheet').classList.remove('active'); estadoLeadSheetLead = null; }
   // Guarda el estado (con motivo y fecha si la base ya los tiene) y ofrece Deshacer.
@@ -5990,6 +6034,23 @@
     if(accion === 'visita_tecnica'){
       cerrarEstadoLeadSheet();
       setTimeout(()=> abrirCita(null, { tipo: 'visita', cliente_nombre: nombreDeLead(l), telefono: l.telefono || '', direccion: l.zona || '', lead_id: l.id }), 350);
+      return;
+    }
+    if(accion === 'presupuesto_final'){
+      cerrarEstadoLeadSheet();
+      setTimeout(()=> crearPresupuestoDesdeLead(l), 300);
+      return;
+    }
+    if(accion === 'aceptar_obra'){
+      const obra = estadoLeadObra;
+      if(!obra) return;
+      b.disabled = true;
+      const ok = await cambiarEstadoObraA(obra, 'aceptado', 'Presupuesto aceptado por el cliente (desde su lead): pasa a «Aceptada»');
+      b.disabled = false;
+      if(ok){
+        cerrarEstadoLeadSheet();
+        if(typeof cargarLeads === 'function') setTimeout(cargarLeads, 900);
+      }
       return;
     }
     if(accion === 'perdido'){
