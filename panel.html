@@ -298,6 +298,12 @@
     content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--oak);
   }
   .lead-card.nuevo::before{ background:var(--ocre); }
+  .lead-grupo-titulo{ font-family:'IBM Plex Mono',monospace; font-size:0.72rem; letter-spacing:0.06em; text-transform:uppercase; color:var(--walnut-soft); margin:10px 2px -4px; text-align:left; }
+  .lead-grupo-titulo:first-child{ margin-top:0; }
+  .lead-grupo-titulo.atrasados{ color:var(--red); }
+  .lead-grupo-toggle{ display:flex; justify-content:space-between; align-items:center; width:100%; background:var(--card); border:1px dashed var(--line); border-radius:10px; padding:12px 14px; margin:10px 0 0; cursor:pointer; }
+  .lead-grupo-cuerpo{ display:flex; flex-direction:column; gap:12px; }
+  .lead-grupo-cuerpo[hidden]{ display:none; }
   .lead-card.contactado::before{ background:var(--azulejo); }
   .lead-card.visita::before{ background:var(--oak-deep); }
   .lead-card.ganado::before{ background:#4C7A4C; }
@@ -3435,7 +3441,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.59 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.60 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5903,6 +5909,50 @@
     if(!filterWrap.contains(e.target)) cerrarFiltro();
   });
 
+  // ===================== ORDEN DE LOS LEADS (v1.60) =====================
+  const GRUPOS_LEADS = [
+    { id: 'atrasados', titulo: '🔴 Atrasados' },
+    { id: 'porhacer', titulo: '🟡 Por hacer' },
+    { id: 'visita', titulo: '📅 Con visita agendada' },
+    { id: 'esperando', titulo: '⏳ Esperando al cliente' },
+    { id: 'ganados', titulo: '✅ Ganados', recogido: true },
+    { id: 'perdidos', titulo: '❌ Perdidos', recogido: true }
+  ];
+  const gruposLeadsAbiertos = new Set();
+  // Último movimiento del lead: lo que más tiempo lleva quieto es lo que más riesgo tiene.
+  function ultimoMovimientoLead(l){
+    return [l.created_at, l.mensaje_enviado_at, l.enlace_enviado_at, l.presupuesto_enviado_at]
+      .filter(Boolean).map(f => new Date(f).getTime()).filter(n => !isNaN(n)).reduce((a, b) => Math.max(a, b), 0);
+  }
+  function proximaVisitaLead(l){
+    const hoy = hoyISO();
+    const c = (citasLeads || []).filter(x => String(x.lead_id) === String(l.id) && x.estado !== 'cancelada' && x.estado !== 'hecha' && x.fecha && x.fecha >= hoy)
+      .map(x => x.fecha + ' ' + (x.hora || '')).sort()[0];
+    return c || '9999';
+  }
+  function grupoLead(l){
+    if(l.estado === 'Ganado') return 'ganados';
+    if(l.estado === 'Perdido') return 'perdidos';
+    let sig = null;
+    try{ sig = siguientePasoLead(l).sig; } catch(err){ /* sin cálculo: por hacer */ }
+    if(sig && sig.etiqueta === 'Esperando') return 'esperando'; // ya le preguntaste: le toca al cliente
+    if(avisoLead(l) || (sig && sig.tono === 'aviso')) return 'atrasados';
+    if((sig && sig.etiqueta === 'Próximo') || l.estado === 'Visita agendada') return 'visita';
+    return 'porhacer';
+  }
+  function agruparLeads(lista){
+    const g = {}; GRUPOS_LEADS.forEach(x => g[x.id] = []);
+    lista.forEach(l => g[grupoLead(l)].push(l));
+    const antiguoPrimero = (a, b) => ultimoMovimientoLead(a) - ultimoMovimientoLead(b);
+    g.atrasados.sort(antiguoPrimero);
+    g.porhacer.sort(antiguoPrimero);
+    g.esperando.sort(antiguoPrimero);
+    g.visita.sort((a, b) => proximaVisitaLead(a).localeCompare(proximaVisitaLead(b)));
+    g.ganados.sort((a, b) => ultimoMovimientoLead(b) - ultimoMovimientoLead(a));
+    g.perdidos.sort((a, b) => ultimoMovimientoLead(b) - ultimoMovimientoLead(a));
+    return g;
+  }
+
   function render(){
     renderStats();
 
@@ -5920,7 +5970,7 @@
       return;
     }
 
-    listEl.innerHTML = filtrados.map(l => {
+    const htmlCard = l => {
       const esPresupuesto = l.formulario === 'Presupuesto';
       const esSimulador = l.formulario === 'Simulador';
       const totalRapido = esPresupuesto ? calcularPresupuestoRapidoLead(l) : null;
@@ -6021,7 +6071,28 @@
           </div>
         </div>
       `;
-    }).join('');
+    };
+    // v1.60 (Carlos): con «Todos» y sin buscar, la lista va por grupos de trabajo: arriba lo que toca hacer,
+    // abajo lo que espera al cliente, y los ganados y perdidos al final, recogidos. Con un filtro, como antes.
+    if(filtroEstado === 'Todos' && !filtroTexto){
+      const grupos = agruparLeads(filtrados);
+      listEl.innerHTML = GRUPOS_LEADS.filter(g => grupos[g.id].length).map(g => {
+        const n = grupos[g.id].length;
+        const tarjetas = grupos[g.id].map(htmlCard).join('');
+        if(!g.recogido) return `<div class="lead-grupo-titulo ${g.id}">${g.titulo} · ${n}</div>${tarjetas}`;
+        const abierto = gruposLeadsAbiertos.has(g.id);
+        return `<button type="button" class="lead-grupo-titulo lead-grupo-toggle ${g.id}" data-grupo="${g.id}" aria-expanded="${abierto}">${g.titulo} · ${n} <span>${abierto ? '▴' : '▾'}</span></button>
+          <div class="lead-grupo-cuerpo"${abierto ? '' : ' hidden'}>${tarjetas}</div>`;
+      }).join('');
+      listEl.querySelectorAll('.lead-grupo-toggle').forEach(b => b.addEventListener('click', ()=>{
+        const id = b.dataset.grupo, cuerpo = b.nextElementSibling, abrir = cuerpo.hidden;
+        cuerpo.hidden = !abrir; b.setAttribute('aria-expanded', abrir);
+        b.querySelector('span').textContent = abrir ? '▴' : '▾';
+        if(abrir) gruposLeadsAbiertos.add(id); else gruposLeadsAbiertos.delete(id);
+      }));
+    } else {
+      listEl.innerHTML = filtrados.map(htmlCard).join('');
+    }
 
     listEl.querySelectorAll('.lead-card').forEach(card=>{
       const desplegar = card.querySelector('.lead-desplegar');
