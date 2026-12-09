@@ -3445,7 +3445,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.61 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.62 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -5499,7 +5499,7 @@
     else if(f === 'Simulador' && !l.foto_resultado_url){
       const conIA = l.foto_url && simulacionIAEncendida();
       sig = { titulo: 'Hacer la simulación', detalle: conIA ? 'Elige el suelo y la IA la hace en unos segundos.' : l.foto_url ? 'Manda su foto a Gemini y sube aquí la foto simulada.' : 'Sube aquí la foto simulada.',
-        botones: [B('hacer_sim', conIA ? '✨ Simular con IA' : l.foto_url ? '📤 Hacer con Gemini' : '📤 Subir simulación')], tono: diasDesde(l.created_at) >= 1 ? 'aviso' : '' };
+        botones: [B('hacer_sim', conIA ? '✨ Simular con IA' : l.foto_url ? '📤 Hacer con Gemini' : '📤 Subir simulación')].concat(!conIA && l.foto_url ? [B('subir_sim', '📥 Subir la foto simulada', true)] : []), tono: diasDesde(l.created_at) >= 1 ? 'aviso' : '' };
     } else if(f === 'Simulador' && !l.enlace_enviado_at){
       sig = { titulo: 'Enviarle la simulación', detalle: 'Ya está hecha · falta mandársela por WhatsApp.', botones: [B('enviar_sim', '💬 Enviar por WhatsApp')] };
     } else if(f === 'Simulador' && !conVisita && !presuEnviado){
@@ -5528,7 +5528,7 @@
       else sig = { titulo: 'Esperando su respuesta', detalle: 'Presupuesto enviado ' + (enviado ? textoHaceDias(dias) : '') + '. Si en 3 días no contesta, te lo recordamos. Cuando conteste, márcalo Ganado o Perdido arriba (▾).', etiqueta: 'Esperando', botones: reenviar };
     }
     // Cada botón, solo si el rol puede hacerlo
-    const puede = { hacer_sim: tienePermiso('subir_simulaciones') || tienePermiso('gestionar_leads'), enviar_sim: puedeContactarCliente(), preguntar_sim: puedeContactarCliente(), mensaje: puedeContactarCliente(),
+    const puede = { hacer_sim: tienePermiso('subir_simulaciones') || tienePermiso('gestionar_leads'), subir_sim: tienePermiso('subir_simulaciones') || tienePermiso('gestionar_leads'), enviar_sim: puedeContactarCliente(), preguntar_sim: puedeContactarCliente(), mensaje: puedeContactarCliente(),
       preguntar_presu: puedeContactarCliente(), enviar_presu: puedeContactarCliente(), reenviar_pdf: puedeContactarCliente(), agendar: puedeAgendar(), presupuesto: tienePermiso('editar_presupuesto') };
     sig.botones = (sig.botones || []).filter(b => puede[b.accion]);
     return { pasos, sig };
@@ -5566,6 +5566,10 @@
       if(gem){ gem.click(); return; }
       const subir = card.querySelector('.lead-simulacion-subir-btn');
       if(subir){ subir.scrollIntoView({ behavior: 'smooth', block: 'center' }); subir.querySelector('input').click(); }
+    } else if(accion === 'subir_sim'){ // v1.62: subir la foto que hizo Gemini sin tener que abrir el Historial
+      const subir = card.querySelector('.lead-simulacion-subir-btn input');
+      if(subir) subir.click();
+      else toast('No se encontró dónde subir la foto: abre «🕐 Historial».');
     } else if(accion === 'enviar_sim'){
       const wa = card.querySelector('.lead-simulacion-btn-wa');
       if(wa) wa.click();
