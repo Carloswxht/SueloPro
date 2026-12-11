@@ -63,7 +63,6 @@ update comun.negocios set
   nif              = coalesce(nif, 'Z2298899P'),
   domicilio_fiscal = coalesce(domicilio_fiscal, 'Avenida de la Paz, 75, 41013 Sevilla (España)'),
   correo_legal     = coalesce(correo_legal, 'info@sueloslagiralda.es'),
-  telefono_legal   = coalesce(telefono_legal, '605288673'),
   datos_extra      = case when coalesce(datos_extra ->> 'web', '') = ''
                           then coalesce(datos_extra, '{}'::jsonb) || '{"web":"https://sueloslagiralda.es"}'::jsonb
                           else datos_extra end

@@ -3460,7 +3460,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.66 · 9 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.67 · 11 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -14641,7 +14641,8 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
     { col: 'simulacion_ia', sinEnlace: true, titulo: '✨ Simular con IA', texto: 'En cada lead del simulador, «Simular con IA» hace la simulación sola en unos segundos.', pago: true }
   ];
   // v1.58: lo que la empresa no tiene se pide a autonomIA Lab por WhatsApp (lo enciende la plataforma).
-  const WHATSAPP_AUTONOMIALAB = '34605288673';
+  // v1.67: sin número por ahora (Carlos); vacío = no sale el botón, solo «Pídeselo a autonomIA Lab».
+  const WHATSAPP_AUTONOMIALAB = '';
   function pedirActivacion(f){
     const quien = ((perfilActual && perfilActual.nombre) || '').trim();
     const titulo = f.titulo.replace(/^\S+\s/, '').replace(/^Enlace (de |del )?/, '').replace(/[«»]/g, '');
@@ -14670,7 +14671,7 @@ ${utilidadNeta >= 0 ? 'Con lo que ya has cobrado, cubres los gastos apuntados.' 
           <span style="font-size:0.75rem; white-space:nowrap; ${on ? 'color:#2e7d4f;' : 'opacity:0.65;'}">${on ? '✅ Activo' : '🔒 No incluido' + (f.pago ? ' · de pago' : '')}</span></div>
         <p style="font-size:0.82rem; margin:0 0 6px; opacity:0.8;">${escapeHtml(f.texto)}</p>`;
       if(!on) return `<div class="enlace-form" style="margin-bottom:14px; padding:10px 12px; border:1px dashed rgba(0,0,0,0.2); border-radius:var(--radio,8px);">${cab}
-        <button type="button" class="pd-link" data-pedir-form="${f.col}" style="margin:4px 0 0; width:100%;">💬 Pedir que lo activen</button></div>`;
+        ${WHATSAPP_AUTONOMIALAB ? `<button type="button" class="pd-link" data-pedir-form="${f.col}" style="margin:4px 0 0; width:100%;">💬 Pedir que lo activen</button>` : `<p style="font-size:0.8rem; margin:4px 0 0; opacity:0.75;">Para activarlo, pídeselo a autonomIA Lab.</p>`}</div>`;
       if(f.sinEnlace || !enlaceFormulario(f)) return `<div class="enlace-form" style="margin-bottom:14px;">${cab}</div>`;
       return `<div class="enlace-form" style="margin-bottom:14px;">${cab}
         <input type="text" readonly value="${escapeHtml(enlaceFormulario(f))}" style="width:100%; font-family:'IBM Plex Mono',monospace; font-size:0.78rem;">
