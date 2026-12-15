@@ -3460,7 +3460,7 @@
   function nombreEmpresa(){ return nombreEmpresaBase() || 'nuestra empresa'; }
   function slugEmpresa(){ return empresaActual().slug || (ajustesConfig && ajustesConfig.negocio_slug) || ''; }
   const IVA_PORCENTAJE = 21; // España. Si cambia, se actualiza aquí una sola vez.
-  const VERSION_PANEL = 'SueloPro v1.67 · 11 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
+  const VERSION_PANEL = 'SueloPro v1.68 · 14 dic 2026'; // subirla en cada entrega (PLATAFORMA.md: versión visible)
 
   // Frases claras para los códigos de error que devuelve la base.
   const MENSAJES_ERROR = {
@@ -12106,7 +12106,7 @@
   function enlaceMapa(direccion){
     const d = (direccion || '').trim();
     if(!d) return '';
-    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(/sevilla/i.test(d) ? d : d + ', Sevilla');
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d); // v1.68: sin ciudad fija (antes añadía «, Sevilla» a todas las empresas)
   }
   function puedeAbrirClientes(){ return tienePermiso('gestionar_leads') || tienePermiso('editar_presupuesto') || tienePermiso('ver_clientes'); }
   function puedeVerFinanzasMenu(){ return tienePermiso('ver_finanzas') || tienePermiso('registrar_dinero'); }
